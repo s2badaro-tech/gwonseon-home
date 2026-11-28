@@ -56,6 +56,33 @@ textarea{min-height:60px}
 .chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:14px}
 .chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .chips.big button{min-height:48px;font-size:17px;font-weight:700;padding:10px 16px}
+/* v63 등록 화면 */
+.zseg{display:flex;gap:6px;margin-top:6px}
+.zseg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 2px;font-size:15px;font-weight:700;line-height:1.25;color:var(--ink)}
+.zseg button small{display:block;font-size:12.5px;font-weight:400;color:var(--sub)}
+.zseg button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.zseg button.dir{flex:0 0 23%;background:#eef1f6}
+.zchips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fafbfd}
+.zchips button{border-radius:10px;font-size:17px;font-weight:700;padding:10px 0;min-height:46px}
+.wbox{display:flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:6px;background:#fff}
+.wbox input{flex:1;min-width:0;border:0;border-radius:0;font-size:24px;padding:12px}
+.wud{display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.wud button{flex:1;width:52px;border:0;background:#fff;font-size:20px;color:var(--sub)}
+.wud button+button{border-top:1px solid var(--line)}
+.wq{background:#eef1f6;padding:6px 8px;text-align:center;font-size:14px;font-weight:700}
+.wqb{display:flex;gap:5px;margin-top:5px}
+.wqb button{width:46px;height:42px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:18px;font-weight:800}
+.wqb button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.tare{display:flex;align-items:center;gap:8px;margin-top:14px}
+.tare input{width:78px;text-align:center;font-size:20px;font-weight:800;border-radius:14px}
+.tare>span:nth-child(2){font-weight:700}
+.locrow{display:flex;gap:6px;margin-top:6px;align-items:center}
+.locrow button{flex:1;min-height:48px;border:1px solid var(--line);background:#fff;border-radius:14px;font-size:17px;font-weight:700}
+.locrow button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.locrow select{flex:1.6;min-height:48px;border:1px solid var(--line);border-radius:14px;font-size:16px;font-weight:700;background:#fff;padding:0 8px}
+.locrow select.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.locrow.slot>span{font-size:17px;flex:0 0 auto;padding-right:4px}
+.regbtn{font-size:21px;padding:17px;background:linear-gradient(90deg,#2e7d5b,#1f8fd6);border:0}
 /* v43: 선경에 맞는 코일 — 한 줄에 3개, 9개까지, 나머지는 펼쳐 보기. 누르면 파란색 */
 .fitg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
 .fitg button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:7px 2px;font-size:15px;min-height:54px;line-height:1.3;text-align:center;white-space:nowrap;overflow:hidden}
@@ -343,28 +370,36 @@ tr.sub td{background:#fafbfd;font-size:14px}
   <section id="tab-add" class="hide">
     <div class="card hide" id="aDone"></div>
     <div class="card">
-      <h3>코일 등록</h3>
-      <div class="muted">규격·선종·코일 무게만 넣으면 됩니다.</div>
+      <!-- v63: 등록 화면 새 구성 (경선 님 시안 2026-11-29) — 선종 → 규격 구간 → 인롤 → 무게(▲▼·원터치) → 보빈 → 선반·슬롯 → 등록 → 더 보기 -->
       <div class="seg hide" id="aType"></div>
-      <label>선종</label><div class="chips big" id="aKindChips"></div>
+      <label style="margin-top:0">선종</label><div class="chips big" id="aKindChips"></div>
       <input id="aKind" class="hide" placeholder="기타 선종 이름을 쓰세요" style="margin-top:6px">
-      <label>규격 (선경 mm)</label><input id="aSpec" inputmode="decimal" placeholder="예: 0.9"><div class="chips" id="aSpecChips"></div>
+      <label>규격 (선경 mm)</label>
+      <div class="zseg" id="aZone"></div>
+      <div class="chips zchips hide" id="aSpecChips"></div>
+      <input id="aSpec" inputmode="decimal" placeholder="예: 0.9" style="margin-top:8px;font-size:19px">
       <div class="chips big" id="aInroll"></div>
       <div class="muted" id="aTypeNow" style="margin-top:4px"></div>
-      <label>코일 무게 (kg) <span style="color:var(--red)">*</span> <span class="muted">라벨에 적힌 순수 코일 무게 (보빈 빼고)</span></label><input id="aVal" inputmode="decimal" placeholder="예: 20" style="font-size:20px">
-      <label>빈 보빈 무게 (kg)</label>
+      <label>코일 무게 (kg) <span style="color:var(--red)">*</span> <span class="muted">라벨에 적힌 순수 코일 무게 (보빈 빼고)</span></label>
+      <div class="wbox">
+        <input id="aVal" inputmode="decimal" placeholder="예: 20">
+        <div class="wud"><button type="button" data-step="0.5" aria-label="0.5kg 올리기">▲</button><button type="button" data-step="-0.5" aria-label="0.5kg 내리기">▼</button></div>
+        <div class="wq"><div>원터치 퀵 무게</div><div class="wqb" id="aQuick"><button type="button" data-kg="20">20</button><button type="button" data-kg="25">25</button><button type="button" data-kg="30">30</button></div></div>
+      </div>
       <div class="chips bob hide" id="aBob"></div>
-      <input id="aTare" inputmode="decimal" value="1">
-      <div class="muted" style="margin-top:4px" id="aTareHint">종류를 고르면 기본 무게가 들어갑니다. 보빈이 다른 타래만 숫자를 고쳐 쓰세요.</div>
+      <div class="tare"><input id="aTare" inputmode="decimal" value="1"><span>kg</span><span class="muted" id="aTareHint">보빈 무게 수정시 변경하세요 (kg)</span></div>
       <div class="preview" id="aPrev">코일 무게를 넣으세요.</div>
-      <label>보관위치 (선반) <span style="color:var(--red)">*</span></label><div class="chips big" id="aLocChips"></div>
-      <input id="aLoc" list="locList" placeholder="다른 곳이면 직접 쓰세요" style="margin-top:6px">
-      <details class="more" id="aMore"><summary>더 적기 (제조사·메모)</summary>
+      <label>보관위치 (선반) <span style="color:var(--red)">*</span></label>
+      <div class="locrow" id="aShelf"><button type="button" data-sh="1">1번</button><button type="button" data-sh="2">2번</button><button type="button" data-sh="3">3번</button><select id="aShelfSel"><option value="">1~30 선택</option></select></div>
+      <div class="locrow slot" id="aSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="작업대">작업대</button></div>
+      <div class="muted" id="aLocNow" style="margin-top:6px"></div>
+      <input id="aLoc" type="hidden">
+      <div style="height:12px"></div>
+      <button class="btn regbtn" id="aSave">코일 등록하기</button>
+      <details class="more" id="aMore" style="margin-top:10px"><summary>더 보기 (제조사·메모)</summary>
         <label>제조사</label><input id="aMaker">
         <label>메모</label><input id="aMemo">
       </details>
-      <div style="height:12px"></div>
-      <button class="btn" id="aSave" style="font-size:20px;padding:16px">등록</button>
     </div>
   </section>
 
@@ -398,9 +433,9 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <button class="btn gray sm" id="kindAdd">＋ 선종 하나 더</button>
       <div style="height:8px"></div>
       <button class="btn" id="kindSave">선종·규격 저장</button>
-      <label>보관위치(선반) 버튼 (쉼표로)</label><input id="locTxt" placeholder="예: A선반, B선반, C선반">
+      <div class="hide"><label>보관위치(선반) 버튼 (쉼표로)</label><input id="locTxt" placeholder="예: A선반, B선반, C선반"></div><!-- v63: 등록 화면이 선반 1~30 + Slot으로 바뀌어 안 씀 -->
       <div style="height:8px"></div>
-      <button class="btn gray" id="locSave">선반 버튼 저장</button>
+      <button class="btn gray hide" id="locSave">선반 버튼 저장</button>
     </div>
     <div class="card hide">
       <h3>🧵 보빈 종류와 무게</h3>
@@ -542,7 +577,7 @@ function pickKind(k, quiet) {
   $('aKind').classList.toggle('hide', k !== '기타');
   if (k !== '기타') $('aKind').value = k; else if (!quiet) { $('aKind').value = ''; $('aKind').focus(); }
   var inroll = k === '인롤', specs = ((INIT && INIT.specsBy) || {})[k] || [];
-  if (!inroll) chips('aSpecChips', specs, 'aSpec');
+  if (!inroll) renderZones(specs); else { A_SPECS = []; renderZones([]); }
   if (!inroll && A_TYPE !== '일반 환선' && A_TYPE) { A_TYPE = '일반 환선'; $('aSpec').value = ''; [].forEach.call($('aInroll').children, function (x) { x.classList.remove('on'); }); }
   if (inroll && A_TYPE === '일반 환선') $('aSpec').value = '';
   if (A_TYPE) setATare();
@@ -572,15 +607,28 @@ $('locSave').onclick = function () {
   admin('setLocs', { text: $('locTxt').value }).then(function (r) { INIT.locs = r.locs; renderLocs(); $('locList').innerHTML = r.locs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join(''); toast('선반 버튼을 저장했습니다'); }, function () {});
 };
 // ── 보관위치 (v51, 4-1): 선반 버튼으로 고름, 꼭 넣어야 함. 직전에 고른 선반이 기본 ──
-function renderLocs() {
-  var l = (INIT && INIT.locs) || [], last = ls('coilinv_lastloc') || '';
-  $('aLocChips').innerHTML = l.map(function (x) { return '<button type="button" data-loc="' + esc(x) + '"' + (x === last ? ' class="on"' : '') + '>' + esc(x) + '</button>'; }).join('');
-  if (!$('aLoc').value) $('aLoc').value = last;
-  if ($('locTxt')) $('locTxt').value = l.join(', ');
+// v63: 선반 번호(1·2·3 버튼 + 1~30 고르기) + Slot(A·B·C) 또는 작업대 → "2번 선반 B" / "작업대". 직전에 고른 곳이 기본
+var A_SH = '', A_SL = '', LOC_INIT = false;
+function locStr() { return A_SL === '작업대' ? '작업대' : A_SH ? A_SH + '번 선반' + (A_SL ? ' ' + A_SL : '') : ''; }
+function locParse(s) { var m = /^(\d+)\s*번\s*선반\s*([ABC])?$/.exec(String(s || '').trim()); if (m) { A_SH = m[1]; A_SL = m[2] || ''; } else if (String(s).trim() === '작업대') { A_SH = ''; A_SL = '작업대'; } }
+function locPaint() {
+  [].forEach.call($('aShelf').querySelectorAll('[data-sh]'), function (b) { b.classList.toggle('on', b.dataset.sh === A_SH); });
+  var big = A_SH && ['1', '2', '3'].indexOf(A_SH) < 0; $('aShelfSel').value = big ? A_SH : ''; $('aShelfSel').classList.toggle('on', !!big);
+  [].forEach.call($('aSlot').querySelectorAll('[data-sl]'), function (b) { b.classList.toggle('on', b.dataset.sl === A_SL); });
+  var l = locStr(); $('aLoc').value = l;
+  $('aLocNow').innerHTML = l ? '📍 보관위치: <b>' + esc(l) + '</b>' : '<span style="color:var(--red)">선반 번호를 고르세요 (작업대면 작업대만)</span>';
 }
-$('aLocChips').onclick = function (e) { var b = e.target.closest('[data-loc]'); if (!b) return; $('aLoc').value = b.dataset.loc; locMark(); };
-function locMark() { [].forEach.call($('aLocChips').children, function (x) { x.classList.toggle('on', x.dataset.loc === $('aLoc').value.trim()); }); }
-$('aLoc').addEventListener('input', locMark);
+function renderLocs() {
+  if (!LOC_INIT) {
+    LOC_INIT = true; var o = '<option value="">1~30 선택</option>'; for (var i = 1; i <= 30; i++) o += '<option value="' + i + '">' + i + '번 선반</option>';
+    $('aShelfSel').innerHTML = o; A_SL = 'A'; locParse(ls('coilinv_lastloc') || '');
+  }
+  locPaint();
+  if ($('locTxt')) $('locTxt').value = ((INIT && INIT.locs) || []).join(', ');
+}
+$('aShelf').onclick = function (e) { var b = e.target.closest('[data-sh]'); if (!b) return; A_SH = b.dataset.sh; if (A_SL === '작업대') A_SL = 'A'; locPaint(); };
+$('aShelfSel').onchange = function () { if (!this.value) return; A_SH = this.value; if (A_SL === '작업대') A_SL = 'A'; locPaint(); };
+$('aSlot').onclick = function (e) { var b = e.target.closest('[data-sl]'); if (!b) return; var v = b.dataset.sl; if (v === '작업대') { A_SL = A_SL === v ? 'A' : v; } else A_SL = A_SL === v ? '' : v; locPaint(); };
 // 이번에 이어서 등록한 타래 (라벨을 한꺼번에 뽑기 위해 휴대폰에 기억)
 function aBatch(v) { if (v === undefined) { try { return JSON.parse(ls('coilinv_addbatch') || '[]'); } catch (e) { return []; } } ls('coilinv_addbatch', v ? JSON.stringify(v) : null); }
 function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
@@ -614,7 +662,8 @@ $('aInroll').onclick = function (e) {
 };
 $('aSpec').addEventListener('input', function () {
   if (A_TYPE !== '일반 환선') { A_TYPE = '일반 환선'; [].forEach.call($('aInroll').children, function (x) { x.classList.remove('on'); }); setATare(); }
-  if (A_KIND === '인롤') { A_KIND = 'AIW'; $('aKind').value = 'AIW'; [].forEach.call($('aKindChips').children, function (x) { x.classList.toggle('on', x.dataset.k === 'AIW'); }); }
+  if (A_KIND === '인롤') pickKind('AIW', true);
+  zoneMark();
 });
 $('aType').onclick = function (e) {
   var b = e.target.closest('button'); if (!b) return;
@@ -626,7 +675,7 @@ function setATare() {
   var t = typeOf(A_TYPE).tare;
   $('aTare').value = t == null ? '' : t;
   $('aTare').placeholder = t == null ? '빈 보빈 무게를 직접 쓰세요 (꼭)' : '';
-  $('aTareHint').innerHTML = t == null ? '<b style="color:var(--red)">' + esc(A_TYPE) + '은 빈 보빈 무게를 직접 써야 합니다.</b>' : '기본 ' + t + 'kg. 보빈이 다른 타래만 숫자를 고쳐 쓰세요.';
+  $('aTareHint').innerHTML = t == null ? '<b style="color:var(--red)">' + esc(A_TYPE) + '은 빈 보빈 무게를 직접 써야 합니다.</b>' : '보빈 무게 수정시 변경하세요 (kg)';
   var ty = typeOf(A_TYPE);
   $('aTypeNow').innerHTML = A_TYPE === '일반 환선' ? '' : '종류: <b>' + esc(A_TYPE) + '</b>' + (ty.unit ? ' · 1대 ' + ty.unit + 'kg' : '') + ' (위 선종 버튼을 누르면 일반 코일로 돌아감)';
 }
@@ -1508,7 +1557,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v62', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v63', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -2070,6 +2119,42 @@ function histLoad() {
   }, function () {});
 }
 
+// ── v63: 규격 구간 버튼 — 1구간 ~0.5 · 2구간 0.55~1.2 · 3구간 1.25~ (목록은 관리 '선종과 규격 버튼', 2026-11-05 재고표 기준) ──
+var A_SPECS = [], A_ZONE = ls('coilinv_zone') || '';
+var ZONES = [{ k: '1', t: '1구간', hi: 0.5 }, { k: '2', t: '2구간', hi: 1.2 }, { k: '3', t: '3구간', hi: 1e9 }];
+function zoneOf(v) { v = parseFloat(v); if (!isFinite(v)) return ''; for (var i = 0; i < ZONES.length; i++) if (v <= ZONES[i].hi + 1e-9) return ZONES[i].k; return ''; }
+function zoneSpecs(k) { return A_SPECS.filter(function (x) { return zoneOf(x) === k; }).sort(function (a, b) { return parseFloat(a) - parseFloat(b); }); }
+function renderZones(specs) {
+  A_SPECS = specs || [];
+  var zs = ZONES.filter(function (z) { return zoneSpecs(z.k).length; });
+  $('aZone').innerHTML = zs.map(function (z) { var L = zoneSpecs(z.k); return '<button type="button" data-z="' + z.k + '">' + z.t + '<small>(' + esc(L[0]) + (L.length > 1 ? '~' + esc(L[L.length - 1]) : '') + ')</small></button>'; }).join('') +
+    '<button type="button" class="dir" data-z="dir">직접<br>입력</button>';
+  if (A_KIND === '인롤') A_ZONE = '';
+  else if (A_ZONE !== 'dir' && !zoneSpecs(A_ZONE).length) A_ZONE = zoneOf($('aSpec').value) || '';
+  showZone(A_ZONE);
+}
+function showZone(k) {
+  A_ZONE = k; if (A_KIND !== '인롤') ls('coilinv_zone', k || null);
+  [].forEach.call($('aZone').children, function (b) { b.classList.toggle('on', b.dataset.z === k); });
+  var L = k && k !== 'dir' ? zoneSpecs(k) : [];
+  $('aSpecChips').innerHTML = L.map(function (x) { return '<button type="button" data-sp="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
+  $('aSpecChips').classList.toggle('hide', !L.length); zoneMark();
+}
+function zoneMark() { var v = parseFloat($('aSpec').value); [].forEach.call($('aSpecChips').children, function (b) { b.classList.toggle('on', parseFloat(b.dataset.sp) === v); }); }
+$('aZone').onclick = function (e) {
+  var b = e.target.closest('[data-z]'); if (!b) return;
+  if (A_KIND === '인롤') pickKind('AIW', true);
+  if (b.dataset.z === 'dir') { showZone('dir'); $('aSpec').focus(); return; }
+  showZone(A_ZONE === b.dataset.z ? '' : b.dataset.z);
+};
+$('aSpecChips').onclick = function (e) { var b = e.target.closest('[data-sp]'); if (!b) return; $('aSpec').value = b.dataset.sp; $('aSpec').dispatchEvent(new Event('input')); zoneMark(); };
+// 무게: ▲▼ 0.5kg씩, 원터치 20·25·30
+function quickMark() { var v = parseFloat($('aVal').value); [].forEach.call($('aQuick').children, function (b) { b.classList.toggle('on', Number(b.dataset.kg) === v); }); }
+document.querySelector('.wud').onclick = function (e) { var b = e.target.closest('[data-step]'); if (!b) return; var v = parseFloat($('aVal').value); v = Math.max(0, Math.round(((isFinite(v) ? v : 0) + Number(b.dataset.step)) * 100) / 100); $('aVal').value = v; aPrev(); quickMark(); };
+$('aQuick').onclick = function (e) { var b = e.target.closest('[data-kg]'); if (!b) return; $('aVal').value = b.dataset.kg; aPrev(); quickMark(); };
+$('aVal').addEventListener('input', quickMark);
+$('aTare').addEventListener('input', aPrev);
+
 // ── 코일 등록 (라벨에 적힌 순수 코일 무게) ──
 var A_MODE = 'kg';
 $('aVal').addEventListener('input', aPrev);
@@ -2091,7 +2176,7 @@ function renderAddDone(r, a) {
 $('aSave').onclick = function () {
   var a = { no: '', spec: $('aSpec').value, kind: $('aKind').value, maker: $('aMaker').value, tare: $('aTare').value, ctype: A_TYPE, mode: A_MODE, value: $('aVal').value, loc: $('aLoc').value, memo: $('aMemo').value };
   if (!a.spec.trim()) return toast('규격을 넣어주세요.');
-  a.loc = a.loc.trim(); if (!a.loc) { $('aLoc').focus(); return toast('보관위치(선반)를 골라 주세요.', 3500); }
+  a.loc = a.loc.trim(); if (!a.loc) { $('aShelf').scrollIntoView({ block: 'center' }); return toast('보관위치(선반 번호)를 골라 주세요.', 3500); }
   if (!isFinite(n(a.value))) return toast('무게를 넣어주세요.');
   if (typeOf(A_TYPE).tare == null && !(String(a.tare).trim() !== '' && n(a.tare) >= 0)) { $('aTare').focus(); return toast(A_TYPE + '은 빈 보빈 무게를 직접 써 주세요 (kg).', 4000); }
   var rw = addWarn(a);
@@ -2103,7 +2188,7 @@ $('aSave').onclick = function () {
   submit('addCoil', a, '코일 등록 ' + a.spec + 'mm ' + a.value + 'kg').then(function (r) {
     var b = aBatch(); b.push(r ? r.no : ''); aBatch(b);
     buzz([90, 70, 90]);
-    $('aVal').value = ''; aPrev(); renderAddDone(r, a); if (r) refreshStock();
+    $('aVal').value = ''; aPrev(); quickMark(); renderAddDone(r, a); if (r) refreshStock();
     $('aVal').focus();
   }, function () {});
 };
