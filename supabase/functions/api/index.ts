@@ -1468,7 +1468,7 @@ async function testFeed(key: any, who: any, nRec: any, nUse: any, reads: any) {
       if (!L.length) { errs.push('재고 없음(발주 기다림): ' + spec + 'mm TEST'); continue; }
       let done = false;
       for (let tr = 0; tr < 3 && !done; tr++) {
-        const c = L[tr % Math.max(1, L.length)]; if (!c) break; // 남은 양 적은 타래부터 (현장 '먼저 쓰기'처럼)
+        const c = L[(Number(u.id) + tr) % Math.max(1, Math.min(L.length, 8))]; if (!c) break; // 남은 양 적은 타래 8개 중 사람마다 다른 것 (11-29: 8명이 같은 타래만 골라 충돌만 쌓여서)
         const use = Math.min(kg, Number(c.rem));
         const r = await time('co.saveMove', () => API.co.saveMove(token, { type: '출고', no: c.no, value: use, mode: 'net', target: j.no + ' ' + (j.v.customer || j.v.maker || ''), worker: u.name, kw: j.v.kw, reqId: 'TEST-U' + uuid(), ts: Date.now() }));
         if (r) { uses.push(c.no + ' ' + use + 'kg'); done = true; } else L = await testStock(spec, inr ? inr.type : TYPE_DEF);
