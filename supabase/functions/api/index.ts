@@ -448,7 +448,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v65';
+const CO_VERSION = 'v66';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -849,7 +849,7 @@ async function board(token: any) {
   const stk = { month: st.month, total: st.items.length, done: st.items.filter((x: any) => x.done).length,
     diff: st.items.filter((x: any) => x.done === 'w' && Math.abs(num(x.diff)) > 1).map((x: any) => ({ no: x.no, spec: x.spec, loc: x.loc, diff: x.diff })),
     missing: st.items.filter((x: any) => !x.done).map((x: any) => ({ no: x.no, spec: x.spec, kind: x.kind, loc: x.loc, rem: x.rem, g: x.g })),
-    weigh: w.length, check: c.length };
+    weigh: w.filter((x: any) => x.done !== 'u').length, check: c.length, auto: st.items.filter((x: any) => x.done === 'u').length };
   // v61: 지난 6달 평균(소진 예측 기준을 6달로 고른 경우)
   const m7 = monthsBack(7), past6 = m7.slice(1), u6: any = {};
   (await q(db.rpc('coil_monthly', { p_from: m7[6] + '-01' })) as any[]).forEach((o) => { if (past6.indexOf(o.month) < 0) return; const k = specTxt(o.spec) + '|' + o.kind; u6[k] = (u6[k] || 0) + Number(o.used); });
@@ -1077,7 +1077,12 @@ const CO_ADMIN: any = {
       if (!done[o.no]) done[o.no] = { at: o.at, diff: 0, by: o.by };
       done[o.no].diff = r2(done[o.no].diff + num(o.delta));
     });
-    (await history({ type: '출고', from: month + '-01' }, 5000)).forEach((o) => { if (!o.cancelled) used[o.no] = 1; });
+    // v66: 이번 달 코일 사용 때 저울(총무게)로 잰 타래 = 자동 확인됨 (마지막으로 잰 때·사람). 조사 도중 써도 새 무게로 확인됨 유지
+    const wg: any = {};
+    (await history({ type: '출고', from: month + '-01' }, 5000)).forEach((o) => {
+      if (o.cancelled) return; used[o.no] = 1;
+      if (o.mode === '저울 총무게' && (!wg[o.no] || String(o.at) > String(wg[o.no].at))) wg[o.no] = { at: o.at, by: o.worker || o.by };
+    });
     const seen: any = {};
     (await q(db.from('stk_checks').select('no,at,by').eq('month', month).limit(5000))).forEach((r: any) => { seen[r.no] = r; });
     const items: any[] = [];
@@ -1087,7 +1092,9 @@ const CO_ADMIN: any = {
       if (c.status === ST_EMPTY && !w && !sn) return;
       const g = full || used[c.no] ? 'w' : 'c';
       const x: any = { no: c.no, spec: c.spec, kind: c.kind, type: c.type, loc: c.loc || '', rem: r2(c.rem), tare: c.tare, tareSet: c.tareSet, g };
-      if (w) { x.done = 'w'; x.at = w.at; x.diff = w.diff; x.by = w.by; } else if (sn && g === 'c') { x.done = 'c'; x.at = sn.at; x.by = sn.by; }
+      if (w) { x.done = 'w'; x.at = w.at; x.diff = w.diff; x.by = w.by; }
+      else if (!full && wg[c.no]) { x.done = 'u'; x.at = wg[c.no].at; x.by = wg[c.no].by; }
+      else if (sn && !full) { x.done = 'c'; x.at = sn.at; x.by = sn.by; }
       items.push(x);
     });
     items.sort((p, o) => (String(p.loc) < String(o.loc) ? -1 : String(p.loc) > String(o.loc) ? 1 : 0) || (p.no < o.no ? -1 : 1));

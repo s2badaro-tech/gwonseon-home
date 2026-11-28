@@ -165,7 +165,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
     <div id="lowBanner" class="warn hide"></div>
     <a href="#" id="reqBanner" class="warn hide" style="display:block;text-decoration:none;font-weight:700"></a>
     <div class="card">
-      <div class="seg" id="useMode" style="margin-bottom:10px"><button data-v="many" class="on">📦 코일 사용</button><button data-v="one" id="oneModeBtn" class="hide">🔎 타래 보기</button><button data-v="stk" id="stkModeBtn" class="hide">📋 재고조사</button></div>
+      <div class="seg" id="useMode" style="margin-bottom:10px"><button data-v="many" class="on">📦 코일 사용</button><button data-v="one" id="oneModeBtn" class="hide">🔎 타래 보기</button></div>
       <div id="scanBox" class="hide">
         <video id="scanVid" playsinline muted autoplay></video>
         <div class="aim"></div>
@@ -193,13 +193,14 @@ tr.sub td{background:#fafbfd;font-size:14px}
     </div>
     <!-- v18: 한 달 재고 조사 (관리자) — QR 찍고 저울 무게만 → 실사조정으로 저장, 이번 달 몇 개 확인했는지 -->
     <div id="stkBox" class="card hide">
-      <h3 style="margin-top:0">📋 한 달 재고 조사</h3>
-      <div class="muted">QR을 찍으세요. <b>⚖️ 무게 잴 타래</b>(이번 달 쓴 것)는 바로 저울 무게 칸이 열리고, <b>👀 있는지만 확인</b>할 타래는 찍기만 하면 확인됩니다. 중간에 멈춰도 다음에 이어서 할 수 있어요.</div>
+      <!-- v62: 재고조사는 📊 재고 화면에서 들어옴. 이번 달 코일 사용 때 저울로 잰 타래는 자동 확인됨 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">📋 한 달 재고 조사</h3><button class="btn gray sm" id="stkBack" style="flex:none;width:auto">← 재고로</button></div>
+      <div class="muted" style="margin-top:6px">QR을 찍으세요. <b>이번 달 코일 사용 때 저울에 단 타래는 자동으로 ✅ 확인됨</b>이라 안 찍어도 됩니다 (조사 도중에 써도 새 무게로 확인됨 그대로). <b>👀 있는지만 확인</b>할 타래는 찍기만 하면 확인됩니다. 중간에 멈춰도 다음에 이어서 할 수 있어요.</div>
       <div class="seg" id="stkFull" style="margin-top:8px"><button data-v="0">이번 달 조사</button><button data-v="1">전체 실사 (분기·반기)</button></div>
       <div class="preview" id="stkProg" style="margin-top:8px">불러오는 중…</div>
       <div id="stkNow" style="margin-top:8px"></div>
       <div id="stkShelves" style="margin-top:8px"></div>
-      <details class="card" style="margin:10px 0 0"><summary>✅ 이번 달 잰 타래</summary><div class="list" id="stkDone"></div></details>
+      <details class="card" style="margin:10px 0 0"><summary>✅ 이번 달 잰 타래 (재고조사 · 코일 사용 때)</summary><div class="list" id="stkDone"></div></details>
       <button class="btn gray" id="stkResultBtn" style="margin-top:10px">📄 결과 보기 (무게 차이 · 안 찾은 타래)</button>
       <div id="stkResult"></div>
     </div>
@@ -295,6 +296,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
   <section id="tab-stock" class="hide">
     <div id="stockWarn" class="warn hide"></div>
     <div class="card">
+      <button class="btn hide" id="stkOpen" style="margin-bottom:10px">📋 재고조사 하기</button>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">규격별 재고</h3><button class="btn gray sm" id="stockRe">🔄 새로고침</button></div>
       <div id="stockAt" class="muted" style="margin:4px 0 0;font-size:14px"></div>
       <div class="seg" id="stockKinds" style="margin-top:8px"></div>
@@ -714,7 +716,7 @@ function applyInit(r, fresh) {
     showWho(); $('meBtn').classList.remove('hide');
     $('navAdmin').classList.toggle('hide', !ME.admin);
     $('navAdd').classList.toggle('hide', !ME.admin);
-    $('stkModeBtn').classList.toggle('hide', !ME.admin);
+    $('stkOpen').classList.toggle('hide', !ME.admin);
     $('editToggle').classList.toggle('hide', !ME.admin);
     reqBanner(ME.admin ? r.editReqs || 0 : 0); $('reqBanner').classList.toggle('hide', !ME.admin || !r.editReqs);
     $('fileBox').classList.toggle('hide', !ME.admin);
@@ -769,10 +771,12 @@ function start() {
 }
 
 // ── 탭 ──
-function tab(name) {
+function tab(name, keep) {
   if (name !== 'move') stopLive();
+  if (name === 'move' && !keep && USE_MODE === 'stk') { setUse('many'); if (USE_MODE === 'stk') return; } // v62: 재고조사는 재고 화면에서만 들어옴
   ['move', 'stock', 'hist', 'add', 'admin'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== name); });
-  [].forEach.call($('nav').children, function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+  var lit = name === 'move' && USE_MODE === 'stk' ? 'stock' : name;
+  [].forEach.call($('nav').children, function (b) { b.classList.toggle('on', b.dataset.tab === lit); });
   if (name === 'hist' && !$('hFrom').value) setRange(7);
   if (name === 'admin') loadReqs();
   if (name === 'stock' && INIT && INIT.stock && STOCK_TAB !== 'AIW') { STOCK_TAB = 'AIW'; renderStock(INIT.stock); }
@@ -1027,6 +1031,7 @@ function setUse(v) {
   var b = (v === 'one' && BATCH) ? '' : modeBusy();
   if (b && !confirm(b + '을(를) 저장하지 않고 지울까요?')) { segSet('useMode', USE_MODE); return; }
   USE_MODE = v; segSet('useMode', v); $('oneModeBtn').classList.toggle('hide', v !== 'one');
+  $('useMode').classList.toggle('hide', v === 'stk');
   if (BATCH && v === 'one') { B_STASH = BATCH; $('uJob').value = $('bJob').value; $('uKw').value = $('bKw').value; }
   BATCH = null; STK = null;
   $('batchBox').classList.add('hide'); $('stkBox').classList.add('hide');
@@ -1114,6 +1119,8 @@ $('bEnd').onclick = function () {
 var STK = null;
 // v55 (4-6): 두 갈래 재고조사 — ⚖️ 무게 잴 타래(이번 달 쓴 것) / 👀 있는지만 확인(안 쓴 것). 찍을 때마다 바로 저장 → 다음 날 이어서
 function stkFull() { return ls('coilinv_stkfull') === '1'; }
+$('stkOpen').onclick = function () { if (USE_MODE !== 'stk') setUse('stk'); else if (STK && !(STK.cur && STK.cur.val)) loadStk(); if (USE_MODE === 'stk') tab('move', true); }; // 다시 들어오면 목록 새로 (그사이 다른 사람이 쓴 타래도 확인됨으로)
+$('stkBack').onclick = function () { tab('stock'); };
 seg('stkFull', function (v) {
   if (STK && STK.cur && STK.cur.val && !confirm('넣다 만 무게가 있어요. 그래도 바꿀까요?')) { segSet('stkFull', stkFull() ? '1' : '0'); return; }
   ls('coilinv_stkfull', v === '1' ? '1' : null); segSet('stkFull', v);
@@ -1131,6 +1138,7 @@ function stkLocal() {
     var x = stkFind(q.a.no); if (!x) return;
     if (q.fn === 'stkSeen' && !x.done) x.done = 'c';
     if (q.fn === 'saveMove' && q.a.type === '실사조정' && q.a.target === r.tag) { x.done = 'w'; x.diff = q.a.diff; x.at = '휴대폰 보관'; }
+    else if (!r.full && q.fn === 'saveMove' && q.a.type === '출고' && q.a.mode === 'gross' && x.done !== 'w') { x.done = 'u'; x.at = '휴대폰 보관'; x.by = q.a.worker || ''; }
   });
 }
 function stkFind(no) {
@@ -1146,9 +1154,11 @@ function stkCount(L, g) { var a = L.filter(function (x) { return x.g === g; }); 
 var STK_OPEN = {};
 function renderStkInfo() {
   var r = STK.info; if (!r) return;
-  var W = stkCount(r.items, 'w'), C = stkCount(r.items, 'c');
+  var U = r.items.filter(function (x) { return x.done === 'u'; }).length, C = stkCount(r.items, 'c');
+  var WL = r.items.filter(function (x) { return x.g === 'w' && x.done !== 'u'; }), W = { n: WL.length, d: WL.filter(function (x) { return x.done; }).length };
   $('stkProg').innerHTML = '<b>' + esc(r.month) + '</b> ' + (r.full ? '<b style="color:var(--org)">전체 실사</b>' : '재고 조사') +
-    '<div style="font-size:18px;margin-top:4px">⚖️ 무게 잴 것 <b>' + W.n + '개 중 ' + W.d + '개</b></div>' +
+    (U ? '<div style="font-size:18px;margin-top:4px">✅ 코일 사용 때 잰 타래 <b>' + U + '개</b> <span class="muted" style="font-size:13px">(자동 확인됨)</span></div>' : '') +
+    (W.n || r.full ? '<div style="font-size:18px;margin-top:4px">⚖️ 무게 잴 것 <b>' + W.n + '개 중 ' + W.d + '개</b></div>' : '') +
     (r.full ? '' : '<div style="font-size:18px">👀 확인할 것 <b>' + C.n + '개 중 ' + C.d + '개</b></div>') +
     (W.d === W.n && C.d === C.n && W.n + C.n ? '<div style="color:var(--grn);font-weight:900;margin-top:4px">🎉 다 했어요! 아래 [결과 보기]를 누르세요.</div>' : '');
   var S = {}, sl = [];
@@ -1163,8 +1173,9 @@ function renderStkInfo() {
           : '<div class="it"><a href="#" data-stkc="' + esc(x.no) + '">👀 ' + stkLine(x) + '</a></div>';
       }).join('') + '</div>' : '<div class="muted">이 선반은 끝났어요.</div>') + '</details>';
   }).join('') || '<div class="muted">조사할 타래가 없습니다.</div>';
-  var D = r.items.filter(function (x) { return x.done === 'w'; });
-  $('stkDone').innerHTML = D.map(function (c) { var a = Math.abs(n(c.diff) || 0); return '<div class="it">' + stkLine(c, c.loc ? ' · 📍' + esc(c.loc) : '') + ' <span class="tag ' + (a < 0.05 ? 'grn' : a > 1 ? 'red' : 'org') + '">' + (c.diff > 0 ? '+' : '') + (c.diff == null ? '?' : c.diff) + 'kg</span> <span class="muted">' + esc(c.at || '') + ' ' + esc(c.by || '') + '</span></div>'; }).join('') || '<div class="muted">아직 잰 타래가 없습니다.</div>';
+  var D = r.items.filter(function (x) { return x.done === 'w' || x.done === 'u'; });
+  $('stkDone').innerHTML = D.map(function (c) { if (c.done === 'u') return '<div class="it">' + stkLine(c, c.loc ? ' · 📍' + esc(c.loc) : '') + ' <span class="tag grn">코일 사용 때 잼</span> <span class="muted">' + esc(c.at || '') + ' ' + esc(c.by || '') + '</span></div>';
+    var a = Math.abs(n(c.diff) || 0); return '<div class="it">' + stkLine(c, c.loc ? ' · 📍' + esc(c.loc) : '') + ' <span class="tag ' + (a < 0.05 ? 'grn' : a > 1 ? 'red' : 'org') + '">' + (c.diff > 0 ? '+' : '') + (c.diff == null ? '?' : c.diff) + 'kg</span> <span class="muted">' + esc(c.at || '') + ' ' + esc(c.by || '') + '</span></div>'; }).join('') || '<div class="muted">아직 잰 타래가 없습니다.</div>';
   if ($('stkResult').innerHTML) stkResult();
 }
 $('stkShelves').addEventListener('click', function (e) {
@@ -1183,6 +1194,7 @@ function addStk(no, raw, hand) {
     submit('stkSeen', { no: x.no, reqId: newReq() }, x.no + ' 재고 확인').then(function () {}, function () { x.done = ''; renderStkInfo(); });
     toast('✅ ' + x.no + ' 확인됨 (' + (x.loc || '선반 없음') + ')', 1800); renderStkInfo(); return;
   }
+  if (x.done === 'u') { dupScan(x.no); return toast('✅ ' + x.no + ' 는 코일 사용 때 저울에 달아서 이미 확인됐어요 (' + (x.at || '') + '). 안 찍어도 됩니다.', 3500); }
   // ⚖️ 무게 잴 타래 → 바로 무게 칸
   if (STK.cur && STK.cur.val && STK.cur.x.no !== x.no) { dupScan(STK.cur.x.no); return toast('⚠️ ' + STK.cur.x.no + ' 무게를 먼저 [저장]하거나 [닫기]를 누르세요.', 3500); }
   if (STK.cur && STK.cur.x.no === x.no) { dupScan(x.no); return; }
@@ -1496,7 +1508,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v61', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v62', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
