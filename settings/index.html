@@ -51,6 +51,11 @@
   .acts .danger{color:var(--red)}
   .off{opacity:.55}
   .off .chips{display:none}
+  /* v10: 중지·탈퇴 */
+  .person.pz{background:#fff8e1}
+  .tag.pz{background:#f9a825;color:#fff;font-weight:700}
+  .acts .warn{color:#b26a00}
+  .leftBtn{width:100%;background:#eef1f5;color:var(--sub);font-size:16px;margin-top:6px}
   .help{font-size:15px;color:var(--sub);line-height:1.5}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:92%;background:#1d2430;color:#fff;
     padding:14px 18px;border-radius:12px;font-size:17px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
@@ -117,7 +122,7 @@
 
     <div class="card">
       <h2>👥 사람 명단 · 방별 권한 주기</h2>
-      <p class="help" style="margin-top:-6px">버튼을 누르면 켜고 끕니다.<br><b style="color:var(--blue)">작업기록 관리자</b> = 작업기록 방의 기록 현황·수정기록·엑셀, 남의 기록 고치기<br><b style="color:var(--org)">코일 관리자</b> = 코일 등록·입출고·무게 맞추기·재고조사·기록 고치기·수정 요청 처리<br><b style="color:#5b3fa8">운영자</b> = 모든 방 + 이 운영자 메뉴</p>
+      <p class="help" style="margin-top:-6px">버튼을 누르면 켜고 끕니다.<br><b style="color:var(--blue)">작업기록 관리자</b> = 작업기록 방의 기록 현황·수정기록·엑셀, 남의 기록 고치기<br><b style="color:var(--org)">코일 관리자</b> = 코일 등록·입출고·무게 맞추기·재고조사·기록 고치기·수정 요청 처리<br><b style="color:#5b3fa8">운영자</b> = 모든 방 + 이 운영자 메뉴<br><b style="color:#b26a00">⏸ 중지</b> = 잠시 못 들어오게 (PIN 그대로, 다시 풀 수 있음) · <b style="color:var(--red)">🚪 탈퇴</b> = 로그인 막고 명단 아래로 접음. 둘 다 그 사람 기록은 이름 그대로 남습니다.</p>
       <div id="list"></div>
     </div>
 
@@ -198,27 +203,37 @@ function show(w){
   $('main').className=w==='main'?'':'hide';
 }
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function render(){
-  $('list').innerHTML=users.map(function(u,i){
-    return '<div class="person'+(u.off?' off':'')+'"><div class="pname"><span>'+esc(u.name)+
-      (u.off?'<span class="tag">사용 안 함</span>':'')+(u.temp&&!u.off?'<span class="tag">임시 PIN</span>':'')+'</span></div>'+
+var showLeft=false;
+function pCard(u,i){
+  return '<div class="person'+(u.off?' off':'')+(u.pause?' pz':'')+'"><div class="pname"><span>'+esc(u.name)+
+      (u.off?'<span class="tag">탈퇴</span>':'')+(u.pause?'<span class="tag pz">⏸ 중지</span>':'')+(u.temp&&!u.off?'<span class="tag">임시 PIN</span>':'')+'</span></div>'+
       '<div class="meta">등록 '+esc(u.reg||'-')+' · 마지막 접속 '+esc(u.last||'-')+'</div>'+
-      '<div class="chips">'+
+      (u.off?'':'<div class="chips">'+
         '<button class="chip wl'+(u.wl?' on':'')+'" data-i="'+i+'" data-a="setWorklogAdmin">작업기록<br>관리자</button>'+
         '<button class="chip coil'+(u.coil?' on':'')+'" data-i="'+i+'" data-a="setCoilAdmin">코일<br>관리자</button>'+
         '<button class="chip sup'+(u.sup?' on':'')+'" data-i="'+i+'" data-a="setSuper">운영자</button>'+
-      '</div><div class="acts">'+
-        (u.off?'<button data-i="'+i+'" data-a="on">다시 사용</button>'
-              :'<button data-i="'+i+'" data-a="resetPin">PIN 초기화</button><button class="danger" data-i="'+i+'" data-a="off">사용 안 함</button>')+
+      '</div>')+'<div class="acts">'+
+        (u.off?'<button data-i="'+i+'" data-a="on">↩ 다시 가입 (임시 PIN)</button>'
+         :u.pause?'<button data-i="'+i+'" data-a="unpause" style="background:var(--grn);color:#fff;font-weight:700">▶ 다시 사용</button><button class="danger" data-i="'+i+'" data-a="off">🚪 탈퇴</button>'
+         :'<button data-i="'+i+'" data-a="resetPin">PIN 초기화</button><button class="warn" data-i="'+i+'" data-a="pause">⏸ 중지</button><button class="danger" data-i="'+i+'" data-a="off">🚪 탈퇴</button>')+
       '</div></div>';
-  }).join('')||'<p class="help">명단이 비어 있습니다.</p>';
+}
+function render(){
+  var h='',nLeft=0;
+  users.forEach(function(u,i){ if(u.off){nLeft++; return;} h+=pCard(u,i); });
+  if(nLeft){ h+='<button class="leftBtn" id="leftBtn">🚪 탈퇴한 사람 '+nLeft+'명 '+(showLeft?'접기 ▴':'보기 ▾')+'</button>';
+    if(showLeft) users.forEach(function(u,i){ if(u.off) h+=pCard(u,i); }); }
+  $('list').innerHTML=h||'<p class="help">명단이 비어 있습니다.</p>';
 }
 $('list').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
+  if(b.id==='leftBtn'){showLeft=!showLeft;return render();}
   var u=users[+b.getAttribute('data-i')],a=b.getAttribute('data-a');
+  if(a==='pause'){if(!confirm(u.name+' 님 사용을 잠시 멈출까요?\n휴대폰에서 바로 로그아웃되고 들어올 수 없습니다.\n(기록·PIN은 그대로, 언제든 다시 풀 수 있어요)'))return;return doAct('setPause',{name:u.name,on:true})}
+  if(a==='unpause'){if(!confirm(u.name+' 님을 다시 쓰게 할까요? (PIN은 그대로)'))return;return doAct('setPause',{name:u.name,on:false})}
   if(a==='resetPin'){if(!confirm(u.name+' 님 PIN을 임시 PIN으로 초기화할까요?'))return;return doAct('resetPin',{name:u.name})}
-  if(a==='off'){if(!confirm(u.name+' 님을 사용 안 함으로 바꿀까요?\n(기록은 그대로 남고, 두 앱 로그인만 막힙니다)'))return;return doAct('setOff',{name:u.name,off:true})}
-  if(a==='on'){if(!confirm(u.name+' 님을 다시 사용하게 할까요? (임시 PIN)'))return;return doAct('setOff',{name:u.name,off:false})}
+  if(a==='off'){if(!confirm(u.name+' 님을 탈퇴 처리할까요?\n로그인이 막히고 명단 아래로 접힙니다.\n그동안의 작업기록·코일 기록은 이름 그대로 남습니다.'))return;return doAct('setOff',{name:u.name,off:true})}
+  if(a==='on'){if(!confirm(u.name+' 님을 다시 가입시킬까요? (임시 PIN으로 시작)'))return;return doAct('setOff',{name:u.name,off:false})}
   var key={setWorklogAdmin:'wl',setCoilAdmin:'coil',setSuper:'sup'}[a];
   var on=!u[key],nm={wl:'작업기록 관리자',coil:'코일 관리자',sup:'운영자'}[key];
   if(!confirm(u.name+' 님을 '+nm+(on?'로 정할까요?':'에서 뺄까요?')))return;

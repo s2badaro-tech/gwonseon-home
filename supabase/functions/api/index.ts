@@ -78,6 +78,10 @@ function roles(P: Person[], p: Person) {
   };
 }
 function findP(P: Person[], name: any) { const n = normName(name); return P.find((u) => normName(u.name) === n); }
+// v79 (2026-11-29): ⏸ 중지 = 로그인만 잠시 막음(PIN·기록 그대로, 다시 풀 수 있음). 🚪 탈퇴 = off(사용 안 함)와 같음: 로그인 불가, 명단에서 접어 둠, 기록은 이름 그대로 영구 보존
+async function pauses(): Promise<any> { const v = await getSetting('people.paused', {}); return v && typeof v === 'object' ? v : {}; }
+const PAUSE_MSG = '⏸ 지금은 사용이 잠시 멈춰 있어요. 운영자에게 말해 주세요.';
+const LEFT_MSG = '🚪 탈퇴한 이름이에요. 다시 쓰려면 운영자에게 말해 주세요.';
 
 async function login(app: string, name: string, pin: string) {
   const key = normName(name), now = Date.now();
@@ -85,6 +89,8 @@ async function login(app: string, name: string, pin: string) {
   const fails = f && f.until_ms > now ? f.fails : 0;
   if (fails >= 5) err('PIN을 5번 틀려서 10분 동안 잠겼습니다. 잠시 뒤에 다시 해보세요.');
   const P = await people(), u = findP(P, name);
+  if (u && u.off) err(LEFT_MSG);
+  if (u && (await pauses())[u.id]) err(PAUSE_MSG);
   if (!u || u.off || !u.salt || (await pinHash(u.salt, String(pin ?? '').trim())) !== u.pin_hash) {
     await q(db.from('login_fails').upsert({ name_key: key, fails: fails + 1, until_ms: now + 600000 }));
     const left = 4 - fails;
@@ -105,7 +111,8 @@ async function me(token: any, app: string): Promise<Me> {
   const th = await sha256hex(String(token));
   const s: any = await q(db.from('sessions').select('*').eq('token_hash', th).maybeSingle());
   if (!s) err(LOGIN_MARK + ' 다시 로그인해 주세요.');
-  const P = await people(), u = P.find((x) => x.id === s.person_id);
+  const [P, pz] = await Promise.all([people(), pauses()]), u = P.find((x) => x.id === s.person_id);
+  if (u && pz[u.id]) { await q(db.from('sessions').delete().eq('person_id', u.id)); err(LOGIN_MARK + ' ' + PAUSE_MSG); }
   if (!u || u.off || !u.pin_hash) { await q(db.from('sessions').delete().eq('token_hash', th)); err(LOGIN_MARK + ' PIN이 바뀌었거나 명단에서 빠졌습니다. 다시 로그인해 주세요.'); }
   const now = Date.now();
   if (now - s.last_ms > TOKEN_DAYS * DAY) { await q(db.from('sessions').delete().eq('token_hash', th)); err(LOGIN_MARK + ' ' + TOKEN_DAYS + '일 넘게 안 써서 로그인이 끝났습니다. 다시 로그인해 주세요.'); }
@@ -1406,13 +1413,13 @@ async function coAdmin(token: any, action: string, args: any) {
 
 // ═════════════════ ⚙ 설정방 (st) ═════════════════
 const SITES = { worklog: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', coil: 'https://s2badaro-tech.github.io/gwonseon-home/coil/', home: 'https://s2badaro-tech.github.io/gwonseon-home/' };
-function stView(P: Person[]) {
-  return P.map((u) => { const R = roles(P, u); return { name: u.name, wl: u.wl_admin, coil: R.coilAdmin, sup: R.owner, off: u.off, temp: u.temp, reg: u.reg_at, last: u.last_seen }; })
+function stView(P: Person[], pz: any = {}) {
+  return P.map((u) => { const R = roles(P, u); return { name: u.name, wl: u.wl_admin, coil: R.coilAdmin, sup: R.owner, off: u.off, pause: !u.off && !!pz[u.id], temp: u.temp, reg: u.reg_at, last: u.last_seen }; })
     .sort((a, b) => (Number(a.off) - Number(b.off)) || a.name.localeCompare(b.name, 'ko'));
 }
 async function stGetAll(token: any) {
   const m = await me(token, 'st');
-  return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
+  return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P, await pauses()) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
     editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: LOCK_ROOMS };
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
@@ -1455,7 +1462,7 @@ const ST_ACT: any = {
     const name = String(a.name || '').trim().replace(/^[=+\-@']+/, '');
     if (!name) err('이름을 적어주세요.'); if (name.length > 20) err('이름이 너무 깁니다.');
     const old = findP(m.P, name);
-    if (old) err(old.off ? name + " 님은 '사용 안 함' 상태입니다. 명단에서 '다시 사용'을 눌러주세요." : name + ' 님은 이미 등록되어 있습니다.');
+    if (old) err(old.off ? name + " 님은 탈퇴한 사람입니다. 명단 아래 '탈퇴한 사람'에서 '다시 가입'을 눌러주세요." : name + ' 님은 이미 등록되어 있습니다.');
     const salt = uuid();
     await q(db.from('people').insert({ name, salt, pin_hash: await pinHash(salt, TEMP_PIN), temp: true, reg_at: nowStr(), sort: m.P.length + 1 }));
     await stLog(m.name, '사람 등록', name, '', '팀원, 임시 PIN');
@@ -1464,23 +1471,38 @@ const ST_ACT: any = {
   resetPin: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
     if (u.id === m.id) err("내 PIN은 위쪽 '내 PIN 바꾸기'에서 바꿔 주세요.");
-    if (u.off) err("사용 안 함 상태입니다. 먼저 '다시 사용'을 눌러주세요.");
+    if (u.off) err("탈퇴한 사람입니다. 먼저 '다시 가입'을 눌러주세요.");
     await resetPinRow(u); await stLog(m.name, 'PIN 초기화', u.name, '', '임시 PIN');
     return { msg: u.name + ' 님 PIN을 ' + TEMP_PIN + '로 초기화했습니다. 휴대폰에서 다시 로그인하면 새 PIN을 정하게 됩니다.' };
+  },
+  setPause: async (m: Me, a: any) => {
+    const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
+    if (u.off) err('탈퇴한 사람입니다. 먼저 다시 가입시켜 주세요.');
+    const pz = await pauses(), on = !!a.on;
+    if (on) {
+      if (u.id === m.id) err('나 자신은 중지할 수 없습니다.');
+      if (roles(m.P, u).owner && m.P.filter((x) => roles(m.P, x).owner && !x.off && !pz[x.id] && x.id !== u.id).length < 1) err('운영자가 한 명은 있어야 합니다.');
+      pz[u.id] = nowStr();
+    } else delete pz[u.id];
+    await putSetting('people.paused', pz);
+    if (on) await q(db.from('sessions').delete().eq('person_id', u.id));
+    await stLog(m.name, on ? '사용 중지' : '중지 풀기', u.name, on ? '사용' : '중지', on ? '중지' : '사용');
+    return { msg: on ? '⏸ ' + u.name + ' 님 사용을 멈췄습니다. 휴대폰에서 바로 로그아웃되고, 풀면 원래 PIN으로 다시 들어갑니다.' : '▶ ' + u.name + ' 님이 다시 쓸 수 있습니다. PIN은 그대로입니다.' };
   },
   setOff: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
     if (a.off) {
-      if (u.id === m.id) err('나 자신은 사용 안 함으로 바꿀 수 없습니다.');
+      if (u.id === m.id) err('나 자신은 탈퇴시킬 수 없습니다.');
       if (u.owner && m.P.filter((x) => x.owner && !x.off).length <= 1) err('운영자가 한 명은 있어야 합니다.');
       await q(db.from('people').update({ off: true, salt: '', pin_hash: '' }).eq('id', u.id));
       await q(db.from('sessions').delete().eq('person_id', u.id));
-      await stLog(m.name, '사용 안 함', u.name, '사용', '사용 안 함');
-      return { msg: u.name + ' 님을 사용 안 함으로 바꿨습니다. 그동안의 기록은 그대로 남아 있습니다.' };
+      const pz = await pauses(); if (pz[u.id]) { delete pz[u.id]; await putSetting('people.paused', pz); }
+      await stLog(m.name, '탈퇴', u.name, '사용', '탈퇴');
+      return { msg: '🚪 ' + u.name + ' 님을 탈퇴 처리했습니다. 그동안의 작업기록·코일 기록은 이름 그대로 남아 있습니다.' };
     }
     await q(db.from('people').update({ off: false }).eq('id', u.id));
-    await resetPinRow(u); await stLog(m.name, '다시 사용', u.name, '사용 안 함', '사용, 임시 PIN');
-    return { msg: u.name + ' 님을 다시 사용하게 했습니다. 임시 PIN ' + TEMP_PIN };
+    await resetPinRow(u); await stLog(m.name, '다시 가입', u.name, '탈퇴', '사용, 임시 PIN');
+    return { msg: u.name + ' 님을 다시 가입시켰습니다. 임시 PIN ' + TEMP_PIN };
   },
   setWorklogAdmin: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
@@ -1501,7 +1523,7 @@ const ST_ACT: any = {
   setSuper: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
     if (!a.on && u.id === m.id) err('나 자신은 운영자에서 뺄 수 없습니다.');
-    if (a.on && u.off) err('사용 안 함 상태인 사람은 운영자로 정할 수 없습니다.');
+    if (a.on && u.off) err('탈퇴한 사람은 운영자로 정할 수 없습니다.');
     await q(db.from('people').update({ owner: !!a.on }).eq('id', u.id));
     await stLog(m.name, '운영자', u.name, u.owner ? 'Y' : '', a.on ? 'Y' : '');
     return {};
@@ -1513,7 +1535,7 @@ async function stAct(token: any, action: string, a: any) {
   if (m.mustChange) err('먼저 내 PIN을 바꿔 주세요.');
   const fn = ST_ACT[action]; if (!fn) err('없는 기능입니다: ' + action);
   const out = (await fn(m, a || {})) || {};
-  out.users = stView(await people());
+  out.users = stView(await people(), await pauses());
   return out;
 }
 
@@ -1538,7 +1560,7 @@ async function dump() {
     { file: W.motor.name, head: W.motor.head, rows: W.motor.rows },
     { file: W.coil.name, head: W.coil.head, rows: W.coil.rows },
     { file: '수정기록', head: W.edits.head, rows: W.edits.rows },
-    { file: '사용자', head: ['이름', '작업기록 관리자', '운영자', '코일 관리자', '상태', '임시', '등록일', '마지막접속'], rows: P.map((u) => [u.name, u.wl_admin ? '관리자' : '팀원', u.owner ? 'Y' : '', u.coil_admin ? 'Y' : '', u.off ? '사용안함' : '', u.temp ? 'Y' : '', u.reg_at, u.last_seen]) },
+    { file: '사용자', head: ['이름', '작업기록 관리자', '운영자', '코일 관리자', '상태', '임시', '등록일', '마지막접속'], rows: P.map((u) => [u.name, u.wl_admin ? '관리자' : '팀원', u.owner ? 'Y' : '', u.coil_admin ? 'Y' : '', u.off ? '탈퇴' : '', u.temp ? 'Y' : '', u.reg_at, u.last_seen]) },
     { file: '설정방기록', head: ['일시', '누가', '무엇', '대상', '전', '후'], rows: slog.map((x) => [x.at, x.who, x.what, x.target, x.before, x.after]) },
     { file: '코일재고_코일목록', head: ['번호', '규격(mm)', '선종', '제조사', '공타래(kg)', '현재잔량(kg)', '보관위치', '상태', '등록일', '등록자', '최종변경', '메모', '코일종류'], rows: coils.map((c) => [c.no, c.spec, c.kind, c.maker, N(c.tare), N(c.rem), c.loc, c.status, c.reg_at, c.reg_by, c.changed_at, c.memo, c.ctype]) },
     { file: '코일재고_입출고이력', head: ['이력ID', '일시', '번호', '구분', '규격(mm)', '선종', '작업자', '작업대상', '입력방식', '저울총무게(kg)', '변동량(kg)', '변동전(kg)', '변동후(kg)', '기록자', '메모', '요청ID', 'kW', '수정내역'], rows: moves.map((r) => [r.id, r.at, r.no, r.type, r.spec, r.kind, r.worker, r.target, r.mode, N(r.gross), N(r.delta), N(r.before), N(r.after), r.by, r.memo, r.req_id, r.kw, r.edits && r.edits.length ? JSON.stringify(r.edits) : '']) },
