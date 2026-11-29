@@ -873,12 +873,14 @@ async function usageWeek(token: any, a: any) {
   }
   const cancelled: any = {}, ids = rows.map((r) => r.id);
   for (let i = 0; i < ids.length; i += 300) (await q(db.from('coil_moves').select('cancel_of').in('cancel_of', ids.slice(i, i + 300))) as any[]).forEach((x) => { cancelled[x.cancel_of] = 1; });
-  const T = await coTypes(), tSpec: any = {}; T.forEach((t: any) => { if (t.spec) tSpec[t.name] = t.spec; });
+  // 이동 기록에는 코일 종류 이름이 없어서, 인롤은 규격(4.5, 3.5×7 등)으로 종류 이름을 찾음
+  const T = await coTypes(), tSpec: any = {}, bySpec: any = {}; T.forEach((t: any) => { if (t.spec) { tSpec[t.name] = t.spec; bySpec[specTxt(t.spec)] = t.name; } });
+  if (test) TEST_INROLL.forEach((t) => { bySpec[specTxt(t.spec)] = t.type; });
   const used: any = {};
   rows.forEach((r) => {
     if (cancelled[r.id]) return; const u = -num(r.delta); if (!isFinite(u) || !u) return;
-    const inr = r.kind === '인롤' || !!tSpec[r.type], key = inr ? '인롤|' + r.type : r.kind + '|' + specTxt(r.spec);
-    const x = used[key] = used[key] || { kind: inr ? '인롤' : r.kind, spec: inr ? r.type : specTxt(r.spec), d: {} };
+    const sp = specTxt(r.spec), nm = bySpec[sp], inr = !!nm || r.kind === '인롤', key = inr ? '인롤|' + (nm || sp) : r.kind + '|' + sp;
+    const x = used[key] = used[key] || { kind: inr ? '인롤' : r.kind, spec: inr ? (nm || sp) : sp, d: {} };
     const d = String(r.at).slice(0, 10); x.d[d] = r2((x.d[d] || 0) + u);
   });
   // 안 쓴 규격: 설정의 선종별 규격 + 인롤 종류 + 지금 재고가 있는 규격 중 이번 주에 안 쓴 것
@@ -890,8 +892,8 @@ async function usageWeek(token: any, a: any) {
   const stock: any = {};
   (await stockCalc()).forEach((s: any) => {
     const isT = String(s.kind).toUpperCase() === TEST_KIND; if (isT !== test) return;
-    const inr = s.kind === '인롤' || !!tSpec[s.type], key = inr ? '인롤|' + s.type : s.kind + '|' + s.spec;
-    stock[key] = r2((stock[key] || 0) + num(s.total)); if (!all[key]) all[key] = { kind: inr ? '인롤' : s.kind, spec: inr ? s.type : s.spec };
+    const rn = s.kind === '인롤' || tSpec[s.type] ? s.type : isT ? bySpec[specTxt(s.spec)] : '', key = rn ? '인롤|' + rn : s.kind + '|' + s.spec;
+    stock[key] = r2((stock[key] || 0) + num(s.total)); if (!all[key]) all[key] = { kind: rn ? '인롤' : s.kind, spec: rn || s.spec };
   });
   const unused = Object.keys(all).filter((k) => !used[k]).map((k) => ({ kind: all[k].kind, spec: all[k].spec, stock: stock[k] || 0 }));
   return { days, used: Object.keys(used).map((k) => Object.assign(used[k], { stock: stock[k] || 0 })), unused, test };
