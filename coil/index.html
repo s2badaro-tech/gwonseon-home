@@ -1573,7 +1573,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v66', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v67', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -2340,7 +2340,26 @@ $('elGo').onclick = function () {
 
 updLabels();
 start();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+// v67: 새 화면이 올라오면 알려 주고, 앱을 다시 볼 때(또는 버튼) 바로 새 화면으로 바꿈 (예전 화면이 계속 뜨지 않게)
+if ('serviceWorker' in navigator) {
+  var SW_HAD = !!navigator.serviceWorker.controller, SW_NEW = false;
+  navigator.serviceWorker.register('sw.js').then(function (reg) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      if (SW_NEW) return location.reload();
+      try { reg.update(); } catch (e) {}
+    });
+  }).catch(function () {});
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!SW_HAD) { SW_HAD = true; return; } // 처음 설치는 그냥 둠
+    SW_NEW = true;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:14px;z-index:9999;background:#1f5fae;color:#fff;border-radius:14px;padding:12px 14px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    d.innerHTML = '<span style="flex:1">🔄 새 화면이 나왔어요</span><button type="button" style="border:0;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:800;background:#fff;color:#1f5fae">바로 바꾸기</button>';
+    d.querySelector('button').onclick = function () { location.reload(); };
+    document.body.appendChild(d);
+  });
+}
 </script>
 </body>
 </html>
