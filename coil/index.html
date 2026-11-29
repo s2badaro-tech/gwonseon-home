@@ -56,6 +56,7 @@ textarea{min-height:60px}
 .chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:14px}
 .chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .chips.big button{min-height:48px;font-size:17px;font-weight:700;padding:10px 16px}
+.stkSw{margin-bottom:10px}
 /* v63 등록 화면 */
 .zseg{display:flex;gap:6px;margin-top:6px}
 .zseg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 2px;font-size:15px;font-weight:700;line-height:1.25;color:var(--ink)}
@@ -189,6 +190,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
 
   <!-- 입출고 -->
   <section id="tab-move" class="hide">
+    <div class="seg stkSw hide" id="swStk"><button type="button" data-v="stock">📦 규격별 재고</button><button type="button" data-v="stk">📋 재고조사</button></div>
     <div id="lowBanner" class="warn hide"></div>
     <a href="#" id="reqBanner" class="warn hide" style="display:block;text-decoration:none;font-weight:700"></a>
     <div class="card">
@@ -221,7 +223,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
     <!-- v18: 한 달 재고 조사 (관리자) — QR 찍고 저울 무게만 → 실사조정으로 저장, 이번 달 몇 개 확인했는지 -->
     <div id="stkBox" class="card hide">
       <!-- v62: 재고조사는 📊 재고 화면에서 들어옴. 이번 달 코일 사용 때 저울로 잰 타래는 자동 확인됨 -->
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">📋 한 달 재고 조사</h3><button class="btn gray sm" id="stkBack" style="flex:none;width:auto">← 재고로</button></div>
+      <h3 style="margin:0">📋 한 달 재고 조사</h3>
       <div class="muted" style="margin-top:6px">QR을 찍으세요. <b>이번 달 코일 사용 때 저울에 단 타래는 자동으로 ✅ 확인됨</b>이라 안 찍어도 됩니다 (조사 도중에 써도 새 무게로 확인됨 그대로). <b>👀 있는지만 확인</b>할 타래는 찍기만 하면 확인됩니다. 중간에 멈춰도 다음에 이어서 할 수 있어요.</div>
       <div class="seg" id="stkFull" style="margin-top:8px"><button data-v="0">이번 달 조사</button><button data-v="1">전체 실사 (분기·반기)</button></div>
       <div class="preview" id="stkProg" style="margin-top:8px">불러오는 중…</div>
@@ -321,9 +323,10 @@ tr.sub td{background:#fafbfd;font-size:14px}
 
   <!-- 재고현황 -->
   <section id="tab-stock" class="hide">
+    <!-- v64: 맨 위 전환 버튼 (관리자·운영자만). 지금 보는 쪽이 파란색 -->
+    <div class="seg stkSw hide" id="swStock"><button type="button" data-v="stock">📦 규격별 재고</button><button type="button" data-v="stk">📋 재고조사</button></div>
     <div id="stockWarn" class="warn hide"></div>
     <div class="card">
-      <button class="btn hide" id="stkOpen" style="margin-bottom:10px">📋 재고조사 하기</button>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">규격별 재고</h3><button class="btn gray sm" id="stockRe">🔄 새로고침</button></div>
       <div id="stockAt" class="muted" style="margin:4px 0 0;font-size:14px"></div>
       <div class="seg" id="stockKinds" style="margin-top:8px"></div>
@@ -765,7 +768,7 @@ function applyInit(r, fresh) {
     showWho(); $('meBtn').classList.remove('hide');
     $('navAdmin').classList.toggle('hide', !ME.admin);
     $('navAdd').classList.toggle('hide', !ME.admin);
-    $('stkOpen').classList.toggle('hide', !ME.admin);
+    swPaint();
     $('editToggle').classList.toggle('hide', !ME.admin);
     reqBanner(ME.admin ? r.editReqs || 0 : 0); $('reqBanner').classList.toggle('hide', !ME.admin || !r.editReqs);
     $('fileBox').classList.toggle('hide', !ME.admin);
@@ -1080,7 +1083,7 @@ function setUse(v) {
   var b = (v === 'one' && BATCH) ? '' : modeBusy();
   if (b && !confirm(b + '을(를) 저장하지 않고 지울까요?')) { segSet('useMode', USE_MODE); return; }
   USE_MODE = v; segSet('useMode', v); $('oneModeBtn').classList.toggle('hide', v !== 'one');
-  $('useMode').classList.toggle('hide', v === 'stk');
+  $('useMode').classList.toggle('hide', v === 'stk'); swPaint();
   if (BATCH && v === 'one') { B_STASH = BATCH; $('uJob').value = $('bJob').value; $('uKw').value = $('bKw').value; }
   BATCH = null; STK = null;
   $('batchBox').classList.add('hide'); $('stkBox').classList.add('hide');
@@ -1168,8 +1171,16 @@ $('bEnd').onclick = function () {
 var STK = null;
 // v55 (4-6): 두 갈래 재고조사 — ⚖️ 무게 잴 타래(이번 달 쓴 것) / 👀 있는지만 확인(안 쓴 것). 찍을 때마다 바로 저장 → 다음 날 이어서
 function stkFull() { return ls('coilinv_stkfull') === '1'; }
-$('stkOpen').onclick = function () { if (USE_MODE !== 'stk') setUse('stk'); else if (STK && !(STK.cur && STK.cur.val)) loadStk(); if (USE_MODE === 'stk') tab('move', true); }; // 다시 들어오면 목록 새로 (그사이 다른 사람이 쓴 타래도 확인됨으로)
-$('stkBack').onclick = function () { tab('stock'); };
+// v64: 재고 화면 맨 위 [📦 규격별 재고][📋 재고조사] 전환 (관리자·운영자만 보임)
+function openStk() { if (USE_MODE !== 'stk') setUse('stk'); else if (STK && !(STK.cur && STK.cur.val)) loadStk(); if (USE_MODE === 'stk') tab('move', true); } // 다시 들어오면 목록 새로 (그사이 다른 사람이 쓴 타래도 확인됨으로)
+function swPaint() {
+  var adm = !!(ME && ME.admin);
+  $('swStock').classList.toggle('hide', !adm); $('swStk').classList.toggle('hide', !adm || USE_MODE !== 'stk');
+  segSet('swStock', 'stock'); segSet('swStk', 'stk');
+}
+[].forEach.call(document.querySelectorAll('.stkSw'), function (el) {
+  el.onclick = function (e) { var b = e.target.closest("[data-v]"); if (!b) return; if (b.dataset.v === 'stk') openStk(); else tab('stock'); };
+});
 seg('stkFull', function (v) {
   if (STK && STK.cur && STK.cur.val && !confirm('넣다 만 무게가 있어요. 그래도 바꿀까요?')) { segSet('stkFull', stkFull() ? '1' : '0'); return; }
   ls('coilinv_stkfull', v === '1' ? '1' : null); segSet('stkFull', v);
@@ -1557,7 +1568,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v63', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v64', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
