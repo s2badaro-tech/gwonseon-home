@@ -1413,9 +1413,24 @@ function stView(P: Person[]) {
 async function stGetAll(token: any) {
   const m = await me(token, 'st');
   return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
-    editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null };
+    editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: LOCK_ROOMS };
+}
+// v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
+const LOCK_ROOMS: any = { coil: '코일 관리', worklog: '작업기록', info: '권선 자료실', board: '상황판' };
+async function lockList() { const v = await getSetting('gate.locks', {}); const o: any = {}; for (const k of Object.keys(LOCK_ROOMS)) o[k] = !!(v && v[k]); return o; }
+async function gateLocks(token: any) {
+  let sup = false;
+  if (token) { try { sup = !!(await me(token, 'st')).owner; } catch (e) { /* 출입증 없거나 끝남 = 운영자 아님 */ } }
+  return { locks: await lockList(), sup };
 }
 const ST_ACT: any = {
+  setLock: async (m: Me, a: any) => {
+    const room = String(a.room || ''); if (!LOCK_ROOMS[room]) err('없는 방입니다: ' + room);
+    const v = await lockList(), old = v[room], on = !!a.on; v[room] = on;
+    await putSetting('gate.locks', v);
+    await stLog(m.name, '방 잠금', LOCK_ROOMS[room], old ? '잠금' : '열림', on ? '잠금' : '열림');
+    return { locks: v, msg: on ? '🔒 ' + LOCK_ROOMS[room] + ' 방을 잠갔습니다. 운영자만 들어갑니다.' : '🔓 ' + LOCK_ROOMS[room] + ' 방을 열었습니다.' };
+  },
   // v9: 각 방에서 옮겨 온 공통 기능 (운영자 메뉴)
   setEditOwnOnly: async (m: Me, a: any) => {
     const old = (await getSetting('wl.editOwnOnly', false)) === true, on = !!a.on;
@@ -1814,7 +1829,7 @@ const API: any = {
   },
   st: {
     login: async (n: any, p: any) => { const r = await login('st', n, p); return { token: r.token, name: r.name, mustChange: r.mustChange, sup: r.sup }; },
-    logout, changePin: (t: any, o: any, n: any) => changePin('st', t, o, n), getAll: stGetAll, act: stAct,
+    logout, changePin: (t: any, o: any, n: any) => changePin('st', t, o, n), getAll: stGetAll, act: stAct, locks: gateLocks,
   },
   sys: {
     ping: async () => { const { count } = await db.from('people').select('id', { count: 'exact', head: true }); return { ok: true, at: nowStr(), people: count }; },

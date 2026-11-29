@@ -37,6 +37,11 @@
   .info{background:#2e7d32}
   .wait{background:var(--wait);color:var(--waitink);box-shadow:none;border:.8vw dashed #c3c9d2}
   .wait .nm{font-size:6vw}
+  /* v18: 잠긴 방 (업데이트 중) — 운영자만 들어감 */
+  .room{position:relative}
+  .room .lock{display:none;position:absolute;top:2.5vw;right:2.5vw;background:rgba(0,0,0,.35);color:#fff;border-radius:3vw;padding:.8vw 2.2vw;font-size:3.6vw;font-weight:700}
+  .room.locked .lock{display:block}
+  .room.locked:not(.sup){filter:grayscale(.75);opacity:.75}
   /* v7: 설정은 오른쪽 위 톱니바퀴 아이콘만 */
   .gear{position:absolute;top:2.5vw;right:3vw;width:11vw;height:11vw;display:flex;align-items:center;justify-content:center;
     border:0;border-radius:50%;background:transparent;color:#5b6677;font:inherit;font-size:7.5vw;line-height:1;cursor:pointer;padding:0}
@@ -49,7 +54,7 @@
   .help.kakao{background:#fee500;color:#191919;height:11vw;margin-top:5vw}
   .help.kakao .ph{font-size:5vw}
   .help.kakao .tx{font-size:4.6vw}
-  .toast{position:fixed;left:50%;bottom:6vw;transform:translateX(-50%);white-space:nowrap;
+  .toast{position:fixed;left:50%;bottom:6vw;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;
     background:#1d2430;color:#fff;padding:3.5vw 6vw;border-radius:3vw;font-size:5vw;
     opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.on{opacity:1}
@@ -88,13 +93,13 @@
   <h1>🔧 권선 작업실</h1>
   <div class="date" id="d"></div>
   <div class="grid">
-    <button class="room coil" data-url="./coil/">
-      <span class="ic">🧵</span><span class="nm">코일 관리</span></button>
-    <button class="room work" data-url="./worklog/">
-      <span class="ic">📒</span><span class="nm">작업기록</span></button>
+    <button class="room coil" data-url="./coil/" data-room="coil">
+      <span class="ic">🧵</span><span class="nm">코일 관리</span><span class="lock">🔒 업데이트 중</span></button>
+    <button class="room work" data-url="./worklog/" data-room="worklog">
+      <span class="ic">📒</span><span class="nm">작업기록</span><span class="lock">🔒 업데이트 중</span></button>
     <!-- v17 (2026-11-29): 작업 중 칸 하나를 권선 자료실로 (결선 배열도 등 계산기·공부 자료) -->
-    <button class="room info" data-url="./info/">
-      <span class="ic">📚</span><span class="nm">권선 자료실</span></button>
+    <button class="room info" data-url="./info/" data-room="info">
+      <span class="ic">📚</span><span class="nm">권선 자료실</span><span class="lock">🔒 업데이트 중</span></button>
     <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
     <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
     <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
@@ -155,7 +160,10 @@
   if(window.GW&&GW.backGuard) GW.backGuard([['#sheet','#sheetOk'],['#meSheet','#meClose'],['#pnForm','#pnCancel']]);
   document.querySelectorAll('.room,.gear').forEach(function(b){
     b.addEventListener('click',function(){
-      var u=b.getAttribute('data-url');
+      var u=b.getAttribute('data-url'), rm=b.getAttribute('data-room');
+      if(rm && GW.lockedNow && GW.lockedNow(rm)){ // v18: 잠긴 방은 운영자만
+        t.textContent='🔧 지금 업데이트 중이에요. 잠시 후 다시 들어와 주세요'; t.classList.add('on'); clearTimeout(tm);
+        tm=setTimeout(function(){t.classList.remove('on'); t.textContent='아직 만드는 중입니다';},3000); return; }
       if(u){ go(u); return; }
       t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on')},1500);
     });
@@ -211,6 +219,12 @@
   $('mePin').addEventListener('click',function(){ $('meSheet').classList.remove('on'); showPin(false); });
   $('meOut').addEventListener('click',function(){ if(!confirm('로그아웃할까요? 작업기록·코일 관리 모두 다시 이름과 PIN이 필요합니다.')) return;
     GW.logout(); $('meSheet').classList.remove('on'); showLogin(); });
+  // v18: 방 잠금 표시 (운영자는 🔒 표시만 보고 들어갈 수 있음)
+  function showLocks(st){ document.querySelectorAll('.room[data-room]').forEach(function(b){
+    var on=!!(st&&st.locks&&st.locks[b.getAttribute('data-room')]); b.classList.toggle('locked',on); b.classList.toggle('sup',!!(st&&st.sup)); }); }
+  function refreshLocks(){ if(GW.locks){ try{ showLocks(JSON.parse(localStorage.getItem('gw_locks')||'null')); }catch(e){} GW.locks().then(function(st){ showLocks(st); if(GW.loggedIn()) showMe(); }); } }
+  refreshLocks();
+  window.addEventListener('pageshow',function(e){ if(e.persisted) refreshLocks(); });
   if(GW.loggedIn()) showMe(); else showLogin();
   // 방에서 돌아왔을 때(뒤로 가기) 로그인 상태 다시 확인
   window.addEventListener('pageshow',function(){ if(GW.loggedIn()){ showMe(); if($('lgForm').style.display!=='none') lg.classList.remove('on'); } else showLogin(); });

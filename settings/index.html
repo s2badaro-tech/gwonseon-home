@@ -41,6 +41,12 @@
   .chip.coil.on{background:var(--org)}
   .chip.sup.on{background:#5b3fa8}
   .acts{display:flex;gap:8px}
+  /* v9: 방 잠금 */
+  .lk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .lk:first-child{border-top:0}
+  .lk b{font-size:19px}
+  .lk button{min-width:132px;font-weight:700;background:#e8f5e9;color:var(--grn)}
+  .lk button.on{background:var(--red);color:#fff}
   .acts button{flex:1;background:#eef1f5;color:var(--ink);font-size:16px}
   .acts .danger{color:var(--red)}
   .off{opacity:.55}
@@ -97,6 +103,12 @@
       <h2 style="color:#5b3fa8;margin:0 0 4px">🛡️ 운영자 메뉴</h2>
       <p class="help" style="margin:0">세 방(대문·작업기록·코일 관리)에 공통인 것은 모두 여기서 합니다. 운영자만 보입니다. 각 방 관리자는 그 방 자료(기록·입출고·재고조사)만 관리합니다.</p>
     </div>
+    <div class="card">
+      <h2>🔒 방 잠금 (업데이트 중)</h2>
+      <p class="help" style="margin-top:-6px">방을 고치는 동안 잠가 두면 <b>운영자만</b> 들어갑니다. 다른 사람은 홈 화면에서 눌러도, 주소로 바로 들어와도 '지금 업데이트 중이에요' 안내가 나옵니다. 다 고치면 꼭 다시 열어 주세요.</p>
+      <div id="locks"></div>
+    </div>
+
     <div class="card">
       <h2>➕ 사람 등록</h2>
       <div class="row"><input id="newName" placeholder="이름"><button id="addBtn">등록</button></div>
@@ -219,7 +231,7 @@ function load(){call('getAll',[token],function(r){
   var L=function(u,t){return '<a href="'+u+'">'+t+'</a>'};
   $('links').innerHTML=L(r.sites.home,'🏠 대문')+L(r.sites.worklog,'📒 작업기록')+L(r.sites.coil,'🧵 코일 관리');
   $('coilMail').value=r.coilMail||'';
-  eoShow(r.editOwnOnly);bkShow(r.backup);
+  eoShow(r.editOwnOnly);bkShow(r.backup);lkRooms=r.lockRooms||lkRooms;lkShow(r.locks);
   render();
   if(mustChange){$('pinTitle').textContent='임시 PIN이라 먼저 내 PIN을 정해 주세요';$('pCancel').style.display='none';$('pOld').value=pinTmp;show('pin')}else show('main');
 })}
@@ -256,6 +268,15 @@ $('mailBtn').onclick=function(){
   if(!confirm(v?'코일 부족 알림 메일을 '+v+' (으)로 보낼까요?':'메일 주소를 비우면 부족 알림 메일이 안 갑니다. 비울까요?'))return;
   call('act',[token,'setCoilMail',{mail:v}],function(r){$('coilMail').value=r.coilMail||'';users=r.users;render();toast(r.msg)});
 };
+// v9: 방 잠금 — 버튼 하나로 잠금/열림
+var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 '};
+function lkShow(L){if(!L)return;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k],nm=(lkIcon[k]||'')+(lkRooms[k]||k);
+  return '<div class="lk"><b>'+esc(nm)+'</b><button data-room="'+k+'" data-on="'+(on?1:0)+'" class="'+(on?'on':'')+'">'+(on?'🔒 잠금 중':'🔓 열림')+'</button></div>'}).join('');
+  try{localStorage.setItem('gw_locks',JSON.stringify({locks:L,sup:true}))}catch(e){}}
+$('locks').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=b.parentNode.querySelector('b').textContent;
+  if(!confirm(on?nm+' 방을 잠글까요?\n운영자만 들어가고, 다른 사람에겐 \'업데이트 중\' 안내가 나옵니다.':nm+' 방을 다시 열까요?'))return;
+  call('act',[token,'setLock',{room:k,on:on}],function(r){users=r.users;render();lkShow(r.locks);toast(r.msg)})});
 function eoShow(on){$('eo0').className='chip sup'+(on?'':' on');$('eo1').className='chip sup'+(on?' on':'')}
 $('eo0').onclick=function(){if(confirm('누구나 남의 작업기록을 고칠 수 있게 할까요?'))call('act',[token,'setEditOwnOnly',{on:false}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};
 $('eo1').onclick=function(){if(confirm('남의 작업기록은 관리자만 고치게 할까요?'))call('act',[token,'setEditOwnOnly',{on:true}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};

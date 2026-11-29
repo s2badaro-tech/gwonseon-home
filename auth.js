@@ -1,4 +1,4 @@
-// 권선 작업실 공통 로그인 v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
+// 권선 작업실 공통 로그인 v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
 // 이름 + PIN을 한 번 넣으면 Supabase 서버에서 출입증 하나를 받아, 세 방이 같은 출입증을 씀.
 // PIN 자체는 저장하지 않습니다.
 (function () {
@@ -107,5 +107,47 @@
     var mo = new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(sync, 40); });
     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   };
+  // ───── v6 (2026-11-29) 방 잠금 ─────
+  // 운영자가 ⚙ 운영자 메뉴에서 '업데이트 중'으로 잠근 방은 운영자만 들어감.
+  // 대문 칸을 눌러도, 주소(/coil/ 등)로 바로 들어와도 이 파일이 확인해서 안내 화면을 덮음.
+  var ROOM = (location.pathname.match(/\/(coil|worklog|info|board)\/?/) || [])[1] || '';
+  GW.room = ROOM;
+  function lockCache() { try { return JSON.parse(ls('gw_locks') || 'null') || { locks: {}, sup: false }; } catch (e) { return { locks: {}, sup: false }; } }
+  GW.locks = function () { // 대문·설정방에서도 씀 → { locks:{coil:true..}, sup }
+    return post('st', 'locks', [ls(K.stTok) || ls(K.wlTok) || '']).then(function (r) {
+      ls('gw_locks', JSON.stringify(r)); ls(K.stSup, r.sup ? 'Y' : null); return r;
+    }, function () { return lockCache(); });
+  };
+  GW.lockedNow = function (room) { var c = lockCache(); return !!(c.locks && c.locks[room]) && !c.sup; };
+  function lockScreen(st) {
+    var el = document.getElementById('gwLock'), tag = document.getElementById('gwLockTag');
+    var on = !!(st.locks && st.locks[ROOM]);
+    if (on && !st.sup) {
+      if (!el) {
+        el = document.createElement('div'); el.id = 'gwLock';
+        el.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#f2f4f7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d2430');
+        el.innerHTML = '<div style="font-size:64px;line-height:1">🔧</div><div style="font-size:24px;font-weight:700;margin:16px 0 8px">지금 업데이트 중이에요</div>' +
+          '<div style="font-size:17px;color:#5b6677;line-height:1.6">잠시 후 다시 들어와 주세요.<br>급한 일은 운영자에게 말해 주세요.</div>' +
+          '<button type="button" id="gwLockHome" style="margin-top:28px;min-width:220px;height:52px;border:0;border-radius:12px;background:#1f6fb2;color:#fff;font:inherit;font-size:18px;font-weight:700">🏠 처음 화면으로</button>' +
+          '<button type="button" id="gwLockRe" style="margin-top:12px;min-width:220px;height:46px;border:0;border-radius:12px;background:#e3e6eb;color:#1d2430;font:inherit;font-size:16px;font-weight:700">🔄 다시 확인</button>';
+        document.body.appendChild(el);
+        document.getElementById('gwLockHome').onclick = function () { GW.home(); };
+        document.getElementById('gwLockRe').onclick = function () { GW.locks().then(lockScreen); };
+      }
+    } else if (el) el.parentNode.removeChild(el);
+    if (on && st.sup) {
+      if (!tag) {
+        tag = document.createElement('div'); tag.id = 'gwLockTag';
+        tag.setAttribute('style', 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147483000;background:#c62828;color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.9');
+        tag.textContent = '🔒 잠긴 방 · 운영자만 들어옴';
+        document.body.appendChild(tag);
+      }
+    } else if (tag) tag.parentNode.removeChild(tag);
+  }
+  if (ROOM) {
+    var runLock = function () { lockScreen(lockCache()); GW.locks().then(lockScreen); };
+    if (document.body) runLock(); else document.addEventListener('DOMContentLoaded', runLock);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) GW.locks().then(lockScreen); });
+  }
   window.GW = GW;
 })();
