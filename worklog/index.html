@@ -79,7 +79,16 @@
   .gbtn { width:100%; padding:11px; font-size:16px; border-radius:10px; border:1px dashed var(--pri); background:var(--pri2); color:var(--pri); font-weight:700; }
   .fbox .gbtn { margin-top:10px; }
   #guideModal .box { max-width:640px; width:94%; padding:14px; max-height:92vh; overflow:auto; }
-  #guideModal img { width:100%; border:1px solid var(--line); border-radius:8px; background:#fff; min-height:120px; }
+  #guideModal img { width:100%; border:1px solid var(--line); border-radius:8px; background:#fff; min-height:120px; cursor:zoom-in; }
+  #guideModal .ztip { font-size:13px; color:#666; text-align:center; margin:4px 0 0; }
+  /* v41: 그림 크게 보기 (두 손가락으로 벌리기 / 두 번 톡 / ＋ −) */
+  #zoomView { position:fixed; inset:0; background:#000; z-index:40; display:flex; flex-direction:column; }
+  #zoomView.hide { display:none; }
+  #zoomWrap { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
+  #zoomImg { display:block; width:100%; max-width:none; margin:auto; }
+  #zoomBar { display:flex; gap:8px; padding:8px; background:#111; }
+  #zoomBar button { flex:1; font-size:18px; padding:12px 0; border:0; border-radius:10px; background:#333; color:#fff; }
+  #zoomBar button.x { background:#c62828; }
   #guideModal ol { margin:8px 0 0; padding-left:22px; font-size:15px; line-height:1.5; }
   .qbadge { display:inline-block; margin-left:8px; font-size:13px; background:#fff4e5; color:#8a4b00; border-radius:10px; padding:1px 8px; vertical-align:2px; }
   .f.rw input, .f.rw select { border-color:#e08a00; background:#fffaf0; }
@@ -258,14 +267,23 @@
 </div>
 <div class="modal hide" id="guideModal" onclick="if(event.target===this)closeModal('guideModal')">
   <div class="box">
-    <h2>📏 다극코일 치수 재는 법</h2>
-    <img id="guideImg" alt="다극코일 치수 측정 그림">
+    <h2>📏 전자브레이크 치수 재는 법</h2>
+    <img id="guideImg" alt="전자브레이크 치수 측정 사진" onclick="zoomGuide()">
+    <p class="ztip">👆 사진을 누르면 크게 볼 수 있어요</p>
     <ol>
       <li><b>내경 ID</b>: 극편 안쪽 끝(가운데 구멍)의 지름</li>
       <li><b>코어 외경 OD</b>: 코어 바깥 둘레의 지름</li>
-      <li><b>극편 높이 H</b>: 옆에서 본 극편의 높이(축 방향 길이)</li>
+      <li><b>코일 높이 H</b>: 코일이 감기는 높이(축 방향 길이)</li>
     </ol>
     <button class="btn sub" onclick="closeModal('guideModal')">닫기</button>
+  </div>
+</div>
+<div id="zoomView" class="hide">
+  <div id="zoomWrap"><img id="zoomImg" alt="치수 측정 사진 크게 보기"></div>
+  <div id="zoomBar">
+    <button type="button" onclick="zoomBy(-1)">－ 작게</button>
+    <button type="button" onclick="zoomBy(1)">＋ 크게</button>
+    <button type="button" class="x" onclick="zoomClose()">✕ 닫기</button>
   </div>
 </div>
 <div class="modal hide" id="meModal">
@@ -1029,14 +1047,55 @@ function useRec(id, edit) {
 
 // ───── 📏 치수 재는 법 그림: 이 칸 바로 위에 버튼이 나옴 (그림은 서버에서 처음 한 번만 받아옴) ─────
 var GUIDE_AT = { coilPoles: 'mp' }, GUIDE_IMG = {};
+var GUIDE_VER = '2';  // v41: 그림을 바꾸면 이 숫자를 올림 (휴대폰에 남은 옛 그림 대신 새 그림을 받게)
 function showGuide(k) {
   var img = document.getElementById('guideImg');
   openModal('guideModal');
   if (GUIDE_IMG[k]) { img.src = GUIDE_IMG[k]; return; }
   img.removeAttribute('src'); img.alt = '그림 불러오는 중…';
-  call('getGuide', tok(), k).then(function (u) { GUIDE_IMG[k] = u; img.src = u; })
+  call('getGuide', tok(), k).then(function (u) { u = u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + GUIDE_VER; GUIDE_IMG[k] = u; img.src = u; })
     .catch(function (e) { img.alt = '그림을 못 불러왔습니다: ' + e; });
 }
+
+// ───── v41: 그림 크게 보기. 화면 확대가 막혀 있어서 앱 안에서 직접 키움 ─────
+var ZOOM = 1;
+function zoomSet(z, cx, cy) {
+  var w = document.getElementById('zoomWrap'), im = document.getElementById('zoomImg');
+  z = Math.max(1, Math.min(5, z));
+  cx = cx == null ? w.clientWidth / 2 : cx; cy = cy == null ? w.clientHeight / 2 : cy;
+  var fx = (w.scrollLeft + cx) / (im.offsetWidth || 1), fy = (w.scrollTop + cy) / (im.offsetHeight || 1);
+  ZOOM = z; im.style.width = (z * 100) + '%';
+  w.scrollLeft = fx * im.offsetWidth - cx; w.scrollTop = fy * im.offsetHeight - cy;
+}
+function zoomBy(d) { zoomSet(ZOOM * (d > 0 ? 1.5 : 1 / 1.5)); }
+function zoomGuide() {
+  var src = document.getElementById('guideImg').src; if (!src) return;
+  document.getElementById('zoomImg').src = src;
+  document.getElementById('zoomView').classList.remove('hide');
+  ZOOM = 1; document.getElementById('zoomImg').style.width = '100%';
+  setTimeout(function () { zoomSet(2); }, 30);
+}
+function zoomClose() { document.getElementById('zoomView').classList.add('hide'); }
+(function () {
+  var w = document.getElementById('zoomWrap'), d0 = 0, z0 = 1, lastTap = 0;
+  function dist(t) { var x = t[0].clientX - t[1].clientX, y = t[0].clientY - t[1].clientY; return Math.sqrt(x * x + y * y); }
+  w.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2) { d0 = dist(e.touches); z0 = ZOOM; e.preventDefault(); }
+    else if (e.touches.length === 1) {
+      var now = Date.now();
+      if (now - lastTap < 300) { var r = w.getBoundingClientRect(); zoomSet(ZOOM > 1.5 ? 1 : 2.5, e.touches[0].clientX - r.left, e.touches[0].clientY - r.top); e.preventDefault(); }
+      lastTap = now;
+    }
+  }, { passive: false });
+  w.addEventListener('touchmove', function (e) {
+    if (e.touches.length === 2 && d0) {
+      e.preventDefault();
+      var r = w.getBoundingClientRect();
+      zoomSet(z0 * dist(e.touches) / d0, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top);
+    }
+  }, { passive: false });
+  w.addEventListener('touchend', function (e) { if (e.touches.length < 2) d0 = 0; });
+})();
 
 // ───── 🕘 최근 기록 (모든 작업자) ─────
 var FOCUS = null, FOCUS_RETRY = false;
