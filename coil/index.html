@@ -1169,14 +1169,15 @@ function histGroups(rows, plans) {
     if (x.type !== '출고' || !t) { rest.push(x); return; }
     if (!G[t]) { G[t] = { t: t, L: [], kw: '', d1: '', d2: '' }; gl.push(t); }
     var g = G[t]; g.L.push(x); if (!g.kw && x.kw) g.kw = String(x.kw);
+    if (x.worker && !x.cancelled) { g.w = g.w || []; if (g.w.indexOf(x.worker) < 0) g.w.push(x.worker); }
     var d = String(x.at || '').slice(0, 10); if (d) { if (!g.d1 || d < g.d1) g.d1 = d; if (!g.d2 || d > g.d2) g.d2 = d; }
   });
   var md = function (d) { return d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : ''; };
   return gl.map(function (t) { var g = G[t];
     return '<div class="it jobG"><div style="font-size:18px;font-weight:900">📋 ' + esc(t) + '</div>' +
-      '<div class="muted" style="font-size:13px;margin-bottom:4px">' + (g.kw ? esc(g.kw) + 'kW · ' : '') + '작업 날짜 ' + md(g.d1) + (g.d2 && g.d2 !== g.d1 ? '~' + md(g.d2) : '') + '</div>' +
+      '<div class="muted" style="font-size:13px;margin-bottom:4px">' + (g.w && g.w.length ? '👷 ' + esc(g.w.join(', ')) + ' · ' : '') + (g.kw ? esc(g.kw) + 'kW · ' : '') + '작업 날짜 ' + md(g.d1) + (g.d2 && g.d2 !== g.d1 ? '~' + md(g.d2) : '') + '</div>' +
       jobTable(g.L) + planLine((plans || {})[t]) +
-      '<details style="margin-top:6px"><summary>기록 ' + g.L.length + '줄 보기</summary>' + histHtml(g.L.slice().reverse(), false) + '</details></div>';
+      '<details style="margin-top:6px"><summary>기록 ' + g.L.length + '줄 보기 <span class="muted" style="font-weight:400">(✏️ 고치기)</span></summary>' + histHtml(g.L.slice().reverse(), false) + '</details></div>';
   }).join('') + (rest.length ? (gl.length ? '<h3 style="margin:14px 0 6px">그 밖의 기록 (작업번호 없는 쓰기, 등록, 무게 맞추기, 취소)</h3>' : '') + histHtml(rest, false) : '');
 }
 // 수정된 기록: '✏️ 수정됨'을 누르면 수정 전 내용
@@ -1604,7 +1605,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v71', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v72', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -2143,27 +2144,20 @@ function histLoad() {
     var f = H_F;
     $('hList').innerHTML = (old ? '<div class="warn" style="margin-bottom:8px">📵 신호가 없어 <b>' + whenTxt(old.at) + ' 기준</b>으로 마지막에 본 이력을 보여 줍니다' + (old.f && JSON.stringify(old.f) !== JSON.stringify(H_F) ? ' (그때 고른 조건)' : '') + '.</div>' : '') + (r.rows.length ? histGroups(r.rows, H_PLANS) : '<div class="muted">찾은 기록이 없습니다.</div>') +
       (H_MORE ? '<button class="btn gray" id="hMore" style="margin-top:10px">⬇️ 이전 기록 더 보기 (지금 ' + H_ROWS.length + '건)</button>' : '');
-    // v36: 작업자 → 작업(모터 kW) → 코일 사이즈별 쓴 양 (취소된 기록은 뺌)
+    // v72: 따로 있던 '누가·어떤 모터에·어떤 코일을 썼나' 표를 아래 작업 묶음에 합침 — 위에는 사람별 합계 한 줄만
     var W = {}, wl = [];
     (r.rows || []).forEach(function (x) {
       if (x.type !== '출고' || x.cancelled) return;
       var u = -n(x.delta); if (!isFinite(u) || u <= 0) return;
-      var w = x.worker || '-'; if (!W[w]) { W[w] = { tot: 0, g: {}, l: [] }; wl.push(w); }
-      var kw = String(x.kw || '').trim(), key = (x.target || '-') + '|' + kw + '|' + x.spec + '|' + x.kind;
-      if (!W[w].g[key]) { W[w].g[key] = { t: x.target || '-', kw: kw, sp: x.spec, kd: x.kind, u: 0 }; W[w].l.push(key); }
-      W[w].g[key].u += u; W[w].tot += u;
+      var w = x.worker || '-'; if (!W[w]) { W[w] = { tot: 0, jobs: {} }; wl.push(w); }
+      W[w].tot += u; W[w].jobs[x.target || '-'] = 1;
     });
     wl.sort(function (a, b) { return W[b].tot - W[a].tot; });
-    $('hUsedBox').classList.toggle('hide', !wl.length);
-    $('hUsedBy').innerHTML = wl.map(function (w) {
-      return '<div style="margin:10px 0 4px;font-size:16px">👷 <b>' + esc(w) + '</b> · 합계 <b>' + r2(W[w].tot) + 'kg</b></div><table>' +
-        '<tr class="muted"><td>작업 (모터)</td><td>코일 사이즈</td><td class="n">쓴 양</td></tr>' +
-        W[w].l.map(function (k) { var g = W[w].g[k];
-          return '<tr><td>' + esc(g.t) + '<div class="muted">' + (g.kw ? esc(g.kw) + 'kW' : 'kW 없음') + '</div></td><td>' + esc(g.sp) + 'mm ' + esc(g.kd) + '</td><td class="n"><b>' + r2(g.u) + 'kg</b></td></tr>';
-        }).join('') + '</table>';
-    }).join('');
-    $('hUsed').innerHTML = (H_MORE ? '<div class="muted" style="margin-top:6px">⚠️ 지금 불러온 ' + H_ROWS.length + '건만 합쳤어요. 아래 ‘이전 기록 더 보기’를 누르거나 기간을 줄이면 정확해요.</div>' : '') +
-      (f.target ? '<div class="muted" style="margin-top:6px">작업대상 “' + esc(f.target) + '”에 들어간 양입니다.</div>' : '');
+    $('hUsedBox').classList.add('hide');
+    if (wl.length) $('hList').insertAdjacentHTML('afterbegin', '<div class="preview" style="margin:0 0 10px">' + wl.map(function (w) { return '<div style="font-size:16px">👷 <b>' + esc(w) + '</b> · 작업 ' + Object.keys(W[w].jobs).length + '개 · 합계 <b>' + r2(W[w].tot) + 'kg</b></div>'; }).join('') +
+      (H_MORE ? '<div class="muted" style="margin-top:4px">⚠️ 지금 불러온 ' + H_ROWS.length + '건만 합쳤어요. 맨 아래 ‘이전 기록 더 보기’를 누르면 정확해요.</div>' : '') +
+      (f.target ? '<div class="muted" style="margin-top:4px">작업대상 “' + esc(f.target) + '”에 들어간 양입니다.</div>' : '') +
+      '<div class="muted" style="margin-top:4px">아래 작업마다 선경별 쓴 양이 있고, [기록 N줄 보기]를 펼치면 고칠 수 있어요.</div></div>');
   }, function () {});
 }
 
