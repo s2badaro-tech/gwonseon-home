@@ -553,7 +553,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v75';
+const CO_VERSION = 'v76';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -969,13 +969,13 @@ async function board(token: any) {
     if (!j.kw && o.kw) j.kw = o.kw;
     if (o.worker && j.workers.indexOf(o.worker) < 0) j.workers.push(o.worker);
     if (o.worker && j.cw.indexOf(o.worker) < 0) j.cw.push(o.worker);
-    const u = -num(o.delta); if (isFinite(u)) { j.used = r2((j.used || 0) + u); j.specs[o.spec] = r2((j.specs[o.spec] || 0) + u); }
+    const u = -num(o.delta); if (isFinite(u)) { j.used = r2((j.used || 0) + u); j.specs[o.spec] = r2((j.specs[o.spec] || 0) + u); const sk = String(o.kind || '') + '|' + o.spec; j.sk = j.sk || {}; j.sk[sk] = r2((j.sk[sk] || 0) + u); }  // v76: 종류+선경으로도 묶음
     const em = String(o.memo || '').match(/➕ 추가 사용: ([^/]+)/); // v74: 추가 사용은 같은 작업 한 줄 안에 따로 모음
     if (em && isFinite(u)) (j.extra = j.extra || []).push({ reason: em[1].trim(), no: o.no, spec: o.spec, used: r2(u), at: o.at, who: o.worker || o.by });
   });
   const recent = Object.keys(J).map((k) => J[k]).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 15).map((j) => ({
     no: j.no, desc: j.desc, at: j.at, worker: j.workers.join(', '), recBy: j.rw.join(', '), coilBy: j.cw.join(', '), kw: j.kw, rec: !!j.rec, coil: j.used !== null, used: j.used,
-    specs: Object.keys(j.specs).map((s) => s + ' ' + j.specs[s] + 'kg').join(', '), extra: j.extra || [] }));
+    specs: Object.keys(j.specs).map((s) => s + ' ' + j.specs[s] + 'kg').join(', '), specList: Object.keys(j.sk || {}).map((k) => ({ kind: k.split('|')[0], spec: k.split('|').slice(1).join('|'), kg: j.sk[k] })).sort((a, b) => b.kg - a.kg), extra: j.extra || [] }));
   // 재고조사 이번 달
   const st = await CO_ADMIN.stocktake(m, {});
   const w = st.items.filter((x: any) => x.g === 'w');
