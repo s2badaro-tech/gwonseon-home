@@ -497,11 +497,25 @@ function setKind(k) {
   document.getElementById('kCoil').classList.toggle('on', k === 'coil');
   buildForm();
 }
+// v48: 화면 칸 순서 (서버 순서는 그대로, 화면에서만 바꿈) — 작업번호·고객 한 줄, 권선 대상 위로, 제조사는 폐코일 무게 옆
+function orderFields(fs) {
+  if (kind !== 'motor') return fs;
+  var L = fs.slice(), take = function (k) { var i = L.findIndex(function (f) { return f[0] === k; }); return i < 0 ? null : L.splice(i, 1)[0]; };
+  var put = function (f, after) { if (!f) return; var i = L.findIndex(function (x) { return x[0] === after; }); if (i < 0) L.push(f); else L.splice(i + 1, 0, f); };
+  var tg = take('target'), mk = take('maker');
+  put(tg, L.some(function (x) { return x[0] === 'customer'; }) ? 'customer' : 'ledgerNo');
+  if (mk) { if (L.some(function (x) { return x[0] === 'coilKg'; })) put(mk, 'coilKg'); else put(mk, 'memo'); }
+  return L;
+}
+// v48: 보기가 모두 숫자인 버튼 칸(극수·전압·주파수·리드수)은 직접 적을 때 숫자 패드
+function numOpts(o) { return o.length && o.every(function (x) { return /^[0-9.\/]+$/.test(String(x)); }); }
+// v48: 피치에 숫자만 적으면 1-숫자로 (숫자 패드엔 '-'가 없어서)
+function pitchFix(el) { var v = el.value.trim(); if (/^\d+$/.test(v) && Number(v) > 1) { el.value = '1-' + v; saveDraft(); } }
 function buildForm() {
-  var fs = CFG.kinds[kind].fields, h = '';
+  var fs = orderFields(CFG.kinds[kind].fields), h = '';
   fs.forEach(function (f) {
     var key = f[0], lab = f[1], typ = f[2], opts = f[3] || [];
-    var wide = (typ === 'area' || typ === 'wire' || typ === 'pick' || typ === 'slots' || typ === 'pitch' || typ === 'step' || key === 'customer' || key === 'model' || key === 'bobbin' || key === 'memo') ? ' wide' : '';
+    var wide = (typ === 'area' || typ === 'wire' || typ === 'pick' || typ === 'slots' || typ === 'pitch' || typ === 'step' || key === 'model' || key === 'bobbin' || key === 'memo') ? ' wide' : '';
     var cond = f[4] ? ' data-when="' + esc(f[4].when) + '" data-is="' + esc(f[4].is) + '"' : '';
     if (GUIDE_AT[key]) h += '<div class="f wide"' + cond + '><button type="button" class="gbtn" onclick="showGuide(\'' + GUIDE_AT[key] + '\')">📏 치수 재는 법 (그림 보기)</button></div>';
     h += '<div class="f' + wide + '"' + cond + '><label for="i_' + key + '">' + esc(lab) + (LABEL_HINT[key] ? ' <span class="lhint">' + esc(LABEL_HINT[key]) + '</span>' : '') + '</label>';
@@ -515,7 +529,7 @@ function buildForm() {
         '<button type="button" onclick="wireClear(\'' + key + '\')">✕ 지우기</button></div>';
     }
     else if (typ === 'pick') {
-      h += '<input id="i_' + key + '"' + (key === 'leads' ? ' inputmode="numeric"' : '') + ' autocomplete="off" placeholder="아래에서 고르세요 (직접 적어도 됨)" oninput="' + (key === 'leads' ? 'this.removeAttribute(\'data-auto\');' : '') + 'pickRefresh(\'' + key + '\');saveDraft()">' +
+      h += '<input id="i_' + key + '"' + (key === 'leads' ? ' inputmode="numeric"' : numOpts(opts) ? ' inputmode="decimal"' : '') + ' autocomplete="off" placeholder="아래에서 고르세요 (직접 적어도 됨)" oninput="' + (key === 'leads' ? 'this.removeAttribute(\'data-auto\');' : '') + 'pickRefresh(\'' + key + '\');saveDraft()">' +
         '<div class="wbtns' + (opts.some(function (o) { return String(o).length > 4; }) ? ' w2' : '') + '" id="pb_' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o) + '" onclick="pickSet(\'' + key + '\',this)">' + esc(o) + '</button>'; }).join('') + '</div>';
       if (key === 'conn' && kind === 'motor') h += '<button type="button" class="dgbtn" onclick="showDiagram()">📐 이 결선 배열도 보기 (군 배열·리드 연결)</button>';
     }
@@ -527,7 +541,7 @@ function buildForm() {
         '<div class="wbtns" id="sb_' + key + '"></div>';
     }
     else if (typ === 'pitch') { // 슬롯수·극수로 자동 (1-N), 빼기·더하기로 고침
-      h += '<div class="step"><button type="button" onclick="pitchBy(-1)">−</button><input id="i_' + key + '" autocomplete="off" enterkeyhint="next" placeholder="예) 1-9" oninput="this.removeAttribute(\'data-auto\');saveDraft()"><button type="button" onclick="pitchBy(1)">＋</button></div>' +
+      h += '<div class="step"><button type="button" onclick="pitchBy(-1)">−</button><input id="i_' + key + '" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="예) 1-9 (숫자만 적으면 1-숫자)" oninput="this.removeAttribute(\'data-auto\');saveDraft()" onchange="pitchFix(this)"><button type="button" onclick="pitchBy(1)">＋</button></div>' +
         '<div class="autohint" id="ph_' + key + '"></div>';
     }
     else if (typ === 'select') {
@@ -560,7 +574,7 @@ function buildForm() {
 var DEFAULTS = { motor: { customer: '포스코', poles: '4', volt: '440', hz: '60', wireKind: 'AIW', strands: '0', series: '1', connMode: '이극' } };
 // v39: 빈칸 흐린 안내 글자
 var LABEL_HINT = { maker: '모르면 넘어가세요', connMode: '동극 = 같은 극끼리 이은 것' };
-var PLACEHOLDER = { motor: { maker: '예) 현대' }, coil: { maker: '예) 현대' } };
+var PLACEHOLDER = { motor: { ledgerNo: '예) k12345678', maker: '예) 현대' }, coil: { ledgerNo: '예) k12345678', maker: '예) 현대' } };
 function applyDefaults() {
   var D = DEFAULTS[kind] || {};
   Object.keys(D).forEach(function (k) { var el = document.getElementById('i_' + k); if (el && !el.value) el.value = D[k]; });
