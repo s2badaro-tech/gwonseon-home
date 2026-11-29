@@ -145,6 +145,7 @@
   .cbadge { position:absolute; top:2px; right:2px; min-width:20px; padding:0 5px; border-radius:10px; background:#c62828; color:#fff; font-size:12px; font-weight:700; line-height:20px; text-align:center; }
   .cbadge.hide { display:none; }
   .ckr { color:#c62828; font-weight:700; font-size:14px; margin-top:4px; }
+  .reqbtn { display:block; width:100%; margin-top:6px; min-height:48px; padding:0 14px; font-size:16px; font-weight:700; border-radius:10px; border:1px solid #e08a00; background:#fff4e5; color:#8a4b00; }
   .ckb { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   .ckb button { min-height:46px; font-size:16px; font-weight:700; border-radius:10px; border:1px solid var(--pri); background:var(--pri2); color:var(--pri); }
   .ckb button.ok { background:#2e7d32; border-color:#2e7d32; color:#fff; }
@@ -1061,7 +1062,16 @@ function card(r) {
     '<button onclick="event.stopPropagation();useRec(\'' + esc(r.id) + '\',false)">복사해서 새 기록</button>' +
     (canEdit ? '<button onclick="event.stopPropagation();useRec(\'' + esc(r.id) + '\',true)">✏️ 수정하기</button>' : '') +
     '<button onclick="event.stopPropagation();showHist(this,\'' + esc(r.id) + '\')">📝 수정 이력</button></div>' +
-    (canEdit ? '' : '<div class="lock">🔒 남의 기록은 관리자만 고칠 수 있어요</div>') + '<div class="hist"></div></div></div>';
+    (canEdit ? '' : '<div class="lock">🔒 남의 기록은 관리자만 고칠 수 있어요. 틀린 곳이 있으면 ' +
+      '<button type="button" class="reqbtn" onclick="event.stopPropagation();editReq(\'' + esc(r.id) + '\', this)">🙋 수정 요청</button></div>') + '<div class="hist"></div></div></div>';
+}
+// v46: 남의 기록 수정 요청 → 관리자 '🔎 확인할 기록'에 뜸
+function editReq(id, b) {
+  var t = prompt('무엇이 틀렸나요? 한 줄로 적어 주세요.\n(예: 선경 1.2×8 → 1.2×6, 작업번호 오타)');
+  if (t == null) return; t = t.trim(); if (!t) { toast('내용을 적어 주세요'); return; }
+  b.disabled = true; b.textContent = '보내는 중…';
+  call('editRequest', tok(), id, t).then(function () { b.textContent = '✅ 요청했어요'; toast('✅ 관리자에게 수정 요청을 보냈어요'); })
+    .catch(function (e) { b.disabled = false; b.textContent = '🙋 수정 요청'; toast('⚠️ ' + e, 4000); });
 }
 function showHist(btn, id) {
   var box = btn.closest('.more').querySelector('.hist');

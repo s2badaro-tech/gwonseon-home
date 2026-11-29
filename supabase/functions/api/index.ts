@@ -330,8 +330,24 @@ async function wlCheckSync(id: string, kind: string, vals: any, m: Me, isEdit: b
       return;
     }
     if (old && old.done_at && JSON.stringify(old.reasons) === JSON.stringify(reasons)) return; // 이미 확인한 내용 그대로면 다시 안 올림
+    if (old && !old.done_at) (old.reasons || []).forEach((r: string) => { if (r.indexOf(REQ_MARK) === 0) reasons.push(r); }); // 남이 넣은 수정 요청은 지우지 않음
     await q(db.from('wl_checks').upsert({ record_id: id, kind, ledger_no: String(vals.ledgerNo || ''), author: old ? old.author : m.name, reasons, created_at: old ? old.created_at : nowStr(), done_at: null, done_by: null, done_how: null }));
   } catch (e) { console.error('wlCheckSync', e); }
+}
+// v72: 남의 기록 🙋 수정 요청 → 확인할 기록에 같이 뜸. 요청 내용은 수정기록(work_edits)에도 영구로 남김
+const REQ_MARK = '🙋 수정 요청';
+async function editRequest(token: any, id: any, text: any) {
+  const m = await me(token, 'wl');
+  id = String(id || ''); const t = String(text || '').trim().slice(0, 300);
+  if (!t) err('무엇이 틀렸는지 적어 주세요.');
+  const r: any = await q(db.from('work_records').select('*').eq('record_id', id).maybeSingle());
+  if (!r) err('기록을 찾을 수 없습니다.');
+  const line = REQ_MARK + ' (' + m.name + ', ' + nowStr().slice(5, 16) + '): ' + t;
+  const old: any = await q(db.from('wl_checks').select('*').eq('record_id', id).maybeSingle());
+  const reasons = old && !old.done_at ? (old.reasons || []).concat([line]) : [line];
+  await q(db.from('wl_checks').upsert({ record_id: id, kind: r.kind, ledger_no: vget(r, 'ledgerNo'), author: r.author, reasons, created_at: old && !old.done_at ? old.created_at : nowStr(), done_at: null, done_by: null, done_how: null }));
+  await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: KINDS[r.kind].title, record_id: id, ledger_no: vget(r, 'ledgerNo'), field: '수정 요청', before: '', after: t }));
+  return { ok: true };
 }
 async function wlCheckCount() { const r: any = await db.from('wl_checks').select('record_id', { count: 'exact', head: true }).is('done_at', null); return r.count || 0; }
 async function recordHistory(token: any, id: any) {
@@ -522,7 +538,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v71';
+const CO_VERSION = 'v72';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -1736,7 +1752,7 @@ async function testCount(key: any) {
 const API: any = {
   wl: {
     login: (n: any, p: any) => login('wl', n, p), changePin: (t: any, o: any, n: any) => changePin('wl', t, o, n), logout, adminCall: wlAdmin,
-    recordHistory, getConfig, findSame, saveRecord: (rec: any, t: any) => onceReq(rec && rec.qid, () => saveRecord(rec, t)), getGuide, recentRecords, listRecords, listRecordsPage,
+    recordHistory, getConfig, findSame, saveRecord: (rec: any, t: any) => onceReq(rec && rec.qid, () => saveRecord(rec, t)), getGuide, editRequest, recentRecords, listRecords, listRecordsPage,
     // 구글 도우미가 사진 저장 전에 출입증을 확인할 때
   },
   co: {
