@@ -93,6 +93,7 @@
   .qbadge { display:inline-block; margin-left:8px; font-size:13px; background:#fff4e5; color:#8a4b00; border-radius:10px; padding:1px 8px; vertical-align:2px; }
   .f.rw input, .f.rw select { border-color:#e08a00; background:#fffaf0; }
   .rhint { font-size:13px; color:#b26a00; margin:3px 2px 0; }
+  #form label { font-size:16px; font-weight:800; color:#1a2330; } /* v49: 칸 제목 진하게·조금 크게 */
   .lhint { font-size:13px; font-weight:400; color:var(--mut, #777); }
   .wsum.bad { color:#b26a00; }
   .wsum.nocoil { color:#c62828; font-weight:700; }  /* v42: 코일 규격 목록에 없는 선경 */
@@ -511,10 +512,13 @@ function orderFields(fs) {
 function numOpts(o) { return o.length && o.every(function (x) { return /^[0-9.\/]+$/.test(String(x)); }); }
 // v48: 피치에 숫자만 적으면 1-숫자로 (숫자 패드엔 '-'가 없어서)
 function pitchFix(el) { var v = el.value.trim(); if (/^\d+$/.test(v) && Number(v) > 1) { el.value = '1-' + v; saveDraft(); } }
+// v49: 기록하기 버튼에서만 뺀 보기 (거의 안 씀). 직접 적으면 되고, 옛 기록 값·찾아보기에는 그대로 남음
+var HIDE_OPTS = { motor: { poles: ['10', '12'], volt: ['3300', '6600'], wireKind: ['기타'] } };
 function buildForm() {
   var fs = orderFields(CFG.kinds[kind].fields), h = '';
   fs.forEach(function (f) {
     var key = f[0], lab = f[1], typ = f[2], opts = f[3] || [];
+    if (HIDE_OPTS[kind] && HIDE_OPTS[kind][key]) opts = opts.filter(function (o) { return HIDE_OPTS[kind][key].indexOf(String(o)) < 0; });
     var wide = (typ === 'area' || typ === 'wire' || typ === 'pick' || typ === 'slots' || typ === 'pitch' || typ === 'step' || key === 'model' || key === 'bobbin' || key === 'memo') ? ' wide' : '';
     var cond = f[4] ? ' data-when="' + esc(f[4].when) + '" data-is="' + esc(f[4].is) + '"' : '';
     if (GUIDE_AT[key]) h += '<div class="f wide"' + cond + '><button type="button" class="gbtn" onclick="showGuide(\'' + GUIDE_AT[key] + '\')">📏 치수 재는 법 (그림 보기)</button></div>';
