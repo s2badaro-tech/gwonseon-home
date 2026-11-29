@@ -140,6 +140,14 @@
   .adm[open] > summary::after { content:'▴'; }
   .adm .in { padding:0 14px 14px; }
   .urow { border-top:1px solid #eef1f5; padding:10px 0; font-size:15px; }
+  /* v43: 관리자 확인할 기록 */
+  #tabAdmin { position:relative; }
+  .cbadge { position:absolute; top:2px; right:2px; min-width:20px; padding:0 5px; border-radius:10px; background:#c62828; color:#fff; font-size:12px; font-weight:700; line-height:20px; text-align:center; }
+  .cbadge.hide { display:none; }
+  .ckr { color:#c62828; font-weight:700; font-size:14px; margin-top:4px; }
+  .ckb { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .ckb button { min-height:46px; font-size:16px; font-weight:700; border-radius:10px; border:1px solid var(--pri); background:var(--pri2); color:var(--pri); }
+  .ckb button.ok { background:#2e7d32; border-color:#2e7d32; color:#fff; }
   .urow .n { font-weight:700; font-size:17px; }
   .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:10px; background:var(--pri2); color:var(--pri); margin-left:6px; vertical-align:2px; }
   .tag.g { background:#eef1f5; color:var(--sub); }
@@ -167,7 +175,7 @@
   <button id="tabNew" class="on" onclick="showTab('new')">✏️ 기록하기</button>
   <button id="tabFind" onclick="FOCUS=null;showTab('find')">🔍 찾아보기</button>
   <button id="tabRecent" onclick="showTab('recent')">🕘 최근 기록</button>
-  <button id="tabAdmin" class="hide" onclick="showTab('admin')">⚙️ 관리</button>
+  <button id="tabAdmin" class="hide" onclick="showTab('admin')">⚙️ 관리<span id="chkBadge" class="cbadge hide"></span></button>
 </nav>
 
 <main>
@@ -345,6 +353,7 @@ function applyCfg(cfg) {
   ls(LS.name, ME.name);
   document.getElementById('whoName').textContent = ME.name;
   document.getElementById('tabAdmin').classList.toggle('hide', !ME.admin);
+  chkBadge(ME.admin ? cfg.checks : 0);
   closeModal('loginModal');
 }
 // 빠른 시작: 휴대폰이 기억한 지난 화면을 먼저 보여주고, 서버 확인은 뒤에서 함
@@ -1202,11 +1211,36 @@ function openRecent(k, id) {
 // owner: true = 운영자에게만 보임. 관리자에게는 나머지(기록 현황)만 보임
 var ADMIN_SECTIONS = [
   // v33: 사람·권한·수정 권한·백업은 대문 ⚙ 설정방(운영자 메뉴)으로 옮김. 여기는 작업기록 자료만
-  { title: '📊 기록 현황', open: true, render: admStats },
+  { title: '🔎 확인할 기록', open: true, render: admChecks },
+  { title: '📊 기록 현황', render: admStats },
   { title: '📝 수정기록 (최근 80건)', render: admLog },
   { title: '📊 엑셀 · 🖼️ 사진 폴더', render: admLinks },
   { title: '🧩 숨길 칸 · 버튼 목록 (운영자 메뉴)', owner: true, render: admListsBox }
 ];
+// v43: 확인할 기록 = 경고가 뜬 채 저장했거나(가닥수 20 이상·현장에 없는 코일) 버튼에 없는 숫자를 직접 친 기록.
+// 기록은 이미 저장돼 있음. 관리자가 [확인]을 누르거나 고치면 이 목록에서만 빠짐 (기록은 그대로)
+function chkBadge(n) { var b = document.getElementById('chkBadge'); if (!b) return; n = parseInt(n, 10) || 0; b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hide', !n); }
+function admChecks(el) {
+  adm('checks').then(function (list) {
+    chkBadge(list.length);
+    if (!list.length) { el.innerHTML = '<div class="empty">✅ 확인할 기록이 없어요.</div>'; return; }
+    el.innerHTML = '<div class="note">기록은 저장돼 있어요. 맞으면 [✅ 확인], 틀렸으면 [✏️ 고치기]로 고치면 목록에서 빠져요.</div>' +
+      list.map(function (c) {
+        return '<div class="urow" id="ck_' + esc(c.id) + '"><b>' + esc(c.no ? '#' + c.no : '(작업번호 없음)') + '</b> <span class="tag g">' + esc(showTitle(c.kindTitle)) + '</span> ' + esc(c.label) +
+          c.reasons.map(function (r) { return '<div class="ckr">⚠ ' + esc(r) + '</div>'; }).join('') +
+          '<div class="note">' + esc(c.when) + ' · ' + esc(c.who) + (c.edited ? ' · 고침 ' + esc(c.edited) : '') + '</div>' +
+          '<div class="ckb"><button type="button" onclick="openRecent(\'' + esc(c.kind) + '\',\'' + esc(c.id) + '\')">✏️ 고치기</button>' +
+          '<button type="button" class="ok" onclick="admCheckOk(\'' + esc(c.id) + '\', this)">✅ 확인</button></div></div>';
+      }).join('');
+  }).catch(admErr(el));
+}
+function admCheckOk(id, b) {
+  b.disabled = true;
+  adm('checkOk', { id: id }).then(function (r) {
+    var row = document.getElementById('ck_' + id); if (row) row.remove();
+    chkBadge(r.left); toast('✅ 확인했어요');
+  }).catch(function (e) { b.disabled = false; toast('⚠️ ' + e, 4000); });
+}
 function roleName(u) { return u.owner ? '운영자' : u.admin ? '관리자' : '팀원'; }
 function admPerm(el) {
   adm('getOpts').then(function (o) {

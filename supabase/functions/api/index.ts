@@ -177,7 +177,7 @@ const RANGES = {
 // v9: 작업기록 관리자는 그 방 자료(현황·수정기록·엑셀·사진)까지. 사람·권한·백업은 설정방(운영자)
 // 화면에서만 뺀 칸 (옛 기록 값·엑셀·백업에는 그대로 남음)
 const FORM_GONE: any = { motor: ['rpm'] };
-const ADMIN_LITE = ['stats', 'changeLog', 'links', 'exportAll', 'recent'];
+const ADMIN_LITE = ['stats', 'changeLog', 'links', 'exportAll', 'recent', 'checks', 'checkOk'];
 const GUIDE_URL: any = { mp: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/guide_mp.jpg' };
 function kindDef(k: string) { const d = KINDS[k]; if (!d) err('알 수 없는 종류: ' + k); return d; }
 function cellTxt(v: any) { const s = String(v ?? ''); return /^[=+\-@]/.test(s) ? "'" + s : s; }
@@ -200,7 +200,7 @@ async function wlKinds() {
 async function getConfig(token: any) {
   let m: Me;
   try { m = await me(token, 'wl'); } catch (_e) { return { login: true }; }
-  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs() };
+  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
 }
 // v70: 작업기록 선경 확인용 = 코일 앱에 등록된 규격 목록 그대로 (코일 관리 화면에서 고치면 여기도 같이 바뀜, 따로 관리 안 함)
 async function wlCoilSpecs() {
@@ -275,13 +275,65 @@ async function saveRecord(rec: any, token: any) {
       if (a !== b) logs.push({ at: now, who: m.name, kind_title: def.title, record_id: old.record_id, ledger_no: cellTxt(vals.ledgerNo || ''), field: f[1], before: a, after: f[1] === '사진' ? '(사진 추가) ' + b : b });
     });
     if (logs.length) await q(db.from('work_edits').insert(logs));
+    await wlCheckSync(old.record_id, kind, vals, m, true);
     return { ok: true, id: old.record_id };
   }
   const id = String(rec.id || 'R' + Date.now());
   // v2: 신호가 없어 늦게 올라온 기록은 휴대폰에서 실제로 저장한 시각으로 남김
   await q(db.from('work_records').insert({ record_id: id, kind, recorded_at: usedAt(rec.ts) || now, author: m.name, ledger_no: vals.ledgerNo || '', vals, photo }));
+  await wlCheckSync(id, kind, vals, m, false);
   return { ok: true, id };
 }
+// ───── v71: 관리자 확인할 기록 (경고 뜬 채 저장 · 버튼에 없는 숫자를 직접 친 기록). 기록은 그대로 저장, 확인 목록(wl_checks)에만 올림 ─────
+const STRAND_WARN = 20;
+const SLOTS_BY_POLES: any = { '2': [24, 36, 48], '4': [36, 48, 60, 72], '6': [36, 54, 72, 90], '8': [48, 72, 96], '10': [60, 90, 120], '12': [72, 108, 144] };
+function wlFlags(kind: string, vals: any, K: any, specs: any) {
+  const out: string[] = [], g = (k: string) => String(vals[k] ?? '').trim();
+  const wire = g('wire'), wk = kind === 'motor' ? g('wireKind').toUpperCase() : '', inroll = wk === '인롤';
+  if (wire) {
+    const ents = wire.split(/[,，\/+]/).map((p) => p.trim()).filter(String);
+    if (!inroll) {
+      const many = ents.map((p) => p.match(/^([0-9]*\.?[0-9]+)\s*[×xX*]\s*([0-9]+)$/)).filter((m) => m && Number(m[2]) >= STRAND_WARN).map((m: any) => specTxt(m[1]) + '×' + m[2]);
+      if (many.length) out.push('가닥수 ' + STRAND_WARN + ' 이상: ' + many.join(', '));
+    }
+    if (specs) {
+      const key = Object.keys(specs).find((k) => k.toUpperCase() === wk);
+      const L: any = {}; (key ? [key] : Object.keys(specs).filter((k) => k !== '인롤')).forEach((k) => (specs[k] || []).forEach((x: string) => { L[specTxt(x)] = 1; }));
+      if (Object.keys(L).length) {
+        const sz = ents.map((p) => (inroll ? p : p.replace(/\s*[×xX*]\s*[0-9]+$/, ''))).filter((x) => x && !L[specTxt(x)]);
+        if (sz.length) out.push('현장에 없는 코일: ' + Array.from(new Set(sz)).join(', '));
+      }
+    }
+  }
+  if (!inroll && !out.some((x) => x.indexOf('가닥수') === 0) && Number(g('strands')) >= STRAND_WARN) out.push('가닥수 ' + STRAND_WARN + ' 이상: ' + g('strands'));
+  const isNum = (v: string) => v !== '' && !isNaN(Number(v));
+  (K[kind] ? K[kind].fields : []).forEach((f: any) => {
+    const v = g(f[0]); if (!isNum(v)) return;
+    if (['pick', 'list', 'select'].indexOf(f[2]) >= 0 && f[3] && f[3].length && f[3].every((o: string) => isNum(String(o).split('/')[0]))) {
+      if (!f[3].some((o: string) => Number(o) === Number(v) || o === v)) out.push('직접 입력: ' + f[1] + ' ' + v);
+    }
+    if (f[2] === 'slots') { const L = SLOTS_BY_POLES[g('poles')]; if (L && L.indexOf(Number(v)) < 0) out.push('직접 입력: ' + f[1] + ' ' + v); }
+  });
+  return out;
+}
+async function wlCheckSync(id: string, kind: string, vals: any, m: Me, isEdit: boolean) {
+  try {
+    if (/^TEST-/i.test(id) || /^TEST-/i.test(String(vals.ledgerNo || ''))) return; // 부하 시험 기록은 안 올림
+    const old: any = await q(db.from('wl_checks').select('*').eq('record_id', id).maybeSingle());
+    if (isEdit && m.admin) { // 관리자가 고치면 확인한 것으로 봄
+      if (old && !old.done_at) await q(db.from('wl_checks').update({ done_at: nowStr(), done_by: m.name, done_how: '수정' }).eq('record_id', id));
+      return;
+    }
+    const reasons = wlFlags(kind, vals, await wlKinds(), await wlCoilSpecs());
+    if (!reasons.length) {
+      if (old && !old.done_at) await q(db.from('wl_checks').update({ done_at: nowStr(), done_by: m.name, done_how: '고쳐서 경고 없어짐' }).eq('record_id', id));
+      return;
+    }
+    if (old && old.done_at && JSON.stringify(old.reasons) === JSON.stringify(reasons)) return; // 이미 확인한 내용 그대로면 다시 안 올림
+    await q(db.from('wl_checks').upsert({ record_id: id, kind, ledger_no: String(vals.ledgerNo || ''), author: old ? old.author : m.name, reasons, created_at: old ? old.created_at : nowStr(), done_at: null, done_by: null, done_how: null }));
+  } catch (e) { console.error('wlCheckSync', e); }
+}
+async function wlCheckCount() { const r: any = await db.from('wl_checks').select('record_id', { count: 'exact', head: true }).is('done_at', null); return r.count || 0; }
 async function recordHistory(token: any, id: any) {
   await me(token, 'wl');
   const r: any[] = await q(db.from('work_edits').select('*').eq('record_id', String(id)).order('id', { ascending: false }).limit(100));
@@ -437,6 +489,19 @@ const WL_ADMIN: any = {
   },
   backupInfo: async () => backupInfo(),
   backupNow: async () => backupNow(),
+  // v71: 확인할 기록
+  checks: async () => {
+    const c: any[] = await q(db.from('wl_checks').select('*').is('done_at', null).order('created_at', { ascending: false }).limit(300));
+    if (!c.length) return [];
+    const rs: any[] = await q(db.from('work_records').select('*').in('record_id', c.map((x) => x.record_id)));
+    const R: any = {}; rs.forEach((r) => { R[r.record_id] = r; });
+    return c.filter((x) => R[x.record_id]).map((x) => { const r = R[x.record_id]; return { id: x.record_id, kind: r.kind, kindTitle: KINDS[r.kind].title, no: vget(r, 'ledgerNo'), label: recLabel(r.kind, r, true), who: r.author, when: r.recorded_at, edited: r.edited_at || '', reasons: x.reasons }; });
+  },
+  checkOk: async (m: Me, a: any) => {
+    const id = String(a.id || ''); if (!id) err('기록이 없습니다.');
+    await q(db.from('wl_checks').update({ done_at: nowStr(), done_by: m.name, done_how: '확인' }).eq('record_id', id).is('done_at', null));
+    return { ok: true, left: await wlCheckCount() };
+  },
 };
 async function wlAdmin(token: any, action: string, args: any) {
   const m = await me(token, 'wl');
@@ -457,7 +522,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v70';
+const CO_VERSION = 'v71';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
