@@ -1155,7 +1155,7 @@ function planLine(p) { return p && p.orig ? '<div style="margin-top:6px;font-siz
 function jobTable(L) {
   var by = {}, ks = [], tot = 0, nos = {};
   L.forEach(function (x) { if (x.type !== '출고' || x.cancelled) return; var u = -n(x.delta) || 0, k = x.spec + 'mm' + (x.kind && x.kind !== 'AIW' ? ' ' + x.kind : ''); if (!by[k]) { by[k] = { kg: 0, c: {} }; ks.push(k); } by[k].kg += u; by[k].c[x.no] = 1; nos[x.no] = 1; tot += u; });
-  if (!ks.length) return '<div class="muted">취소되지 않은 사용 기록이 없어요.</div>';
+  if (!ks.length) return '<div class="muted">이 작업의 기록은 모두 취소됐어요.</div>';
   ks.sort(function (a, b) { return firstNum(a) - firstNum(b); });
   return '<table><tr class="muted"><td>선경</td><td class="n">타래</td><td class="n">쓴 양</td></tr>' +
     ks.map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="n">' + Object.keys(by[k].c).length + '타래</td><td class="n"><b>' + r2(by[k].kg) + 'kg</b></td></tr>'; }).join('') +
@@ -1605,7 +1605,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v72', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v73', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
