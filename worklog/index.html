@@ -112,6 +112,35 @@
   .wbtns button:active { background:var(--pri); color:#fff; }
   .wtools { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   .wbtns button.on { background:var(--pri); color:#fff; }
+  /* v47: 극수·이극/동극에 안 맞는 병렬 수 결선 = 회색 (누르면 이유) */
+  .wbtns button.off { background:#eee; border-color:#ccc; color:#aaa; text-decoration:line-through; }
+  .wbtns button.off.on { background:#c62828; border-color:#c62828; color:#fff; text-decoration:none; }
+  /* v47: 결선 배열도 창 */
+  #dgModal .box { max-width:720px; width:96%; padding:12px; max-height:94vh; overflow:auto; }
+  #dgModal .dgsum { font-size:15px; line-height:1.6; }
+  #dgModal .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  #dgModal .chips span { background:#EAEEF4; border-radius:999px; padding:2px 10px; font-size:13px; }
+  #dgModal .dglbl { font-size:13px; color:#5A6678; font-weight:700; margin:12px 0 4px; }
+  #dgModal .dgscroll { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  #dgModal .dgscroll svg { display:block; }
+  #dgModal .dghint, #dgModal .dgcap { font-size:13px; color:#5A6678; margin:4px 0 0; }
+  #dgModal .dgcap { font-size:14px; color:#16202E; }
+  #dgModal .dglg { display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:#5A6678; margin-top:6px; }
+  #dgModal .dglg i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; }
+  #dgModal table { border-collapse:collapse; width:100%; font-size:13px; min-width:440px; }
+  #dgModal th, #dgModal td { padding:6px 8px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  #dgModal th { color:#5A6678; font-size:12px; }
+  #dgModal .dgsch { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; }
+  #dgModal .dgsch svg { width:100%; max-width:300px; height:auto; margin:0 auto; display:block; }
+  #dgModal .dgsch h3 { font-size:13px; margin:0; text-align:center; color:#5A6678; }
+  #dgModal .dgmsg { font-size:16px; font-weight:700; padding:10px 2px; }
+  #dgModal svg text { font-family:inherit; }
+  #dgModal .f0, #dgModal .f0b { fill:#CECBF6; background:#CECBF6; } #dgModal .f1, #dgModal .f1b { fill:#9FE1CB; background:#9FE1CB; } #dgModal .f2, #dgModal .f2b { fill:#FAC775; background:#FAC775; }
+  #dgModal .i0 { fill:#26215C; } #dgModal .i1 { fill:#04342C; } #dgModal .i2 { fill:#412402; }
+  #dgModal .k0 { stroke:#26215C; } #dgModal .k1 { stroke:#04342C; } #dgModal .k2 { stroke:#412402; }
+  #dgModal .s0 { stroke:#6F67D6; } #dgModal .s1 { stroke:#16875F; } #dgModal .s2 { stroke:#B26D12; }
+  .dgbtn { width:100%; min-height:48px; margin-top:8px; font-size:16px; font-weight:700; border:1px solid var(--pri); background:#fff; color:var(--pri); border-radius:10px; }
+  .cwarn { margin-top:6px; font-size:15px; font-weight:700; color:#c62828; }
   .wbtns.w2 { grid-template-columns:1fr 1fr; }
   .wbtns.wkp button { min-height:58px; font-size:26px; }
   .wtools.w3 { grid-template-columns:1fr 1fr 1fr; }
@@ -275,6 +304,13 @@
     <button class="btn sub" id="pinCancel" onclick="closeModal('pinModal')">취소</button>
   </div>
 </div>
+<div class="modal hide" id="dgModal" onclick="if(event.target===this)closeModal('dgModal')">
+  <div class="box">
+    <h2>📐 결선 배열도</h2>
+    <div id="dgBody"></div>
+    <button class="btn sub" onclick="closeModal('dgModal')">닫기</button>
+  </div>
+</div>
 <div class="modal hide" id="guideModal" onclick="if(event.target===this)closeModal('guideModal')">
   <div class="box">
     <h2>📏 전자브레이크 치수 재는 법</h2>
@@ -310,7 +346,7 @@
 <script>
 // v45 (2026-11-29): 휴대폰 뒤로가기 = 열린 창(사진 크게 보기·치수 그림·PIN·내 정보)부터 닫기, 없으면 대문으로
 if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', function () {
-  GW.backGuard([['#guideModal', '#guideModal .btn.sub'], ['#meModal', '#meModal .btn.sub:last-child'], ['#pinModal', '#pinCancel'], ['#zoomView', '#zoomView .x']]);
+  GW.backGuard([['#dgModal', '#dgModal .btn.sub'], ['#guideModal', '#guideModal .btn.sub'], ['#meModal', '#meModal .btn.sub:last-child'], ['#pinModal', '#pinCancel'], ['#zoomView', '#zoomView .x']]);
 });
 </script>
 <script>
@@ -481,6 +517,7 @@ function buildForm() {
     else if (typ === 'pick') {
       h += '<input id="i_' + key + '"' + (key === 'leads' ? ' inputmode="numeric"' : '') + ' autocomplete="off" placeholder="아래에서 고르세요 (직접 적어도 됨)" oninput="' + (key === 'leads' ? 'this.removeAttribute(\'data-auto\');' : '') + 'pickRefresh(\'' + key + '\');saveDraft()">' +
         '<div class="wbtns' + (opts.some(function (o) { return String(o).length > 4; }) ? ' w2' : '') + '" id="pb_' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o) + '" onclick="pickSet(\'' + key + '\',this)">' + esc(o) + '</button>'; }).join('') + '</div>';
+      if (key === 'conn' && kind === 'motor') h += '<button type="button" class="dgbtn" onclick="showDiagram()">📐 이 결선 배열도 보기 (군 배열·리드 연결)</button>';
     }
     else if (typ === 'step') { // 빼기·더하기 (가닥수 0부터, 직렬수 1부터)
       h += '<div class="step"><button type="button" onclick="stepBy(\'' + key + '\',-1)">−</button><input id="i_' + key + '" inputmode="numeric" enterkeyhint="next" autocomplete="off" oninput="saveDraft()"><button type="button" onclick="stepBy(\'' + key + '\',1)">＋</button></div>';
@@ -520,9 +557,9 @@ function buildForm() {
 }
 // ───── v34 (5단계) 기본값·자동 계산 ─────
 // 새 기록일 때 비어 있으면 채움 (작업자가 바꿀 수 있음). 고치기·복사할 때는 원래 값 그대로
-var DEFAULTS = { motor: { customer: '포스코', poles: '4', volt: '440', hz: '60', wireKind: 'AIW', strands: '0', series: '1' } };
+var DEFAULTS = { motor: { customer: '포스코', poles: '4', volt: '440', hz: '60', wireKind: 'AIW', strands: '0', series: '1', connMode: '이극' } };
 // v39: 빈칸 흐린 안내 글자
-var LABEL_HINT = { maker: '모르면 넘어가세요' };
+var LABEL_HINT = { maker: '모르면 넘어가세요', connMode: '동극 = 같은 극끼리 이은 것' };
 var PLACEHOLDER = { motor: { maker: '예) 현대' }, coil: { maker: '예) 현대' } };
 function applyDefaults() {
   var D = DEFAULTS[kind] || {};
@@ -655,6 +692,7 @@ function wireRefreshAll() { CFG.kinds[kind].fields.forEach(function (f) { if (f[
 // ───── 버튼으로 하나 고르기 (결선 등) ─────
 function pickSet(key, b) {
   var el = document.getElementById('i_' + key), v = b.getAttribute('data-v');
+  if (key === 'conn' && b.classList.contains('off') && el.value.trim() !== v) { toast('⛔ ' + connWhy(connPar(v)), 3500); return; } // v47: 안 되는 병렬 수
   el.value = (el.value.trim() === v) ? '' : v;
   if (key === 'wireKind' && el.value === '기타') { var nm = prompt('코일 종류 이름을 적으세요 (예: PEW)'); if (nm && nm.trim()) el.value = nm.trim(); }
   pickRefresh(key);
@@ -662,6 +700,7 @@ function pickSet(key, b) {
   if (key === 'windType') pitchAuto();
   if (key === 'conn') leadsAuto();
   if (key === 'wireKind') wireRefresh('wire');
+  if (key === 'poles' || key === 'connMode') connFix();
   saveDraft();
 }
 function pickRefresh(key) {
@@ -669,6 +708,38 @@ function pickRefresh(key) {
   var v = document.getElementById('i_' + key).value.trim();
   var known = Array.prototype.some.call(box.children, function (b) { return b.getAttribute('data-v') === v; });
   Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v || (key === 'wireKind' && v && !known && b.getAttribute('data-v') === '기타')); });
+  if (key === 'conn' || key === 'poles' || key === 'connMode') connRefresh();
+}
+// ───── v47: 병렬 수 × 결선 제한 (결선 배열도와 같은 규칙) ─────
+// 1상당 군 수 k: 이극결선 = 극수, 동극결선 = 극수 ÷ 2. 병렬 수 N은 k가 나누어떨어질 때만 (k % N == 0). Y·Δ·Y-Δ 모두 같음
+// 이극/동극을 안 고른 옛 기록은 이극 기준(극수)으로만 봄 — 극수로도 안 나누어지면 어느 쪽이든 안 되는 조합
+function connPar(c) { var m = String(c || '').match(/^\s*(\d+)\s*(Y|Δ|D)/i); return m ? parseInt(m[1], 10) : 1; }
+function connInfo() {
+  var pe = document.getElementById('i_poles'), me = document.getElementById('i_connMode');
+  var P = parseInt(pe ? pe.value : '', 10), mode = me ? me.value.trim() : '';
+  if (!P || P < 2 || P % 2) return null;
+  var con = mode === '동극';
+  return { P: P, mode: con ? '동극' : (mode === '이극' ? '이극' : ''), k: con ? P / 2 : P };
+}
+function connOk(N) { var c = connInfo(); return !c || !N || c.k % N === 0; }
+function connWhy(N) {
+  var c = connInfo(); if (!c) return '';
+  return c.P + '극' + (c.mode ? ' ' + c.mode + '결선' : '') + '은 ' + N + '병렬이 안 돼요 (1상당 ' + c.k + '군을 ' + N + '회로로 똑같이 못 나눠요)';
+}
+function connBad() { var e = document.getElementById('i_conn'), v = e ? e.value.trim() : ''; return v && !connOk(connPar(v)) ? connWhy(connPar(v)) : ''; }
+function connRefresh() {
+  var box = document.getElementById('pb_conn'); if (!box) return;
+  Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('off', !connOk(connPar(b.getAttribute('data-v')))); });
+  var w = document.getElementById('cw_conn');
+  if (!w) { w = document.createElement('div'); w.id = 'cw_conn'; w.className = 'cwarn'; box.parentNode.appendChild(w); }
+  var bad = connBad(); w.textContent = bad ? '⚠ ' + bad + (editId ? ' — 저장된 기록이라 그대로 두었어요. 맞게 고쳐 주세요' : '') : '';
+}
+// 새 기록에서 극수·이극/동극을 바꿔 고른 결선이 안 맞게 되면 결선을 지움 (저장된 기록 고칠 때는 지우지 않고 경고만)
+function connFix() {
+  var bad = connBad(); if (!bad || editId) { connRefresh(); return; }
+  var e = document.getElementById('i_conn'), lead = document.getElementById('i_leads');
+  e.value = ''; if (lead && lead.getAttribute('data-auto') === lead.value) { lead.value = ''; lead.removeAttribute('data-auto'); pickRefresh('leads'); }
+  pickRefresh('conn'); toast('⛔ ' + bad + ' — 결선을 다시 골라 주세요', 4000);
 }
 // 조건 칸 보이기/숨기기 (예: 단일 코일형일 때만 보빈 내경·외경·높이)
 function applyShow() {
@@ -860,6 +931,7 @@ function rangeWarn(k, v) {
     if (nc.length) out.push('· 현장에 없는 코일: ' + nc.join(', ') + ' (코일 규격 목록에 없음)');
     if (mn.length) out.push('· 가닥수를 다시 확인하세요: ' + mn.join(', ') + ' (' + STRAND_WARN + '가닥 이상)');
   }
+  if (k === 'motor' && k === kind) { var cb = connBad(); if (cb) out.push('· 결선: ' + cb); }
   [['ringID', 'ringOD'], ['mpID', 'mpOD']].forEach(function (p) {
     var a = parseFloat(v[p[0]]), b = parseFloat(v[p[1]]);
     if (!isNaN(a) && !isNaN(b) && a >= b) out.push('· ' + labelOf(k, p[0]) + '(' + a + ')이 ' + labelOf(k, p[1]) + '(' + b + ')보다 크거나 같아요');
@@ -1045,7 +1117,7 @@ function card(r) {
   if (K === 'motor') {
     t = [v.ledgerNo && '#' + v.ledgerNo, v.target, v.kw && v.kw + 'kW', v.poles && v.poles + 'P', v.volt && v.volt + 'V', v.maker].filter(Boolean).join(' · ');
     s = ['슬롯 ' + (v.slots || '-'), '선경 ' + (v.wireKind && v.wireKind !== 'AIW' ? v.wireKind + ' ' : '') + (v.wire || '-') + (v.strands ? ' (' + v.strands + '가닥)' : ''), '턴 ' + (v.turns || '-'),
-         '직렬 ' + (v.series || '-'), '피치 ' + (v.pitch || '-'), '결선 ' + (v.conn || '-')].join(' / ');
+         '직렬 ' + (v.series || '-'), '피치 ' + (v.pitch || '-'), '결선 ' + (v.connMode && v.conn ? v.connMode + ' ' : '') + (v.conn || '-')].join(' / ');
   } else {
     var dim = v.size === '단일 코일형' ? [v.ringID, v.ringOD, v.ringH].map(function (x) { return x || '-'; }).join('×')
       : v.size === '다극코일형' ? [v.coilPoles && v.coilPoles + '극', (v.mpID || v.mpOD || v.mpH) && ('ID ' + (v.mpID || '-') + ' / OD ' + (v.mpOD || '-') + ' / H ' + (v.mpH || '-'))].filter(Boolean).join(' · ') : (v.bobbin || '');
@@ -1087,7 +1159,7 @@ function useRec(id, edit) {
   var r = findRec(id); if (!r) return;
   showTab('new'); setKind(r.kind || findKind); setValues(r.values);
   if (edit) {
-    editId = r.id;
+    editId = r.id; connRefresh(); // v47: 저장된 기록은 안 맞는 결선이어도 지우지 않고 경고만
     var np = r.photo ? r.photo.split('\n').filter(String).length : 0;
     document.getElementById('editMsg').innerHTML = '✏️ <b>' + esc(r.values.ledgerNo ? '#' + r.values.ledgerNo : '이') + '</b> 기록을 수정하는 중입니다. 저장하면 새 줄이 아니라 원래 기록이 바뀝니다.' +
       (np ? '<br>기존 사진 ' + np + '장은 그대로 남고, 사진을 새로 넣으면 추가됩니다.' : '');
@@ -1450,6 +1522,141 @@ function wlExcel() {
   }).catch(function (e) { toast('⚠️ ' + e, 4500); }).then(function () { b.disabled = false; b.textContent = '📊 기록 엑셀로 내려받기'; });
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+<script>
+// ───── v47: 결선 배열도 (경선 님 '결선 배열도 재권선' 파일 그대로 옮김) ─────
+// 극수·결선 방식(이극/동극)·결선(병렬 수 + Y/Δ/Y-Δ)을 보고 군 배열도·회로별 리드 연결·결선도를 그림
+var DG = (function () {
+  var PH = ['A', 'B', 'C'], NAME = { Y: '스타', D: '델타', YD: '스타델타' }, SD = { L: '왼쪽', R: '오른쪽' };
+  function dir(i, con) { return con ? 1 : (i % 2 === 0 ? 1 : -1); }
+  function lab(i, side, ph, con) { var d = dir(i, con), left = d > 0 ? ph + 1 : ph + 4, right = d > 0 ? ph + 4 : ph + 1; return side === 'L' ? left : right; }
+  function build(P, con, N) {
+    var cnt = con ? 3 * P / 2 : 3 * P, k = cnt / 3, seg = k / N, map = {}, i, a, b, s;
+    for (i = 0; i + 3 < cnt; i++) {
+      if (con) { a = [i, 'R']; b = [i + 3, 'L']; }
+      else { s = (Math.floor(i / 3) % 2 === 0) ? 'R' : 'L'; a = [i, s]; b = [i + 3, s]; }
+      map[a[0] + a[1]] = b; map[b[0] + b[1]] = a;
+    }
+    var chain = [], cut = {}, term = {};
+    for (var ph = 0; ph < 3; ph++) {
+      var g0 = -1, s0 = '';
+      for (var g = ph; g < cnt; g += 3) ['L', 'R'].forEach(function (sd) { if (!map[g + sd] && lab(g, sd, ph, con) === ph + 1) { g0 = g; s0 = sd; } });
+      var order = [], gg = g0, ss = s0, guard = 0;
+      while (gg >= 0 && guard++ < 80) { var out = ss === 'L' ? 'R' : 'L'; order.push({ g: gg, enter: ss, exit: out }); var nx = map[gg + out]; if (!nx) break; gg = nx[0]; ss = nx[1]; }
+      chain.push(order);
+      for (var j = 0; j + 1 < order.length; j++) if ((j + 1) % seg === 0) { cut[order[j].g + order[j].exit] = 1; cut[order[j + 1].g + order[j + 1].enter] = 1; }
+      for (var c = 0; c < N; c++) { var A = order[c * seg], Bq = order[(c + 1) * seg - 1]; if (A) term[A.g + A.enter] = ph + 1; if (Bq) term[Bq.g + Bq.exit] = ph + 4; }
+    }
+    return { con: con, cnt: cnt, k: k, seg: seg, map: map, chain: chain, cut: cut, term: term };
+  }
+  function diagram(B) {
+    var con = B.con, cnt = B.cnt, cut = B.cut, term = B.term;
+    var sp = 46, bw = 28, al = Math.min(bw / 2 - 1, .29 * sp), gap = con ? 24 : 0, Q = Math.ceil(cnt / 3);
+    var W = Math.ceil(48 + cnt * sp + (Q - 1) * gap), y0 = 74, bh = 62, H = y0 + bh + 44;
+    function x(i) { return 24 + (i + .5) * sp + Math.floor(i / 3) * gap; }
+    function ex(i, s) { return s === 'L' ? x(i) - al : x(i) + al; }
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="코일군 배열도">', i, ph;
+    for (i = 0; i + 3 < cnt; i++) {
+      ph = i % 3; var sa, sb;
+      if (con) { sa = 'R'; sb = 'L'; } else { sa = sb = (Math.floor(i / 3) % 2 === 0) ? 'R' : 'L'; }
+      var xa = ex(i, sa), xb = ex(i + 3, sb), h = 24 + ph * 12;
+      s += '<path d="M' + xa + ',' + y0 + ' Q' + (xa + xb) / 2 + ',' + (y0 - 2 * h) + ' ' + xb + ',' + y0 + '" fill="none" class="s' + ph + '" stroke-width="2.4" stroke-linecap="round"' + (cut[i + sa] ? ' stroke-dasharray="4 4" opacity=".4"' : '') + '/>';
+    }
+    for (i = 0; i < cnt; i++) {
+      ph = i % 3; var d = dir(i, con), cx = x(i), my = y0 + 40;
+      s += '<rect x="' + (cx - bw / 2) + '" y="' + y0 + '" width="' + bw + '" height="' + bh + '" rx="5" class="f' + ph + '"/>';
+      s += '<text x="' + cx + '" y="' + (y0 + 14) + '" text-anchor="middle" font-size="12" font-weight="700" class="i' + ph + '">' + PH[ph] + '</text>';
+      s += '<text x="' + cx + '" y="' + (y0 + 27) + '" text-anchor="middle" font-size="10.5" class="i' + ph + '">군' + (i + 1) + '</text>';
+      var x1 = d > 0 ? cx - al : cx + al, x2 = d > 0 ? cx + al : cx - al, hd = d > 0 ? -4 : 4;
+      s += '<line x1="' + x1 + '" y1="' + (my - 4) + '" x2="' + x2 + '" y2="' + (my - 4) + '" class="k' + ph + '" stroke-width="1.6"/>';
+      s += '<path d="M' + x2 + ',' + (my - 4) + ' l' + hd + ',-3 M' + x2 + ',' + (my - 4) + ' l' + hd + ',3" fill="none" class="k' + ph + '" stroke-width="1.6" stroke-linecap="round"/>';
+      ['L', 'R'].forEach(function (sd) {
+        var lx = ex(i, sd);
+        s += '<text x="' + lx + '" y="' + (y0 + bh - 6) + '" text-anchor="middle" font-size="12" font-weight="700" class="i' + ph + '">' + lab(i, sd, ph, con) + '</text>';
+        if (term[i + sd]) {
+          s += '<line x1="' + lx + '" y1="' + y0 + '" x2="' + lx + '" y2="' + (y0 - 14) + '" stroke-width="2" stroke="#D93B3A"/>';
+          s += '<circle cx="' + lx + '" cy="' + (y0 - 15) + '" r="3.2" fill="#D93B3A"/>';
+          s += '<text x="' + lx + '" y="' + (y0 - 22) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#D93B3A">' + term[i + sd] + '</text>';
+        }
+      });
+    }
+    var py = y0 + bh + 10;
+    for (var q = 0; q < Q; q++) {
+      var qa = x(3 * q) - sp / 2 + 2, qb = x(Math.min(3 * q + 2, cnt - 1)) + sp / 2 - 2;
+      var pol = con ? 'N' : (q % 2 ? 'S' : 'N'), col = pol === 'N' ? '#D85A30' : '#2F74C9';
+      s += '<rect x="' + qa + '" y="' + py + '" width="' + (qb - qa) + '" height="22" rx="6" fill="' + col + '" fill-opacity=".18" stroke="' + col + '" stroke-width="1"/>';
+      s += '<text x="' + (qa + qb) / 2 + '" y="' + (py + 16) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + col + '">' + pol + '극</text>';
+      if (con && q < Q - 1) { var gx = qb + gap / 2 + 2; s += '<rect x="' + (gx - 10) + '" y="' + py + '" width="20" height="22" rx="6" fill="none" stroke="#2F74C9" stroke-dasharray="3 3"/><text x="' + gx + '" y="' + (py + 16) + '" text-anchor="middle" font-size="12" fill="#2F74C9">S</text>'; }
+    }
+    return s + '</svg>';
+  }
+  function coil(x1, y1, x2, y2, ph, off) {
+    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2, ang = Math.atan2(y2 - y1, x2 - x1), dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy * off, ny = dx * off, deg = ang * 180 / Math.PI;
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="s' + ph + '" stroke-width="3"/>' +
+      '<g transform="translate(' + mx + ',' + my + ') rotate(' + deg + ')"><rect x="-17" y="-7" width="34" height="14" rx="4" class="f' + ph + ' s' + ph + '" stroke-width="1.5"/></g>' +
+      '<text x="' + (mx + nx) + '" y="' + (my + ny + 4) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#16202E">' + PH[ph] + '상</text>';
+  }
+  function schemY() {
+    var cx = 150, cy = 128, R = 78, ang = [-90, 150, 30], s = '<svg viewBox="0 0 300 250" role="img" aria-label="스타 결선도">';
+    var pts = ang.map(function (a) { return [cx + R * Math.cos(a * Math.PI / 180), cy + R * Math.sin(a * Math.PI / 180)]; });
+    pts.forEach(function (p, i) { s += coil(p[0], p[1], cx, cy, i, [18, -18, 18][i]); });
+    pts.forEach(function (p, i) {
+      var a = ang[i] * Math.PI / 180, lx = cx + (R + 20) * Math.cos(a), ly = cy + (R + 20) * Math.sin(a), an = i === 0 ? 'middle' : (i === 1 ? 'end' : 'start');
+      s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#D93B3A"/>';
+      s += '<text x="' + lx + '" y="' + (ly + (i === 0 ? -2 : 6)) + '" text-anchor="' + an + '" font-size="13" font-weight="700" fill="#16202E">L' + (i + 1) + '(' + (i + 1) + ')</text>';
+    });
+    return s + '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#16202E"/><text x="' + cx + '" y="' + (cy + 64) + '" text-anchor="middle" font-size="12" fill="#5A6678">중성점 4·5·6</text></svg>';
+  }
+  function schemD() {
+    var J = [[150, 52], [232, 178], [68, 178]], s = '<svg viewBox="0 0 300 250" role="img" aria-label="델타 결선도">';
+    [[0, 1], [1, 2], [2, 0]].forEach(function (sd, i) { var a = J[sd[0]], b = J[sd[1]]; s += coil(a[0], a[1], b[0], b[1], i, 0); });
+    var lbs = [['1·6', 'L1', 150, 34], ['2·4', 'L2', 232, 198], ['3·5', 'L3', 68, 198]];
+    J.forEach(function (p, i) {
+      var l = lbs[i];
+      s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="#D93B3A"/>';
+      s += '<text x="' + l[2] + '" y="' + (i === 0 ? l[3] - 4 : l[3] + 4) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#16202E">' + l[1] + '</text>';
+      s += '<text x="' + l[2] + '" y="' + (i === 0 ? l[3] + 10 : l[3] + 20) + '" text-anchor="middle" font-size="12" fill="#5A6678">' + l[0] + '</text>';
+    });
+    return s + '</svg>';
+  }
+  // 결선 글자 → 병렬 수·종류 (예: '2Y-Δ' → 2, YD)
+  function parse(c) {
+    var m = String(c || '').replace(/\s/g, '').match(/^(\d*)(Y-?Δ|Y-?D|Y|Δ|D)$/i); if (!m) return null;
+    var t = m[2].toUpperCase().replace('-', ''); t = t === 'Y' ? 'Y' : (t === 'Δ' || t === 'D') ? 'D' : 'YD';
+    return { N: parseInt(m[1] || '1', 10), T: t };
+  }
+  function html(P, mode, conn) {
+    var c = parse(conn);
+    if (!P || P < 2 || P % 2) return '<p class="dgmsg">극수를 먼저 고르세요.</p>';
+    if (!c) return '<p class="dgmsg">결선을 먼저 고르세요. (예: 1Y, 2Δ, 1Y-Δ)</p>';
+    var con = mode === '동극', k = con ? P / 2 : P, N = c.N, T = c.T;
+    if (!N || k % N) return '<p class="dgmsg">⛔ ' + P + '극 ' + (con ? '동극' : '이극') + '결선은 ' + N + '병렬이 안 돼요. (1상당 ' + k + '군을 ' + N + '회로로 똑같이 못 나눠요)</p>';
+    var B = build(P, con, N), h = '';
+    h += '<div class="dgsum"><b>' + P + '극 ' + (con ? '동극' : '이극') + '결선 · ' + N + NAME[T] + '</b>' + (mode ? '' : ' <span class="lhint">(결선 방식이 비어 있어 이극으로 그렸어요)</span>') +
+      '<div class="chips"><span>총 ' + B.cnt + '군</span><span>1상당 ' + B.k + '군</span><span>' + N + '회로 · 회로당 ' + B.seg + '군</span><span>60Hz 동기 ' + (7200 / P) + 'rpm</span></div></div>';
+    h += '<div class="dglbl">군 배열도 (붉은 점 = 인출 리드)</div><div class="dgscroll">' + diagram(B) + '</div><p class="dghint">좌우로 밀어서 전체를 볼 수 있어요. 점선 = 병렬로 끊은 연결</p>';
+    h += '<div class="dglg"><span><i class="f0b"></i>A상 (1-4)</span><span><i class="f1b"></i>B상 (2-5)</span><span><i class="f2b"></i>C상 (3-6)</span></div>';
+    var t = '<table><thead><tr><th>회로</th><th>군 순서</th><th>입력 리드</th><th>출력 리드</th></tr></thead><tbody>';
+    for (var ph = 0; ph < 3; ph++) for (var ci = 0; ci < N; ci++) {
+      var seq = B.chain[ph].slice(ci * B.seg, (ci + 1) * B.seg); if (!seq.length) continue;
+      var a = seq[0], b = seq[seq.length - 1];
+      t += '<tr><td><b>' + PH[ph] + (N > 1 ? '-' + (ci + 1) : '') + '</b></td><td>' + seq.map(function (q) { return '군' + (q.g + 1); }).join(' → ') + '</td><td>' + (ph + 1) + '번 · 군' + (a.g + 1) + ' ' + SD[a.enter] + '</td><td>' + (ph + 4) + '번 · 군' + (b.g + 1) + ' ' + SD[b.exit] + '</td></tr>';
+    }
+    h += '<div class="dglbl">회로별 리드 연결</div><div class="dgscroll">' + t + '</tbody></table></div>';
+    var sc, cp;
+    if (T === 'Y') { sc = '<div><h3>스타 (Y)</h3>' + schemY() + '</div>'; cp = '4·5·6을 한 점(중성점)에 묶고, 1·2·3을 전원 L1·L2·L3에 연결합니다.'; }
+    else if (T === 'D') { sc = '<div><h3>델타 (Δ)</h3>' + schemD() + '</div>'; cp = '4→2, 5→3, 6→1로 이어 삼각형을 만들고, 접속점 1·6 / 2·4 / 3·5를 L1·L2·L3에 연결합니다.'; }
+    else { sc = '<div><h3>기동 · 스타 (Y)</h3>' + schemY() + '</div><div><h3>운전 · 델타 (Δ)</h3>' + schemD() + '</div>'; cp = '리드 6개(1~6)를 모두 인출합니다. 기동할 때 스타, 정상 속도에서 델타로 바꿉니다.'; }
+    if (N > 1) cp += ' ' + N + '병렬은 각 상의 ' + N + '개 회로에서 입력 리드끼리(1끼리, 2끼리, 3끼리), 출력 리드끼리(4끼리, 5끼리, 6끼리) 묶습니다.';
+    return h + '<div class="dglbl">결선도</div><div class="dgsch">' + sc + '</div><p class="dgcap">' + cp + '</p>';
+  }
+  return { html: html, parse: parse };
+})();
+function showDiagram() {
+  var g = function (k) { var e = document.getElementById('i_' + k); return e ? e.value.trim() : ''; };
+  document.getElementById('dgBody').innerHTML = DG.html(parseInt(g('poles'), 10), g('connMode'), g('conn'));
+  openModal('dgModal');
+}
 </script>
 </body>
 </html>

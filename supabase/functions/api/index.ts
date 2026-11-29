@@ -152,7 +152,7 @@ const KINDS: any = {
     ['wireKind', '코일 종류', 'pick', ['AIW', '인버터', '인롤', '기타']],
     ['wire', '코일선경(mm)', 'wire', ['0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.1', '1.2', '1.3', '1.4']],
     ['strands', '가닥수', 'step'], ['turns', '코일턴수', 'step'], ['series', '직렬수', 'step'], ['parallel', '병렬수', 'text'],
-    ['pitch', '피치', 'pitch'], ['conn', '결선', 'pick', ['1Y', '2Y', '3Y', '4Y', '1Δ', '2Δ', '3Δ', '4Δ', '1Y-Δ', '2Y-Δ', '3Y-Δ', '4Y-Δ']],
+    ['pitch', '피치', 'pitch'], ['connMode', '결선 방식', 'pick', ['이극', '동극']], ['conn', '결선', 'pick', ['1Y', '2Y', '3Y', '4Y', '1Δ', '2Δ', '3Δ', '4Δ', '1Y-Δ', '2Y-Δ', '3Y-Δ', '4Y-Δ']],
     ['leads', '리드수', 'pick', ['3', '6', '9']], ['coilKg', '폐코일 무게(kg)', 'num'], ['memo', '메모', 'area'],
   ] },
   coil: { sheet: '마그네틱코일', title: '마그네틱 코일', fields: [
@@ -306,6 +306,11 @@ function wlFlags(kind: string, vals: any, K: any, specs: any) {
     }
   }
   if (!inroll && !out.some((x) => x.indexOf('가닥수') === 0) && Number(g('strands')) >= STRAND_WARN) out.push('가닥수 ' + STRAND_WARN + ' 이상: ' + g('strands'));
+  // v77: 극수·이극/동극에 안 맞는 병렬 수 결선 (이극 k=극수, 동극 k=극수÷2, k가 병렬 수로 나누어떨어져야 함)
+  if (kind === 'motor') {
+    const P = parseInt(g('poles'), 10), cm = g('conn').match(/^\s*(\d+)\s*(Y|Δ|D)/i), con = g('connMode') === '동극';
+    if (P >= 2 && P % 2 === 0 && cm) { const N = parseInt(cm[1], 10), k = con ? P / 2 : P; if (N && k % N) out.push('결선 안 맞음: ' + P + '극 ' + (con ? '동극' : g('connMode') === '이극' ? '이극' : '') + ' ' + g('conn')); }
+  }
   const isNum = (v: string) => v !== '' && !isNaN(Number(v));
   (K[kind] ? K[kind].fields : []).forEach((f: any) => {
     const v = g(f[0]); if (!isNum(v)) return;
