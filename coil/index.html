@@ -372,7 +372,9 @@ tr.sub td{background:#fafbfd;font-size:14px}
   <!-- 코일 등록 -->
   <section id="tab-add" class="hide">
     <div class="card hide" id="aDone"></div>
-    <div class="card">
+    <!-- v66: 등록 대기 화면 — 번호 받은 타래 라벨 인쇄 → [✅ 최종 완료]를 눌러야 재고·데이터에 들어감. 안 끝내면 다시 들어와도 이 화면 -->
+    <div class="card hide" id="aWait" style="border:3px solid var(--grn)"></div>
+    <div class="card" id="aForm">
       <!-- v63: 등록 화면 새 구성 (경선 님 시안 2026-11-29) — 선종 → 규격 구간 → 인롤 → 무게(▲▼·원터치) → 보빈 → 선반·슬롯 → 등록 → 더 보기 -->
       <div class="seg hide" id="aType"></div>
       <label style="margin-top:0">선종</label><div class="chips big" id="aKindChips"></div>
@@ -815,7 +817,7 @@ function start() {
     var jobs = INIT && INIT.jobs; r.at = Date.now(); STALE = false;
     applyInit(r, true);
     if (jobs) INIT.jobs = jobs;
-    saveSnap(); loadJobs();
+    saveSnap(); loadJobs(); loadWait(true);
   }, function (e) {
     if (e && e.login) return;
     if (e && e.net && snap) { STALE = true; stockAtTxt(); }
@@ -833,6 +835,7 @@ function tab(name, keep) {
   [].forEach.call($('nav').children, function (b) { b.classList.toggle('on', b.dataset.tab === lit); });
   if (name === 'hist' && !$('hFrom').value) setRange(7);
   if (name === 'admin') loadReqs();
+  if (name === 'add') loadWait();
   if (name === 'stock' && INIT && INIT.stock && STOCK_TAB !== 'AIW') { STOCK_TAB = 'AIW'; renderStock(INIT.stock); }
   window.scrollTo(0, 0);
 }
@@ -1570,7 +1573,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v65', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v66', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -1854,6 +1857,7 @@ function localRem(no, rem) {
 function lateDone(list) {
   var nos = list.filter(function (x) { return x.fn === 'addCoil' && x.r && x.r.no; }).map(function (x) { return x.r.no; });
   if (nos.length) { var bt = aBatch(); nos.forEach(function (no) { var i = bt.indexOf(''); if (i >= 0) bt[i] = no; }); if (bt.length) aBatch(bt); }
+  if (nos.length) loadWait(); // v66: 휴대폰에 보관했던 등록 대기가 올라가면 대기 목록 새로
   if (nos.length) {
     $('qBox').dataset.keep = '1';
     $('qBox').innerHTML = '✅ 휴대폰에 보관했던 코일 등록이 올라갔습니다: <b>' + nos.map(esc).join(', ') + '</b><br><button class="btn" data-label="' + esc(nos.join(',')) + '" style="margin-top:6px">🏷️ 라벨 인쇄</button> <button class="btn sm gray" id="qOk">닫기</button>';
@@ -2217,7 +2221,7 @@ function renderCart() {
       return '<div class="it" style="display:flex;align-items:center;gap:8px;background:#fff"><span style="flex:1"><b>' + esc(a.spec) + 'mm</b> ' + esc(a.ctype && a.ctype !== '일반 환선' ? a.ctype : a.kind) + ' · <b>' + esc(a.value) + 'kg</b> · 📍' + esc(a.loc) + '</span>' +
         '<button type="button" class="btn gray sm" data-cdel="' + i + '" style="flex:none;width:auto">✕ 빼기</button></div>';
     }).join('') + '</div>' +
-    '<button class="btn" id="aCartDone" style="margin-top:8px;font-size:20px;padding:15px;background:var(--grn);border-color:var(--grn)">✅ 코일등록 완료 (' + c.length + '개 저장)</button>' +
+    '<button class="btn" id="aCartDone" style="margin-top:8px;font-size:20px;padding:15px;background:var(--grn);border-color:var(--grn)">✅ 코일등록 (' + c.length + '개 번호 받기)</button>' +
     '<button class="btn gray" id="aCartX" style="margin-top:8px">🗑️ 등록 취소 (담은 것 모두 빼기)</button>';
 }
 $('aCart').onclick = function (e) {
@@ -2233,21 +2237,52 @@ function cartDone() {
   var done = 0, last = null, lastA = null, local = 0;
   (function next() {
     var cur = aCart(); if (!cur.length) return fin();
-    var a = cur[0];
+    var a = cur[0]; a.pending = true; // v66: 등록 대기로 번호만 받음 (최종 완료 전엔 재고에 안 셈)
     submit('addCoil', a, '코일 등록 ' + a.spec + 'mm ' + a.value + 'kg').then(function (r) {
-      var b = aBatch(); b.push(r ? r.no : ''); aBatch(b); if (!r) local++;
+      if (!r) local++;
       last = r; lastA = a; done++; cur = aCart(); cur.shift(); aCart(cur);
       if ($('aCartDone')) $('aCartDone').textContent = '저장 중… (' + done + '/' + c.length + ')';
       next();
-    }, function () { CART_BUSY = false; renderCart(); toast('⛔ ' + a.spec + 'mm ' + a.value + 'kg 에서 멈췄어요. 나머지는 목록에 남아 있어요.', 5000); if (done) { renderAddDone(last, lastA); refreshStock(); } });
+    }, function () { CART_BUSY = false; renderCart(); toast('⛔ ' + a.spec + 'mm ' + a.value + 'kg 에서 멈췄어요. 나머지는 목록에 남아 있어요.', 5000); if (done) loadWait(); });
   })();
   function fin() {
     CART_BUSY = false; renderCart(); buzz([90, 70, 90]);
-    if (lastA) renderAddDone(last, lastA); if (done > local) refreshStock();
-    toast('✅ ' + done + '개 등록 완료' + (local ? ' (' + local + '개는 휴대폰에 보관, 신호 오면 올라감)' : ''), 3500);
-    window.scrollTo(0, 0);
+    toast('🏷️ ' + done + '개 번호를 받았어요. 라벨을 붙이고 [✅ 최종 완료]를 누르세요.' + (local ? ' (' + local + '개는 신호 오면 번호가 붙어요)' : ''), 4500);
+    loadWait(); window.scrollTo(0, 0);
   }
 }
+// ── v66: 등록 대기 (번호·라벨만, 최종 완료를 눌러야 재고에 들어감) ──
+var WAIT = [];
+function loadWait(jump) {
+  if (!ME || !ME.admin) return;
+  admin('waitList').then(function (l) {
+    WAIT = l || []; renderWait();
+    if (jump && WAIT.length && $('tab-add').classList.contains('hide')) { tab('add'); toast('🏷️ 최종 완료 안 한 코일 ' + WAIT.length + '개가 있어요.', 3500); }
+  }, function () {});
+}
+function renderWait() {
+  var box = $('aWait'), on = WAIT.length > 0, q = getQ().filter(function (x) { return x.fn === 'addCoil' && x.a.pending; }).length;
+  box.classList.toggle('hide', !on && !q); $('aForm').classList.toggle('hide', on || q > 0);
+  if (!on && !q) { box.innerHTML = ''; return; }
+  var tot = WAIT.reduce(function (s, c) { return s + (Number(c.rem) || 0); }, 0), nos = WAIT.map(function (c) { return c.no; });
+  box.innerHTML = '<div style="font-size:20px;font-weight:900;color:var(--grn)">🏷️ 등록 대기 ' + WAIT.length + '개 · ' + r2(tot) + 'kg</div>' +
+    '<div class="muted" style="margin:4px 0 8px">① 라벨을 뽑아 붙이고 ② <b>[✅ 최종 완료]</b>를 눌러야 재고에 들어가요. 안 누르고 나가도 다시 들어오면 이 화면이 나와요.</div>' +
+    (q ? '<div class="warn">📱 ' + q + '개는 휴대폰에 보관 중이에요. 신호가 오면 번호가 붙어요.</div>' : '') +
+    '<div class="list">' + WAIT.map(function (c) { return '<div class="it" style="background:#fff"><b>' + esc(c.no) + '</b> · ' + esc(c.spec) + 'mm ' + esc(c.type && c.type !== '일반 환선' ? c.type : c.kind) + ' · <b>' + c.rem + 'kg</b> · 📍' + esc(c.loc || '') + '</div>'; }).join('') + '</div>' +
+    (nos.length ? '<button class="btn" data-label="' + esc(nos.join(',')) + '" style="font-size:19px;padding:15px;margin-top:10px">🏷️ 라벨 인쇄 (' + nos.length + '개, A4)</button>' +
+    '<button class="btn" id="aFinal" style="margin-top:10px;font-size:21px;padding:17px;background:var(--grn);border-color:var(--grn)">✅ 최종 완료 (' + nos.length + '개 재고에 등록)</button>' +
+    '<button class="btn gray" id="aWaitX" style="margin-top:10px">🗑️ 등록 취소 (번호 버림)</button>' : '');
+}
+$('aWait').addEventListener('click', function (e) {
+  var nos = WAIT.map(function (c) { return c.no; });
+  if (e.target.closest('#aFinal')) {
+    e.target.closest('#aFinal').disabled = true;
+    admin('confirmCoils', { nos: nos }).then(function (r) { toast('✅ ' + r.count + '개 최종 등록했어요. 재고에 들어갔습니다.', 3500); buzz([90, 70, 90]); WAIT = []; renderWait(); refreshStock(); loadWait(); }, function () { renderWait(); });
+  } else if (e.target.closest('#aWaitX')) {
+    if (!confirm('등록 대기 ' + nos.length + '개를 취소할까요?\n번호(' + nos.join(', ') + ')는 버려지고 재고에 안 들어갑니다. 뽑은 라벨은 버려 주세요.')) return;
+    admin('cancelWait', { nos: nos, why: '등록 대기 중 취소' }).then(function (r) { toast('등록 ' + r.count + '개를 취소했어요.', 3000); WAIT = []; renderWait(); loadWait(); }, function () {});
+  }
+});
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-label]'); if (b) openLabels(b.dataset.label); });
 
 // ── 관리 ──
