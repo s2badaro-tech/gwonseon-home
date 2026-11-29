@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -92,6 +92,19 @@
   .mx { display:flex; gap:1rem; }
   .mx div { flex:1; text-align:center; font-size:1.05rem; font-weight:700; }
   .mx div.now { color:var(--blue); }
+  .mx div.pick, .mbar.pick .val { text-decoration:underline; text-underline-offset:.25rem; }
+  .mbar { cursor:pointer; }
+  /* v23: 코일 종류별 도넛 */
+  .mwrap { flex:1; display:flex; gap:1.2rem; min-height:0; }
+  .mleft { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .dn { width:15rem; flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0; border-left:1px solid var(--line); padding-left:1.2rem; }
+  .dn .dt { font-size:1.1rem; font-weight:700; color:var(--sub); margin-bottom:.2rem; white-space:nowrap; }
+  .dn svg { width:100%; max-width:11rem; flex:0 1 auto; min-height:0; }
+  .dn .dl { width:100%; margin-top:.4rem; font-size:1.05rem; }
+  .dn .dl div { display:flex; align-items:center; gap:.35rem; padding:.08rem 0; white-space:nowrap; }
+  .dn .dl i { display:inline-block; width:.95rem; height:.95rem; border-radius:.2rem; flex:none; }
+  .mwrap .mbig { font-size:2.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mwrap .mbig { line-height:1.05; } .mwrap .mbig small { display:block; font-size:1rem; margin-left:0; }
+  .dn .dl b { margin-left:auto; } .dn .dl em { font-style:normal; color:var(--sub); width:3.2rem; text-align:right; }
   /* 표 */
   table { width:100%; border-collapse:collapse; font-size:1.2rem; }
   th { text-align:left; color:var(--sub); font-weight:400; font-size:1.05rem; border-bottom:2px solid var(--line); padding:.15rem .4rem; }
@@ -137,6 +150,19 @@
   #login { max-width:30rem; margin:12vh auto; background:#fff; border-radius:1rem; padding:2rem; font-size:1.5rem; box-shadow:0 1px 4px rgba(0,0,0,.08); }
   #login input { width:100%; font-size:1.6rem; padding:.6rem; margin:.3rem 0 1rem; border:2px solid var(--line); border-radius:.6rem; }
   #login button { width:100%; font-size:1.6rem; padding:.8rem; background:var(--blue); color:#fff; font-weight:700; }
+  /* v23: 휴대폰(세로)에서는 한 줄씩 아래로 쌓고 글씨를 키움 — 손가락으로 위아래로 넘겨 봄 */
+  @media (max-width:700px) and (orientation:portrait) {
+    html { font-size:3.3vw; }
+    #board { height:auto; overflow:visible; grid-template-rows:none !important; }
+    .row { grid-template-columns:1fr !important; }
+    header { flex-wrap:wrap; gap:.5rem; } header h1 { font-size:1.6rem; flex-basis:100%; } header .time { flex-basis:100%; font-size:1rem; } header .sp { display:none; } header button { font-size:1rem; padding:.5rem .7rem; }
+    .kpi { padding:.4rem .7rem; } .kpi .l { font-size:1rem; } .kpi .v { font-size:2rem; } .kpi .v small { font-size:1rem; }
+    #cStock { height:80vw; }
+    .mwrap { flex-direction:column; } .mleft { height:55vw; flex:none; }
+    .dn { width:100%; flex-direction:row; flex-wrap:wrap; gap:.4rem 1rem; border-left:0; border-top:1px solid var(--line); padding:.6rem 0 0; margin-top:.6rem; }
+    .dn .dt { flex-basis:100%; text-align:center; } .dn svg { width:42%; max-width:none; } .dn .dl { width:auto; flex:1; margin:0; font-size:1.1rem; }
+    td { max-width:12rem; }
+  }
   /* 인쇄: 발주서·포스코 표만 */
   @media print {
     html { font-size:12px; }
@@ -185,10 +211,12 @@
     </div>
     <div class="card" id="cMonthly">
       <h2>월별 사용량</h2>
+      <div class="mwrap"><div class="mleft">
       <div class="mbig" id="mbig">-</div>
       <div class="mbars" id="mbars"></div>
       <div class="mx" id="mx"></div>
       <div class="legend" id="mleg"></div>
+      </div><div class="dn" id="donut"></div></div>
     </div>
   </div>
   <div class="row r2" id="r2">
@@ -286,6 +314,25 @@ function drawBars() {
   $('bpg').textContent = BPAGES.length > 1 ? (BPAGE + 1) + '/' + BPAGES.length + ' · ' + nm(round[0]) + ' ' + round[0].spec + ' ~ ' + (nm(round[round.length - 1]) !== nm(round[0]) ? nm(round[round.length - 1]) + ' ' : '') + round[round.length - 1].spec : '';
 }
 setInterval(function () { if (BPAGES.length > 1) { BPAGE = (BPAGE + 1) % BPAGES.length; drawBars(); } }, 10000);
+// v23: 코일 종류별 도넛 — 그 달 사용량(총 사용량과 같은 기준)을 AIW·인버터·인롤·기타·시험으로 나눔
+var DMON = '', DKINDS = [['AIW', 'AIW', 'var(--aiw)'], ['인버터', '인버터', 'var(--inv)'], ['인롤', '🌀 인롤', 'var(--inr)'], ['기타', '기타', 'var(--etc)'], ['TEST', '🧪 시험', 'url(#dnTest)']];
+function dKind(k) { var u = String(k || '').toUpperCase(); return u === 'AIW' ? 'AIW' : u === 'TEST' ? 'TEST' : k === '인버터' || k === '인롤' ? k : '기타'; }
+function pickMon(m) { DMON = m; render(); }
+function drawDonut(mo, cur) {
+  var m = DMON || cur, sum = {}, tot = 0;
+  (mo.rows || []).forEach(function (r) { var v = Number((r.m[m] || {}).used) || 0; if (v > 0) { var k = dKind(r.kind); sum[k] = (sum[k] || 0) + v; tot += v; } });
+  var L = DKINDS.filter(function (d) { return sum[d[0]] > 0; }), acc = 0, gap = L.length > 1 ? 0.6 : 0;
+  var arcs = L.map(function (d) {
+    var p = sum[d[0]] / tot * 100, len = Math.max(0.01, p - gap), a = '<circle cx="50" cy="50" r="38" fill="none" stroke="' + d[2] + '" stroke-width="16" pathLength="100" stroke-dasharray="' + len + ' ' + (100 - len) + '" stroke-dashoffset="' + (25 - acc) + '"><title>' + esc(d[1]) + ' ' + nf(sum[d[0]]) + 'kg (' + Math.round(p) + '%)</title></circle>';
+    acc += p; return a;
+  }).join('');
+  var mn = Number(String(m).slice(5)) + '월';
+  $('donut').innerHTML = '<div class="dt">' + mn + ' 코일 종류별</div>' +
+    '<svg viewBox="0 0 100 100" role="img" aria-label="' + mn + ' 코일 종류별 사용량"><defs><pattern id="dnTest" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><rect width="2" height="4" fill="#c9a227"/><rect x="2" width="2" height="4" fill="#e8d27a"/></pattern></defs>' +
+    '<circle cx="50" cy="50" r="38" fill="none" stroke="#e6e9ee" stroke-width="16"/>' + arcs +
+    '<text x="50" y="49" text-anchor="middle" font-size="15" font-weight="800" fill="#1d2430">' + nf(tot, 0) + '</text><text x="50" y="62" text-anchor="middle" font-size="8" fill="#5b6677">kg</text></svg>' +
+    '<div class="dl">' + (L.length ? L.map(function (d) { var p = sum[d[0]] / tot * 100; return '<div><i style="background:' + (d[0] === 'TEST' ? 'repeating-linear-gradient(45deg,#c9a227 0 .3rem,#e8d27a .3rem .6rem)' : d[2]) + '"></i>' + esc(d[1]) + '<b>' + nf(sum[d[0]], 0) + 'kg</b><em>' + (p < 1 ? '1%↓' : Math.round(p) + '%') + '</em></div>'; }).join('') : '<div style="color:var(--sub);justify-content:center">이 달은 쓴 코일 없음</div>') + '</div>';
+}
 function render() {
   layout(); setTimeout(fitRecent, 0);
   // v10: 인롤도 규격별 재고 그래프에 (보라). 진짜 인롤 종류는 재고가 0이어도 막대로 보이고 부족이면 아래 ⚠ 줄에 나옴
@@ -321,6 +368,7 @@ function render() {
     t.style.animationDuration = Math.max(15, h.offsetWidth / 50) + 's';   // 1초에 약 50px, 멀리서도 읽히게 천천히
   } else ir.innerHTML = lw.length ? lead + lw.map(lowItem).join(' ') : '';
   // 월별 사용량 (굵기별 색)
+  if (!DMON || mo.months.indexOf(DMON) < 0) DMON = cur;
   var months = mo.months.slice().reverse(), rows = (mo.rows || []).filter(function (r) { return months.some(function (m) { return r.m[m] && r.m[m].used > 0; }); });
   var specs = []; rows.forEach(function (r) { if (specs.indexOf(r.spec) < 0) specs.push(r.spec); }); specs.sort(function (a, b) { return specNum(a) - specNum(b); });
   var col = function (i) { return 'hsl(' + Math.round(210 - i * (180 / Math.max(1, specs.length - 1))) + ',65%,' + (42 + (i % 2) * 12) + '%)'; };
@@ -330,10 +378,11 @@ function render() {
   $('mbars').innerHTML = months.map(function (m) {
     var u = (mo.total[m] || {}).used || 0;
     var parts = specs.map(function (sp, i) { var v = 0; rows.forEach(function (r) { if (r.spec === sp && r.m[m]) v += r.m[m].used || 0; }); return v > 0 ? '<div style="height:' + (v / mm * 100) + '%;background:' + col(i) + '" title="' + esc(sp) + ' ' + nf(v) + 'kg"></div>' : ''; }).join('');
-    return '<div class="mbar"><div class="val">' + (u ? nf(u, 0) : '') + '</div><div class="stack" style="height:' + (u / mm * 85) + '%">' + parts + '</div></div>';
+    return '<div class="mbar' + (m === DMON && m !== cur ? ' pick' : '') + '" onclick="pickMon(\'' + m + '\')" title="누르면 이 달 코일 종류별"><div class="val">' + (u ? nf(u, 0) : '') + '</div><div class="stack" style="height:' + (u / mm * 85) + '%">' + parts + '</div></div>';
   }).join('');
-  $('mx').innerHTML = months.map(function (m) { return '<div class="' + (m === cur ? 'now' : '') + '">' + Number(m.slice(5)) + '월</div>'; }).join('');
+  $('mx').innerHTML = months.map(function (m) { return '<div class="' + (m === cur ? 'now' : '') + (m === DMON && m !== cur ? ' pick' : '') + '">' + Number(m.slice(5)) + '월</div>'; }).join('');
   $('mleg').innerHTML = specs.map(function (sp, i) { return '<span><i style="background:' + col(i) + '"></i>' + esc(sp) + '</span>'; }).join('');
+  drawDonut(mo, cur);
   // 최근 작업
   var R = D.recent || [];
   // v15: 선경은 많이 쓴 2개만 + 외 N종 (경선 님 1번)
