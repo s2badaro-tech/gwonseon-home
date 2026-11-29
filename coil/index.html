@@ -386,12 +386,12 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <label>코일 무게 (kg) <span style="color:var(--red)">*</span> <span class="muted">라벨에 적힌 순수 코일 무게 (보빈 빼고)</span></label>
       <div class="wbox">
         <input id="aVal" inputmode="decimal" placeholder="예: 20">
-        <div class="wud"><button type="button" data-step="0.5" aria-label="0.5kg 올리기">▲</button><button type="button" data-step="-0.5" aria-label="0.5kg 내리기">▼</button></div>
+        <div class="wud"><button type="button" data-step="0.1" aria-label="0.1kg 올리기">▲</button><button type="button" data-step="-0.1" aria-label="0.1kg 내리기">▼</button></div>
         <div class="wq"><div>원터치 퀵 무게</div><div class="wqb" id="aQuick"><button type="button" data-kg="20">20</button><button type="button" data-kg="25">25</button><button type="button" data-kg="30">30</button></div></div>
       </div>
       <div class="chips bob hide" id="aBob"></div>
       <div class="tare"><input id="aTare" inputmode="decimal" value="1"><span>kg</span><span class="muted" id="aTareHint">보빈 무게 수정시 변경하세요 (kg)</span></div>
-      <div class="preview" id="aPrev">코일 무게를 넣으세요.</div>
+      <div class="preview" id="aPrev" style="text-align:center">⚖️ 저울에 달면 <b>—</b></div>
       <label>보관위치 (선반) <span style="color:var(--red)">*</span></label>
       <div class="locrow" id="aShelf"><button type="button" data-sh="1">1번</button><button type="button" data-sh="2">2번</button><button type="button" data-sh="3">3번</button><select id="aShelfSel"><option value="">1~30 선택</option></select></div>
       <div class="locrow slot" id="aSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="작업대">작업대</button></div>
@@ -399,6 +399,8 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <input id="aLoc" type="hidden">
       <div style="height:12px"></div>
       <button class="btn regbtn" id="aSave">코일 등록하기</button>
+      <!-- v65: [코일 등록하기]는 목록에 담기만, [✅ 코일등록 완료]를 눌러야 서버에 저장. 목록은 휴대폰에 남음 -->
+      <div id="aCart" class="hide" style="margin-top:12px;border:2px solid var(--grn);border-radius:14px;padding:10px;background:var(--grn2)"></div>
       <details class="more" id="aMore" style="margin-top:10px"><summary>더 보기 (제조사·메모)</summary>
         <label>제조사</label><input id="aMaker">
         <label>메모</label><input id="aMemo">
@@ -781,7 +783,7 @@ function applyInit(r, fresh) {
     $('tgtList').innerHTML = r.targets.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
     $('locList').innerHTML = r.locs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
     renderBobbins(); renderTypes();
-    renderKinds(); renderLocs();
+    renderKinds(); renderLocs(); renderCart();
     renderStock(r.stock);
     if (!STARTED) {
       STARTED = true;
@@ -1568,7 +1570,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v64', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v65', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -2159,7 +2161,7 @@ $('aZone').onclick = function (e) {
   showZone(A_ZONE === b.dataset.z ? '' : b.dataset.z);
 };
 $('aSpecChips').onclick = function (e) { var b = e.target.closest('[data-sp]'); if (!b) return; $('aSpec').value = b.dataset.sp; $('aSpec').dispatchEvent(new Event('input')); zoneMark(); };
-// 무게: ▲▼ 0.5kg씩, 원터치 20·25·30
+// 무게: ▲▼ 0.1kg씩 (v65), 원터치 20·25·30
 function quickMark() { var v = parseFloat($('aVal').value); [].forEach.call($('aQuick').children, function (b) { b.classList.toggle('on', Number(b.dataset.kg) === v); }); }
 document.querySelector('.wud').onclick = function (e) { var b = e.target.closest('[data-step]'); if (!b) return; var v = parseFloat($('aVal').value); v = Math.max(0, Math.round(((isFinite(v) ? v : 0) + Number(b.dataset.step)) * 100) / 100); $('aVal').value = v; aPrev(); quickMark(); };
 $('aQuick').onclick = function (e) { var b = e.target.closest('[data-kg]'); if (!b) return; $('aVal').value = b.dataset.kg; aPrev(); quickMark(); };
@@ -2171,15 +2173,18 @@ var A_MODE = 'kg';
 $('aVal').addEventListener('input', aPrev);
 function aPrev() {
   var v = n($('aVal').value), t = n($('aTare').value);
-  if (!isFinite(v)) { $('aPrev').textContent = '코일 무게를 넣으세요.'; return; }
-  $('aPrev').innerHTML = '남은 코일 <b>' + r2(v) + 'kg</b>' + (isFinite(t) && t > 0 ? ' · 저울에 달면 보빈 포함 약 <b>' + r2(v + t) + 'kg</b>' : isFinite(t) ? ' · 보빈 없음 (저울 무게 = 코일 무게)' : typeOf(A_TYPE).tare == null ? ' · <b style="color:var(--red)">빈 보빈 무게를 써 주세요</b>' : ' · 빈 보빈을 비우면 기본 ' + typeOf(A_TYPE).tare + 'kg');
+  // v65: 저울에 달면 나올 무게만 한 줄 (코일 + 보빈)
+  if (!isFinite(v)) { $('aPrev').innerHTML = '⚖️ 저울에 달면 <b>—</b>'; return; }
+  if (!isFinite(t) && typeOf(A_TYPE).tare == null) { $('aPrev').innerHTML = '⚖️ <b style="color:var(--red)">보빈 무게를 써 주세요</b>'; return; }
+  if (!isFinite(t)) t = typeOf(A_TYPE).tare || 0;
+  $('aPrev').innerHTML = '⚖️ 저울에 달면 <b style="font-size:22px">' + r2(v + t) + 'kg</b>';
 }
 function renderAddDone(r, a) {
   var b = aBatch(), nos = b.filter(String);
   $('aDone').classList.remove('hide');
   $('aDone').innerHTML = '<div style="font-size:22px;font-weight:900;color:var(--pri)">' + b.length + '개째 등록됨</div>' +
     (r ? '<div class="ok">방금: <b>' + esc(r.no) + '</b> (' + esc(a.spec) + 'mm ' + r.rem + 'kg · ' + esc(a.loc) + ')</div>' : '<div class="ok">📱 방금 것은 휴대폰에 저장했어요 (' + esc(a.spec) + 'mm ' + esc(a.value) + 'kg). 신호가 돌아오면 번호가 붙습니다.</div>') +
-    '<div class="muted">같은 규격이면 <b>무게만</b> 넣고 [등록]을 계속 누르세요. 다 하고 나서 라벨을 한꺼번에 뽑으면 됩니다.</div>' +
+    '<div class="muted">같은 규격이면 <b>무게만</b> 넣고 [코일 등록하기]로 담은 뒤 [✅ 코일등록 완료]를 누르세요. 다 하고 나서 라벨을 한꺼번에 뽑으면 됩니다.</div>' +
     (nos.length ? '<button class="btn" data-label="' + esc(nos.join(',')) + '" style="font-size:19px;padding:15px;margin-top:8px">🏷️ 이번에 등록한 ' + nos.length + '개 라벨 한꺼번에 인쇄 (A4)</button>' : '') +
     '<button class="btn gray sm" id="aBatchEnd" style="margin-top:8px">다 했어요 (목록 비우기)</button>';
   $('aBatchEnd').onclick = function () { aBatch(null); $('aDone').classList.add('hide'); };
@@ -2195,14 +2200,54 @@ $('aSave').onclick = function () {
   a.reqId = newReq();
   a.bobbin = $('aTare').dataset.name || '';
   ls('coilinv_lastloc', a.loc);
-  // v51 연속 등록: 규격·선종·보관위치·빈 보빈은 그대로 두고 무게 칸만 비움 → 같은 규격 여러 개를 무게만 넣고 계속 등록
-  submit('addCoil', a, '코일 등록 ' + a.spec + 'mm ' + a.value + 'kg').then(function (r) {
-    var b = aBatch(); b.push(r ? r.no : ''); aBatch(b);
-    buzz([90, 70, 90]);
-    $('aVal').value = ''; aPrev(); quickMark(); renderAddDone(r, a); if (r) refreshStock();
-    $('aVal').focus();
-  }, function () {});
+  // v65: 바로 저장하지 않고 목록에 담음 → 아래 [✅ 코일등록 완료]를 눌러야 저장. 규격·선종·위치·보빈은 그대로, 무게만 비움
+  var c = aCart(); c.push(a); aCart(c); buzz(60);
+  $('aVal').value = ''; aPrev(); quickMark(); renderCart();
+  toast('📋 목록에 담았어요 (' + c.length + '개). 다 담으면 [✅ 코일등록 완료]를 누르세요.', 3000);
+  $('aCart').scrollIntoView({ block: 'nearest' });
 };
+function aCart(v) { if (v === undefined) { try { return JSON.parse(ls('coilinv_addcart') || '[]'); } catch (e) { return []; } } ls('coilinv_addcart', v && v.length ? JSON.stringify(v) : null); }
+var CART_BUSY = false;
+function renderCart() {
+  var c = aCart(), box = $('aCart');
+  box.classList.toggle('hide', !c.length); if (!c.length) { box.innerHTML = ''; return; }
+  var tot = c.reduce(function (s, a) { return s + (n(a.value) || 0); }, 0);
+  box.innerHTML = '<div style="font-weight:900;font-size:18px">📋 담은 코일 ' + c.length + '개 · ' + r2(tot) + 'kg <span class="muted" style="font-size:13px;font-weight:400">(아직 저장 전)</span></div>' +
+    '<div class="list" style="margin-top:6px">' + c.map(function (a, i) {
+      return '<div class="it" style="display:flex;align-items:center;gap:8px;background:#fff"><span style="flex:1"><b>' + esc(a.spec) + 'mm</b> ' + esc(a.ctype && a.ctype !== '일반 환선' ? a.ctype : a.kind) + ' · <b>' + esc(a.value) + 'kg</b> · 📍' + esc(a.loc) + '</span>' +
+        '<button type="button" class="btn gray sm" data-cdel="' + i + '" style="flex:none;width:auto">✕ 빼기</button></div>';
+    }).join('') + '</div>' +
+    '<button class="btn" id="aCartDone" style="margin-top:8px;font-size:20px;padding:15px;background:var(--grn);border-color:var(--grn)">✅ 코일등록 완료 (' + c.length + '개 저장)</button>' +
+    '<button class="btn gray" id="aCartX" style="margin-top:8px">🗑️ 등록 취소 (담은 것 모두 빼기)</button>';
+}
+$('aCart').onclick = function (e) {
+  if (CART_BUSY) return;
+  var d = e.target.closest('[data-cdel]');
+  if (d) { var c = aCart(), a = c[Number(d.dataset.cdel)]; if (a && confirm(a.spec + 'mm ' + a.value + 'kg 을(를) 목록에서 뺄까요?')) { c.splice(Number(d.dataset.cdel), 1); aCart(c); renderCart(); } return; }
+  if (e.target.closest('#aCartX')) { if (confirm('담은 코일 ' + aCart().length + '개를 모두 빼고 등록을 취소할까요? (저장 안 됨)')) { aCart(null); renderCart(); toast('등록을 취소했어요.'); } return; }
+  if (e.target.closest('#aCartDone')) cartDone();
+};
+function cartDone() {
+  var c = aCart(); if (!c.length) return;
+  CART_BUSY = true; $('aCartDone').disabled = true; $('aCartDone').textContent = '저장 중… (0/' + c.length + ')';
+  var done = 0, last = null, lastA = null, local = 0;
+  (function next() {
+    var cur = aCart(); if (!cur.length) return fin();
+    var a = cur[0];
+    submit('addCoil', a, '코일 등록 ' + a.spec + 'mm ' + a.value + 'kg').then(function (r) {
+      var b = aBatch(); b.push(r ? r.no : ''); aBatch(b); if (!r) local++;
+      last = r; lastA = a; done++; cur = aCart(); cur.shift(); aCart(cur);
+      if ($('aCartDone')) $('aCartDone').textContent = '저장 중… (' + done + '/' + c.length + ')';
+      next();
+    }, function () { CART_BUSY = false; renderCart(); toast('⛔ ' + a.spec + 'mm ' + a.value + 'kg 에서 멈췄어요. 나머지는 목록에 남아 있어요.', 5000); if (done) { renderAddDone(last, lastA); refreshStock(); } });
+  })();
+  function fin() {
+    CART_BUSY = false; renderCart(); buzz([90, 70, 90]);
+    if (lastA) renderAddDone(last, lastA); if (done > local) refreshStock();
+    toast('✅ ' + done + '개 등록 완료' + (local ? ' (' + local + '개는 휴대폰에 보관, 신호 오면 올라감)' : ''), 3500);
+    window.scrollTo(0, 0);
+  }
+}
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-label]'); if (b) openLabels(b.dataset.label); });
 
 // ── 관리 ──
