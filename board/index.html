@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -73,6 +73,13 @@
   .inroll b { font-size:1.3rem; }
   .inroll > span { display:inline-block; border:2px solid transparent; border-radius:.4rem; padding:0 .3rem; }
   .inroll .low { border-color:var(--red); }
+  .inroll.mqon { display:flex; align-items:center; gap:.4rem; white-space:nowrap; }
+  .inroll.mqon > .lowline { flex:none; }
+  .inroll .mq { flex:1; min-width:0; overflow:hidden; border:0; padding:0; }
+  .inroll .mqt { display:inline-flex; white-space:nowrap; animation:mqmove 30s linear infinite; }
+  .inroll .mqh { display:inline-block; padding-right:3rem; border:0; }
+  .inroll .mqh > span { display:inline-block; border:2px solid var(--red); border-radius:.4rem; padding:0 .3rem; margin-right:.35rem; }
+  @keyframes mqmove { from { transform:translateX(0); } to { transform:translateX(-50%); } }
 
   /* 월별 사용량 (쌓은 막대) */
   .mbig { font-size:2.4rem; font-weight:800; }
@@ -294,8 +301,16 @@ function render() {
   drawBars();
   // v10: 부족한 것만 한 줄 (AIW·인버터·인롤, 시험 빼고). 없으면 안 보임
   var lw = lows();
-  var LMAX = 6, more = lw.length - LMAX;
-  $('inroll').innerHTML = lw.length ? '<span class="lowline">⚠ 부족 ' + lw.length + '개</span> ' + lw.slice(0, LMAX).map(function (s) { var r = isInroll(s); return '<span class="low"><b class="' + (r ? 'k-inr' : s.kind === '인버터' ? 'k-inv' : String(s.kind).toUpperCase() === 'AIW' ? 'k-aiw' : 'k-etc') + '">' + esc(r ? s.type.replace(/^인롤\s*/, '인롤 ') : s.spec + 'mm ' + s.kind) + '</b> ' + (s.unit ? (s.units || 0) + '대 · ' : '') + nf(s.total, 0) + 'kg <small>(기준 ' + nf(s.safety, 0) + ')</small>' + (s.order ? ' <small>발주완료</small>' : '') + '</span>'; }).join(' ') + (more > 0 ? ' <span class="lowline">외 ' + more + '개 (발주서 만들기에서 전체)</span>' : '') : '';
+  // v19: 부족 4개부터는 옆으로 천천히 흐르게(전부 보임), 3개까지는 그대로
+  var lowItem = function (s) { var r = isInroll(s); return '<span class="low"><b class="' + (r ? 'k-inr' : s.kind === '인버터' ? 'k-inv' : String(s.kind).toUpperCase() === 'AIW' ? 'k-aiw' : 'k-etc') + '">' + esc(r ? s.type.replace(/^인롤\s*/, '인롤 ') : s.spec + 'mm ' + s.kind) + '</b> ' + (s.unit ? (s.units || 0) + '대 · ' : '') + nf(s.total, 0) + 'kg <small>(기준 ' + nf(s.safety, 0) + ')</small>' + (s.order ? ' <small>발주완료</small>' : '') + '</span>'; };
+  var ir = $('inroll'), lead = '<span class="lowline">⚠ 부족 ' + lw.length + '개</span> ';
+  ir.classList.toggle('mqon', lw.length >= 4);
+  if (lw.length >= 4) {
+    var half = '<span class="mqh">' + lw.map(lowItem).join(' ') + '</span>';
+    ir.innerHTML = lead + '<span class="mq"><span class="mqt">' + half + half + '</span></span>';
+    var h = ir.querySelector('.mqh'), t = ir.querySelector('.mqt');
+    t.style.animationDuration = Math.max(15, h.offsetWidth / 50) + 's';   // 1초에 약 50px, 멀리서도 읽히게 천천히
+  } else ir.innerHTML = lw.length ? lead + lw.map(lowItem).join(' ') : '';
   // 월별 사용량 (굵기별 색)
   var months = mo.months.slice().reverse(), rows = (mo.rows || []).filter(function (r) { return months.some(function (m) { return r.m[m] && r.m[m].used > 0; }); });
   var specs = []; rows.forEach(function (r) { if (specs.indexOf(r.spec) < 0) specs.push(r.spec); }); specs.sort(function (a, b) { return specNum(a) - specNum(b); });
