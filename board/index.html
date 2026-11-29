@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -19,6 +19,8 @@
   #board > div:first-child { grid-area:hd; } #board > .kpis { grid-area:kp; }
   /* v28: 칸 자리 — 왼쪽 규격별 재고·작업 진행, 오른쪽 월별 사용량(크게)·재고조사(필요한 만큼) */
   #board > .row { display:contents; }
+  /* v29: 큰 칸 3개는 내용(작업 진행 줄 수 등)으로 칸 높이를 밀어내지 않게 → 재고조사 칸만 자기 내용 크기 */
+  #cStock, #cRecent, #cMonthly { contain:size; }
   header { display:flex; align-items:center; gap:1rem; }
   header h1 { font-size:2.1rem; margin:0; }
   header .time { font-size:1.3rem; color:var(--sub); }
@@ -93,7 +95,7 @@
   /* 월별 사용량 (쌓은 막대) */
   .mbig { font-size:2.4rem; font-weight:800; }
   .mbig small { font-size:1.2rem; color:var(--sub); font-weight:400; margin-left:.5rem; }
-  .mbars { flex:1; display:flex; align-items:flex-end; gap:1rem; min-height:0; padding-top:1.5rem; border-bottom:2px solid var(--line); }
+  .mbars { flex:1; display:flex; align-items:flex-end; gap:1rem; min-height:0; padding-top:2.6rem; border-bottom:2px solid var(--line); }
   .mbar { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
   /* v28: 입체 막대 — 각 칸 오른쪽 옆면(어둡게)·맨 위 윗면(밝게) */
   .mbar { --d:.9rem; }
@@ -109,11 +111,13 @@
   .mx label.on { background:#e3eefa; color:var(--blue); }
   .mx input { width:1.15rem; height:1.15rem; margin:0; accent-color:var(--blue); cursor:pointer; }
   /* v28: 체크한 달에 쓴 코일 — 종류·선경별 가로 막대 */
+  #cMonthly .mbig { font-size:2.1rem; } #cMonthly .mbars { min-height:9.5rem; } #muMore { cursor:pointer; color:var(--blue); text-decoration:underline; font-weight:700; }
+  #mleg { font-size:.85rem; gap:.15rem .7rem; margin-top:.2rem; } #mleg i { width:.75rem; height:.75rem; margin-right:.15rem; }
   .mu { margin-top:.5rem; border-top:1px solid var(--line); padding-top:.4rem; }
   .mu .mh { font-size:1.05rem; color:var(--sub); margin-bottom:.25rem; display:flex; justify-content:space-between; gap:.6rem; }
   .mu .mh b { color:var(--ink); }
   .mu .ml { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.2rem 1.2rem; }
-  .mu .mi { display:grid; grid-template-columns:6.2rem 1fr 3.8rem; align-items:center; gap:.4rem; font-size:1rem; }
+  .mu .mi { display:grid; grid-template-columns:6.2rem 1fr 3.8rem; align-items:center; gap:.4rem; font-size:.95rem; line-height:1.25; }
   .mu .mi .sc2 { font-size:.9rem; text-align:center; margin:0; overflow:hidden; text-overflow:ellipsis; }
   .mu .mi .tr { height:.8rem; background:#eef1f4; border-radius:.4rem; overflow:hidden; }
   .mu .mi .tr i { display:block; height:100%; border-radius:.4rem; }
@@ -192,6 +196,7 @@
     html { font-size:3.3vw; }
     #board { height:auto; overflow:visible; grid-template-rows:none !important; }
     #board { grid-template-columns:1fr !important; grid-template-areas:none !important; } #board > .row > .card, #board > div:first-child, #board > .kpis { grid-area:auto !important; }
+    #cStock, #cRecent, #cMonthly { contain:none; }
     #cMonthly { min-height:120vw; }
     .mx, .mbars { gap:.3rem; } .mx label { white-space:nowrap; padding:0 .15rem; font-size:.95rem; gap:.15rem; } .mu .ml { grid-template-columns:1fr; } .mbar { --d:.6rem; }
     header { flex-wrap:wrap; gap:.5rem; } header h1 { font-size:1.6rem; flex-basis:100%; } header .time { flex-basis:100%; font-size:1rem; } header .sp { display:none; } header button { font-size:1rem; padding:.5rem .7rem; }
@@ -323,7 +328,7 @@ function layout() {
   var L = [], Rt = [], sd = on('stk') || on('soon');
   if (on('stock')) L.push('st'); if (on('recent')) L.push('re'); if (on('monthly')) Rt.push('mo'); if (sd) Rt.push('si');
   var A = [], H = [];
-  if (L.length === 2 && Rt.length === 2) { A = ['st mo', 're mo', 're si']; H = ['1fr', '1fr', 'auto']; }
+  if (L.length === 2 && Rt.length === 2) { A = ['st mo', 're mo', 're si']; H = ['1.4fr', '1fr', 'auto']; /* v29: 규격별 재고 막대가 넉넉하게 */ }
   else if (L.length && Rt.length) { var n = Math.max(L.length, Rt.length); for (var i = 0; i < n; i++) { var l = L[Math.min(i, L.length - 1)], r = Rt[Math.min(i, Rt.length - 1)]; A.push(l + ' ' + r); H.push(r === 'si' && Rt.length === 2 && L.length === 1 ? 'auto' : '1fr'); } }
   else (L.length ? L : Rt).forEach(function (k) { A.push(k + ' ' + k); H.push(k === 'si' ? 'auto' : '1fr'); });
   $('board').style.gridTemplateAreas = '"hd hd" "kp kp" ' + A.map(function (x) { return '"' + x + '"'; }).join(' ');
@@ -396,15 +401,28 @@ function drawMonUse(mo) {
   var S = {}, tot = 0;
   (mo.rows || []).forEach(function (r) { var v = 0; MSEL.forEach(function (m) { v += Number((r.m[m] || {}).used) || 0; }); if (v > 0) { var k = r.kind + '|' + r.spec; S[k] = S[k] || { kind: r.kind, spec: r.spec, kg: 0 }; S[k].kg += v; tot += v; } });
   var L = Object.keys(S).map(function (k) { return S[k]; }).sort(function (a, b) { return b.kg - a.kg; }), mx = L.length ? L[0].kg : 1;
-  var sel = MSEL.slice().sort().map(function (m) { return Number(m.slice(5)) + '월'; }).join('·'), MAX = 12;
+  var sel = MSEL.slice().sort().map(function (m) { return Number(m.slice(5)) + '월'; }).join('·'), MAX = 40;
   var bg = { 'k-aiw': 'var(--aiw)', 'k-inv': 'var(--inv)', 'k-inr': 'var(--inr)', 'k-etc': 'var(--etc)', 'k-tst': 'repeating-linear-gradient(45deg,#c9a227 0 .3rem,#e8d27a .3rem .6rem)' };
   $('mu').innerHTML = !MSEL.length ? '<div class="mh">위에서 달을 골라 주세요</div>' :
     '<div class="mh"><span>☑ ' + sel + ' 쓴 코일 (종류·선경별)</span><span>합계 <b>' + nf(tot, 1) + '</b> kg</span></div>' +
-    (L.length ? '<div class="ml">' + L.slice(0, MAX).map(function (x) { var c = skCls(x.kind); return '<div class="mi"><span class="sc2 ' + c + '">' + esc((String(x.kind).toUpperCase() === 'TEST' ? '🧪' : skName(x.kind)) + ' ' + x.spec) + '</span><span class="tr"><i style="width:' + Math.max(2, x.kg / mx * 100) + '%;background:' + bg[c] + '"></i></span><b>' + nf(x.kg, 1) + '</b></div>'; }).join('') + '</div>' +
-      (L.length > MAX ? '<div class="more">외 ' + (L.length - MAX) + '종 ' + nf(L.slice(MAX).reduce(function (a, x) { return a + x.kg; }, 0), 1) + ' kg</div>' : '') : '<div class="more">이 달에는 쓴 코일이 없습니다</div>');
+    (L.length ? '<div class="ml">' + L.slice(0, MAX).map(function (x) { var c = skCls(x.kind); return '<div class="mi" data-kg="' + x.kg + '"><span class="sc2 ' + c + '">' + esc((String(x.kind).toUpperCase() === 'TEST' ? '🧪' : skName(x.kind)) + ' ' + x.spec) + '</span><span class="tr"><i style="width:' + Math.max(2, x.kg / mx * 100) + '%;background:' + bg[c] + '"></i></span><b>' + nf(x.kg, 1) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="more hide" id="muMore" onclick="openMonUse()"></div>' : '<div class="more">이 달에는 쓴 코일이 없습니다</div>');
 }
+function openMonUse() {
+  var h = $('mu').querySelector('.mh').innerHTML, rows = [].slice.call(document.querySelectorAll('#mu .mi')).map(function (e) { var c = e.cloneNode(true); c.style.display = ''; return c.outerHTML; }).join('');
+  openOv('<h3>월별 사용량 — 체크한 달</h3><div class="mu" style="border:0"><div class="mh">' + h + '</div><div class="ml">' + rows + '</div></div><div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
+}
+// v29: 칸에 안 들어가는 선경 줄은 숨기고 '외 N종 kg'로 (반쯤 잘린 줄 없게)
+function fitMu() {
+  var box = $('cMonthly'), more = $('muMore'); if (!box || box.classList.contains('hide') || !more) return;
+  var it = [].slice.call(document.querySelectorAll('#mu .mi')); it.forEach(function (e) { e.style.display = ''; }); more.classList.add('hide');
+  if (getComputedStyle(box).contain.indexOf('size') < 0) return;   // 휴대폰은 다 보임
+  var bot = box.getBoundingClientRect().bottom - 8, lh = more.offsetHeight || 22, n = 0, kg = 0;
+  for (var k = 0; k < 2; k++) { n = 0; kg = 0; it.forEach(function (e) { if (e.style.display === 'none' || e.getBoundingClientRect().bottom > bot - (k ? lh + 4 : 0)) { e.style.display = 'none'; n++; kg += Number(e.getAttribute('data-kg')) || 0; } }); if (!n) break; more.classList.remove('hide'); more.textContent = '외 ' + n + '종 ' + nf(kg, 1) + ' kg · 전체 보기 ›'; }
+}
+window.addEventListener('resize', function () { if (D) fitMu(); });
 function render() {
-  layout(); setTimeout(fitRecent, 0);
+  layout(); setTimeout(function () { fitRecent(); fitMu(); }, 0);
   // v10: 인롤도 규격별 재고 그래프에 (보라). 진짜 인롤 종류는 재고가 0이어도 막대로 보이고 부족이면 아래 ⚠ 줄에 나옴
   (D.inrollTypes || []).forEach(function (t) { if (!(D.stock || []).some(function (s) { return !isTest(s) && s.type === t.type; })) (D.stock = D.stock || []).push({ spec: t.spec, kind: '인롤', type: t.type, total: 0, count: 0, unit: t.unit, units: 0, safety: t.safety, low: t.safety != null && t.safety > 0, coils: [], order: '' }); });
   var st = D.stock || [], round = st.filter(shownOnGraph);
