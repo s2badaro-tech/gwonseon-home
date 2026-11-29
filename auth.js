@@ -1,4 +1,4 @@
-// 권선 작업실 공통 로그인 v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
+// 권선 작업실 공통 로그인 v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
 // 이름 + PIN을 한 번 넣으면 Supabase 서버에서 출입증 하나를 받아, 세 방이 같은 출입증을 씀.
 // PIN 자체는 저장하지 않습니다.
 (function () {
@@ -62,6 +62,50 @@
       ls(K.wlTok, null); ls(K.coTok, null); ls(K.wlCfg, null); ls(K.coSnap, null); ls(K.stTok, null); ls(K.stSup, null);
       if (t) post('wl', 'logout', [t]).catch(function () {});
     }
+  };
+
+  // ───── v5 (2026-11-29) 뒤로가기 정리 ─────
+  // 예전엔 방의 🏠를 누를 때마다 대문이 새 화면으로 하나씩 쌓여서, 나가려면 지나온 화면을 전부 뒤로가기 해야 했음.
+  // 이제: 대문에서 들어온 방의 🏠는 '뒤로 한 칸'(쌓이지 않음). 휴대폰 뒤로가기 = 방 → 대문 → 앱 나가기.
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  var guardOn = false;
+  // 대문에서 방으로 갈 때: 어느 방으로 갔는지 기억 (그 방의 🏠가 '뒤로 한 칸'으로 대문에 돌아가게)
+  GW.go = function (u) {
+    var a = new URL(u, location.href);
+    ss('gw_nav', a.pathname);
+    location.href = a.href;
+  };
+  // 방의 🏠: 대문에서 들어왔으면 뒤로 한 칸, 아니면(QR 등으로 바로 열었을 때) 지금 화면을 대문으로 바꿈 → 화면이 쌓이지 않음
+  GW.home = function () {
+    if (ss('gw_nav') === location.pathname && history.length > 1) { history.go(guardOn ? -2 : -1); return false; }
+    location.replace(new URL('../', location.href).href);
+    return false;
+  };
+  GW.atGate = function () { ss('gw_nav', null); };
+  // 팝업(창)이 열려 있을 때 뒤로가기 = 그 창만 닫기. 창이 없으면 원래대로 뒤로(대문 또는 앱 나가기).
+  // items: [[창 선택자, 닫기 버튼 선택자], ...]  닫기 버튼이 안 보이면(예: 꼭 PIN 바꿔야 할 때) 뒤로가기로 안 닫음
+  GW.backGuard = function (items) {
+    var skip = 0, tm = null;
+    function vis(el) { return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); }
+    function top() {
+      for (var i = items.length - 1; i >= 0; i--) {
+        var w = document.querySelector(items[i][0]), b = document.querySelector(items[i][1]);
+        if (w && b && vis(w) && vis(b)) return b;
+      }
+      return null;
+    }
+    function sync() {
+      if (skip) return;
+      var o = !!top();
+      if (o && !guardOn) { try { history.pushState({ gwGuard: 1 }, ''); guardOn = true; } catch (e) {} }
+      else if (!o && guardOn) { guardOn = false; skip++; history.back(); }
+    }
+    window.addEventListener('popstate', function () {
+      if (skip) { skip--; setTimeout(sync, 0); return; } // 창을 버튼으로 닫아서 우리가 한 칸 물린 것
+      if (guardOn) { guardOn = false; var b = top(); if (b) b.click(); setTimeout(sync, 60); }
+    });
+    var mo = new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(sync, 40); });
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   };
   window.GW = GW;
 })();

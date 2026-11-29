@@ -142,10 +142,14 @@
   var n=new Date(),w='일월화수목금토';
   document.getElementById('d').textContent=(n.getMonth()+1)+'월 '+n.getDate()+'일 ('+w[n.getDay()]+')';
   var t=document.getElementById('t'),tm;
+  // v2026-11-29: 방으로 갈 때 GW.go → 방의 🏠·뒤로가기가 '한 칸 뒤로'라 화면이 쌓이지 않음
   function go(u){
-    try{ window.top.location.href=u; }
+    try{ if(window.GW&&GW.go&&window.top===window){ GW.go(u); return; } window.top.location.href=u; }
     catch(e){ window.open(u,'_blank'); }
   }
+  window.addEventListener('pageshow',function(){ if(window.GW&&GW.atGate) GW.atGate(); });
+  // 뒤로가기: 열린 창(내 정보·설치 안내·PIN 바꾸기)부터 닫고, 없으면 앱 나가기
+  if(window.GW&&GW.backGuard) GW.backGuard([['#sheet','#sheetOk'],['#meSheet','#meClose'],['#pnForm','#pnCancel']]);
   document.querySelectorAll('.room,.gear').forEach(function(b){
     b.addEventListener('click',function(){
       var u=b.getAttribute('data-url');

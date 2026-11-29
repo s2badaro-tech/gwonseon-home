@@ -167,7 +167,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
 </head>
 <body>
 <div class="topbar">
-<header><a id="homeBtn" href="../" title="권선 작업실 처음 화면">🏠</a><b>🧵 코일 관리</b><button id="meBtn" class="hide">👤 <span id="who"></span></button></header>
+<header><a id="homeBtn" href="../" onclick="return GW.home()" title="권선 작업실 처음 화면">🏠</a><b>🧵 코일 관리</b><button id="meBtn" class="hide">👤 <span id="who"></span></button></header>
 <nav id="nav" class="hide">
   <button data-tab="move" class="on"><i>📦</i>코일 사용</button>
   <button data-tab="stock"><i>📊</i>재고</button>
@@ -497,6 +497,12 @@ tr.sub td{background:#fafbfd;font-size:14px}
 <div id="toast"></div><div id="busy">잠시만요…</div>
 
 <script src="../auth.js"></script>
+<script>
+// v68 (2026-11-29): 휴대폰 뒤로가기 = 열린 창(내 정보·PIN)부터 닫기, 없으면 대문으로
+if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', function () {
+  GW.backGuard([['#meModal', '#meClose'], ['#pinModal', '#pinCancel']]);
+});
+</script>
 <script>
 // QR 주소(?coil=C-014)로 열었을 때만 그 타래를 엶. 출력 태그가 값을 이미 따옴표로 감싸 주므로 JSON.stringify를 쓰지 않음 (v10까지 빈 값이 '""'로 들어가 '"" 번 타래를 찾지 못했습니다'가 떴음)
 var START_COIL = (function () { try { var p = new URLSearchParams(location.search); return p.get('coil') || p.get('no') || ''; } catch (e) { return ''; } })(); // v29 깃허브판: 주소창 ?coil= 에서 읽음
@@ -1573,7 +1579,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v67', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v68', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
