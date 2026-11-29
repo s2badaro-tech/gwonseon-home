@@ -74,6 +74,7 @@ header b{font-size:19px;flex:1}
 .it.soon{background:var(--soft);box-shadow:none;border-style:dashed;cursor:default}
 .it.soon .t{color:var(--mute)}
 .it.soon:active{transform:none}
+.sec{font-size:14px;font-weight:700;color:var(--mute);margin:6px 2px -4px}
 .note{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
 #calc{display:none;position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 #calc.on{display:block}
@@ -85,9 +86,13 @@ header b{font-size:19px;flex:1}
 <body>
 <header><a id="homeBtn" href="../" onclick="return GW.home()" title="권선 작업실 처음 화면">🏠</a><b>📚 권선 자료실</b></header>
 <div id="list">
+  <div class="sec">🧮 계산기</div>
   <button class="it" id="goCalc"><span class="ic">🔀</span><span><div class="t">결선 배열도</div><div class="d">극수·이극/동극·병렬·Y/Δ를 고르면<br>군 배열도와 리드 연결표가 나옵니다</div></span></button>
-  <button class="it soon" data-soon="1"><span class="ic">⚡</span><span><div class="t">전압변경 재권선 계산</div><div class="d">준비 중 · 턴수·선경·가닥·전류밀도</div></span></button>
-  <button class="it soon" data-soon="1"><span class="ic">📖</span><span><div class="t">권선 공부 자료</div><div class="d">준비 중 · 이론·점검표·국내외 기준 요약</div></span></button>
+  <button class="it soon" data-soon="1"><span class="ic">⚡</span><span><div class="t">전압변경 계산기</div><div class="d">준비 중 · 새 전압에 맞는 턴수·선경·가닥·전류밀도</div></span></button>
+  <div class="sec">📘 권선 방법</div>
+  <button class="it soon" data-soon="1"><span class="ic">🛠</span><span><div class="t">재권선 방법</div><div class="d">준비 중 · 해체 → 데이터 기록 → 권선 → 결선 → 시험 순서와 점검표</div></span></button>
+  <button class="it soon" data-soon="1"><span class="ic">🔁</span><span><div class="t">전압변경법</div><div class="d">준비 중 · 220/380/440V 바꿀 때 결선·턴수 바꾸는 원리와 예시</div></span></button>
+  <button class="it soon" data-soon="1"><span class="ic">📏</span><span><div class="t">시험·기준 요약</div><div class="d">준비 중 · 절연저항·내전압·권선저항 (IEC·EASA·KS 요약)</div></span></button>
   <p class="note">계산 결과는 참고용입니다. 실제 작업 전에 명판과 해체 데이터로 한 번 더 확인하세요.</p>
 </div>
 <div id="calc">
