@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -28,6 +28,7 @@
   .pane .opts { display:flex; gap:.5rem; flex-wrap:wrap; }
   .pane .opts button { font-size:1.15rem; padding:.45rem .9rem; background:#eef1f5; color:var(--ink); border:2px solid var(--line); }
   .pane .opts button.on { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700; }
+  .pane .opts.skg { gap:.25rem; } .pane .opts.skg button { font-size:.9rem; padding:.15rem .45rem; min-width:2.8rem; border-width:1px; }
   .pane section { border-top:1px solid var(--line); padding-top:.4rem; margin-top:.8rem; }
   .card { background:var(--card); border-radius:1rem; padding:.9rem 1.1rem; box-shadow:0 1px 4px rgba(0,0,0,.08); min-height:0; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
   .card h2 { font-size:1.45rem; margin:0 0 .3rem; display:flex; gap:.8rem; align-items:baseline; }
@@ -223,6 +224,9 @@ function specNum(s) { var n = parseFloat(String(s).replace(/[^0-9.]/g, '')); ret
 function isTest(s) { return String(s && s.kind || '').toUpperCase() === 'TEST'; }
 function isTestNo(no) { return /^TEST-/i.test(String(no || '')); }
 // v9: 종류별 색 — AIW 파랑, 인버터 초록, 인롤 보라, 기타 회색 (부족은 빨간 테두리 ⚠)
+// v18: 규격별 재고 표시 — ⚙ 관리에서 숨긴 규격·시험 재고는 그래프에서 뺌 (합계·부족 알림·발주서는 그대로)
+function skey(s) { return isInroll(s) ? '인롤|' + s.type : String(s.kind) + '|' + s.spec; }
+function shownOnGraph(s) { var c = C(); return isTest(s) ? c.showTest !== false : (c.hide || []).indexOf(skey(s)) < 0; }
 function kindCls(s) { var k = String(s.kind || '').toUpperCase(); return isInroll(s) ? 'inr' : k === 'AIW' ? '' : s.kind === '인버터' ? 'inv' : 'etc'; }
 function lows() { return (D.stock || []).filter(function (s) { return s.low && !isTest(s); }); }
 function C() { return D.cfg || {}; }
@@ -270,7 +274,7 @@ function render() {
   layout(); setTimeout(fitRecent, 0);
   // v10: 인롤도 규격별 재고 그래프에 (보라). 진짜 인롤 종류는 재고가 0이어도 막대로 보이고 부족이면 아래 ⚠ 줄에 나옴
   (D.inrollTypes || []).forEach(function (t) { if (!(D.stock || []).some(function (s) { return !isTest(s) && s.type === t.type; })) (D.stock = D.stock || []).push({ spec: t.spec, kind: '인롤', type: t.type, total: 0, count: 0, unit: t.unit, units: 0, safety: t.safety, low: t.safety != null && t.safety > 0, coils: [], order: '' }); });
-  var st = D.stock || [], round = st.slice();
+  var st = D.stock || [], round = st.filter(shownOnGraph);
   $('time').textContent = D.at + ' 기준 · 1분마다 새로고침';
   var tot = st.reduce(function (a, s) { return a + (Number(s.total) || 0); }, 0);
   var ttot = st.filter(isTest).reduce(function (a, s) { return a + (Number(s.total) || 0); }, 0);
@@ -388,11 +392,24 @@ function openAdmin() {
     '<span class="fl">🔢 주문량 끝자리 맞추기 <small style="font-weight:400;color:var(--sub)">모자란 양이 23kg이면 → 1kg: 23kg · 5kg: 25kg · 10kg: 30kg</small></span>' + opt('round', [[1, '1kg 단위'], [5, '5kg 단위'], [10, '10kg 단위']], c.orderRound || 5) + '</section>';
   h += '<section><span class="fl">⏳ 언제 다 쓸지 계산 <small style="font-weight:400;color:var(--sub)">몇 달 동안 쓴 양을 보고 계산할지</small></span>' + opt('basis', [[3, '최근 3달 쓴 양으로'], [6, '최근 6달 쓴 양으로']], c.basis || 3) +
     '<div style="margin-top:.5rem">빨간 글씨로 보일 때: <input type="number" id="aRed" min="1" max="26" style="width:5rem" value="' + (c.redWeeks || 4) + '"> 주 안에 소진</div></section>';
+  // v18: 규격별 재고 표시 (그래프에 보일 규격 고르기)
+  var hid = c.hide || [], G = {}, gl = [];
+  (D.stock || []).filter(function (x) { return !isTest(x); }).forEach(function (x) { var g = isInroll(x) ? '인롤' : x.kind; if (!G[g]) { G[g] = []; gl.push(g); } if (!G[g].some(function (y) { return skey(y) === skey(x); })) G[g].push(x); });
+  gl.sort(function (a, b) { return (KIND_ORDER[a] == null ? 5 : KIND_ORDER[a]) - (KIND_ORDER[b] == null ? 5 : KIND_ORDER[b]); });
+  h += '<section><span class="fl">📊 규격별 재고 표시 <small style="font-weight:400;color:var(--sub)">그래프에 보일 규격 · 파란색 = 보임, 눌러서 켜고 끄기 · 위 합계·부족 알림·발주서는 그대로</small></span>' +
+    (gl.length ? gl.map(function (g) {
+      var L = G[g].slice().sort(function (a, b) { return specNum(a.spec) - specNum(b.spec); });
+      return '<div style="margin:.5rem 0 .2rem"><b>' + esc(g) + '</b> <button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="skAll(this,1)">모두 보이기</button> <button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="skAll(this,0)">모두 숨기기</button></div>' +
+        '<div class="opts skg">' + L.map(function (x) { var k = skey(x); return '<button type="button" data-sk="' + esc(k) + '"' + (hid.indexOf(k) < 0 ? ' class="on"' : '') + ' onclick="this.classList.toggle(\'on\')">' + esc(isInroll(x) ? x.type.replace(/^인롤\s*/, '') : x.spec) + '</button>'; }).join('') + '</div>';
+    }).join('') : '<div style="color:var(--sub)">아직 진짜 재고가 없습니다.</div>') +
+    '<div style="margin-top:.6rem"><b>🧪 시험(TEST) 재고</b></div>' + opt('test', [[1, '보이기'], [0, '숨기기']], c.showTest === false ? 0 : 1) + '</section>';
   openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button><button onclick="saveAdmin()">💾 저장</button></div>');
 }
+function skAll(b, on) { var g = b.parentNode.nextElementSibling; [].forEach.call(g.children, function (x) { x.classList.toggle('on', !!on); }); }
 function saveAdmin() {
   var show = {}; [].forEach.call($('aShow').children, function (b) { show[b.getAttribute('data-v')] = b.classList.contains('on'); });
-  var cfg = { notice: $('aNotice').value.trim(), noticeUntil: $('aUntil').value, show: show, orderMode: optVal('mode'), orderRound: Number(optVal('round')), basis: Number(optVal('basis')), redWeeks: Number($('aRed').value) };
+  var cfg = { notice: $('aNotice').value.trim(), noticeUntil: $('aUntil').value, show: show, orderMode: optVal('mode'), orderRound: Number(optVal('round')), basis: Number(optVal('basis')), redWeeks: Number($('aRed').value),
+    hide: [].map.call(document.querySelectorAll('[data-sk]:not(.on)'), function (b) { return b.getAttribute('data-sk'); }), showTest: optVal('test') !== '0' };
   var rows = [], T = D.types || [];
   [].forEach.call(document.querySelectorAll('[data-al]'), function (el) { var i = Number(el.getAttribute('data-al')), v = el.value.trim(), o = T[i].alert == null ? '' : String(T[i].alert); if (v !== o) rows.push({ old: T[i].name, name: T[i].name, alert: v }); });
   var mailEl = $('aMail'), mail = mailEl ? mailEl.value.trim() : null;

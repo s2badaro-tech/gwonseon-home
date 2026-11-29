@@ -448,7 +448,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v67';
+const CO_VERSION = 'v68';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -860,7 +860,7 @@ async function board(token: any) {
   return { at: nowStr(), month, me: { name: m.name, admin: m.admin, owner: m.owner }, inrollTypes: (await coTypes()).filter((t) => t.spec).map((t) => ({ type: t.name, spec: t.spec, unit: t.unit, safety: t.alert })), stock, monthly: mon, recent, stk, cfg, types: m.admin ? await coTypes() : [], mail: m.admin ? String((await coSet()).mail || '') : null };
 }
 // v61: 상황판 관리 (코일 관리자·운영자만). 알림 기준 무게는 코일 앱과 같은 coil_types.alert (adminCall setTypes로 바꿈)
-const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4 };
+const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4, hide: [], showTest: true };
 async function boardSet(token: any, a: any) {
   const m = await me(token, 'co'); if (!m.admin) err('상황판 관리는 코일 관리자와 운영자만 할 수 있습니다.');
   a = a || {}; const old = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {}));
@@ -869,7 +869,10 @@ async function boardSet(token: any, a: any) {
   if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) err('공지 끝나는 날은 2026-12-03 처럼 적어 주세요.');
   const cfg = { notice: txt(a.notice).slice(0, 80), noticeUntil: until, show: sh, orderTo: txt(a.orderTo).slice(0, 60),
     orderMode: a.orderMode === 'base' ? 'base' : 'month', orderRound: [1, 5, 10].indexOf(Number(a.orderRound)) >= 0 ? Number(a.orderRound) : 5,
-    basis: Number(a.basis) === 6 ? 6 : 3, redWeeks: Math.max(1, Math.min(26, Math.round(num(a.redWeeks) || 4))) };
+    basis: Number(a.basis) === 6 ? 6 : 3, redWeeks: Math.max(1, Math.min(26, Math.round(num(a.redWeeks) || 4))),
+    // v68: 규격별 재고 그래프에서 숨길 규격('선종|규격' 또는 인롤 '인롤|종류이름'), 시험(TEST) 재고 보이기
+    hide: (Array.isArray(a.hide) ? a.hide : old.hide || []).map((x: any) => txt(x).slice(0, 60)).filter(String).slice(0, 400),
+    showTest: a.showTest === undefined ? old.showTest !== false : a.showTest !== false };
   await putSetting('board.cfg', cfg);
   await stLog(m.name, '상황판 설정', 'board', JSON.stringify(old), JSON.stringify(cfg));
   return cfg;
