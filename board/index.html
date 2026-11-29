@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -349,8 +349,8 @@ function render() {
   }).join('') : '<tr><td colspan="6" class="empty">아직 작업 기록이 없습니다</td></tr>';
   // 재고조사 한 줄
   var k = D.stk || {}, mn = k.month ? Number(k.month.slice(5)) + '월' : '';
-  var line = k.total ? (k.done >= k.total ? mn + ' 재고조사 <b class="ok">완료</b>' : mn + ' 재고조사 ' + k.done + ' / ' + k.total + '개 확인') +
-    ' · 무게 차이 <b class="' + (k.diff.length ? 'bad' : 'ok') + '">' + k.diff.length + '개</b> · ' + (k.done >= k.total ? '행방불명' : '아직 못 찾음') + ' <b class="' + (k.missing.length ? 'bad' : 'ok') + '">' + k.missing.length + '개</b> ›' : mn + ' 재고조사 대상 없음';
+  var line = k.total ? (k.done >= k.total ? mn + ' 재고조사 <b class="ok">완료</b>' : mn + ' 재고조사: 쓴 코일 ' + k.total + '개 중 ' + k.done + '개 잼') +
+    ' · 차이 <b class="' + (k.diff.length ? 'bad' : 'ok') + '">' + k.diff.length + '개</b> · ' + (k.done >= k.total ? '못 찾음' : '남음') + ' <b class="' + (k.missing.length ? 'bad' : 'ok') + '">' + k.missing.length + '개</b> ›' : mn + ' 재고조사: 이번 달 쓴 코일 없음';
   $('stk').innerHTML = line;
   // 소진 예측 (지난 3달 평균 사용 속도)
   var b6 = basis() === 6, red = C().redWeeks || 4;
@@ -366,9 +366,9 @@ function closeOv() { $('ov').classList.add('hide'); $('pane').innerHTML = ''; }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOv(); });
 function openStk() {
   var k = D.stk || {}; if (!k.total) return;
-  var h = '<h3>' + esc(k.month) + ' 재고조사</h3><p>확인 ' + k.done + ' / ' + k.total + '개 (' + (k.auto ? '코일 사용 때 잰 것 ' + k.auto + ' 자동 확인 · ' : '') + '무게 잴 것 ' + k.weigh + ' · 있는지만 확인 ' + k.check + ')</p>';
+  var h = '<h3>' + esc(k.month) + ' 재고조사</h3><p>이번 달 쓴 코일 ' + k.total + '개 중 <b>' + k.done + '개</b> 저울에 잼' + (k.info ? ' · 안 쓴 코일 ' + k.info + '개는 안 잼' : '') + '</p>';
   h += '<h4>⚖️ 무게 차이 (1kg 넘게) ' + k.diff.length + '개</h4>' + (k.diff.length ? '<table><tr><th>번호</th><th>규격</th><th>선반</th><th>차이</th></tr>' + k.diff.map(function (x) { return '<tr><td>' + esc(x.no) + '</td><td>' + esc(x.spec) + '</td><td>' + esc(x.loc) + '</td><td class="n">' + (x.diff > 0 ? '+' : '') + nf(x.diff) + ' kg</td></tr>'; }).join('') + '</table>' : '<p class="note">없음</p>');
-  h += '<h4>❓ ' + (k.done >= k.total ? '행방불명' : '아직 못 찾음') + ' ' + k.missing.length + '개</h4>' + (k.missing.length ? '<table><tr><th>번호</th><th>규격</th><th>선반</th><th>남은 양</th><th>할 일</th></tr>' + k.missing.map(function (x) { return '<tr><td>' + esc(x.no) + '</td><td>' + esc(x.kind + ' ' + x.spec) + '</td><td>' + esc(x.loc) + '</td><td class="n">' + nf(x.rem) + ' kg</td><td>' + (x.g === 'w' ? '⚖️ 무게 재기' : '👀 있는지 확인') + '</td></tr>'; }).join('') + '</table>' : '<p class="note">없음</p>');
+  h += '<h4>❓ ' + (k.done >= k.total ? '못 찾음' : '아직 안 잰 코일') + ' ' + k.missing.length + '개</h4>' + (k.missing.length ? '<table><tr><th>번호</th><th>규격</th><th>선반</th><th>남은 양</th><th>할 일</th></tr>' + k.missing.map(function (x) { return '<tr><td>' + esc(x.no) + '</td><td>' + esc(x.kind + ' ' + x.spec) + '</td><td>' + esc(x.loc) + '</td><td class="n">' + nf(x.rem) + ' kg</td><td>⚖️ 무게 재기</td></tr>'; }).join('') + '</table>' : '<p class="note">없음</p>');
   openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
 }
 // 발주서: 부족 규격 + 필요 수량 자동 (고쳐 쓸 수 있음). 단가는 비워 둠. 인쇄 / PDF 저장만 (메일 안 보냄)

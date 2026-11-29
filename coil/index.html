@@ -224,13 +224,14 @@ tr.sub td{background:#fafbfd;font-size:14px}
     <div id="stkBox" class="card hide">
       <!-- v62: 재고조사는 📊 재고 화면에서 들어옴. 이번 달 코일 사용 때 저울로 잰 타래는 자동 확인됨 -->
       <h3 style="margin:0">📋 한 달 재고 조사</h3>
-      <div class="muted" style="margin-top:6px;line-height:1.6" id="stkHelp">· 선반에 있는 타래 QR을 찍어 확인하세요.<br>· <b>이번 달에 코일 사용하면서 저울에 단 타래는 이미 확인된 것</b>이라 아래 찾을 목록에는 안 나와요. (맨 아래 <b>✅ 이번 달 잰 타래</b>에 있어요. 조사 도중에 써도 그대로 확인됨)<br>· <b>👀 있는지만 확인</b> 타래는 QR만 찍으면 끝.<br>· 중간에 멈춰도 다음에 이어서 할 수 있어요.</div>
-      <div class="seg" id="stkFull" style="margin-top:8px"><button data-v="0">이번 달 조사</button><button data-v="1">전체 실사 (분기·반기)</button></div>
+      <div style="margin-top:6px;font-size:16px;line-height:1.6" id="stkHelp"></div>
+      <div class="seg" id="stkFull" style="margin-top:8px"><button data-v="0">이번 달 조사</button><button data-v="1">분기 전체 조사</button></div>
       <div class="preview" id="stkProg" style="margin-top:8px">불러오는 중…</div>
       <div id="stkNow" style="margin-top:8px"></div>
       <div id="stkShelves" style="margin-top:8px"></div>
-      <details class="card" style="margin:10px 0 0"><summary>✅ 이번 달 잰 타래 (재고조사 · 코일 사용 때)</summary><div class="list" id="stkDone"></div></details>
-      <button class="btn gray" id="stkResultBtn" style="margin-top:10px">📄 결과 보기 (무게 차이 · 안 찾은 타래)</button>
+      <div id="stkInfo"></div>
+      <details class="card" style="margin:10px 0 0"><summary>✅ 이번 조사에서 잰 코일</summary><div class="list" id="stkDone"></div></details>
+      <button class="btn gray" id="stkResultBtn" style="margin-top:10px">📄 결과 보기 (무게 차이 · 못 찾은 코일)</button>
       <div id="stkResult"></div>
     </div>
     <!-- v16: 여러 개 한 번에 — 작업번호·kW 한 번, QR 연달아 찍기, 줄마다 저울 무게, [모두 저장] -->
@@ -1195,7 +1196,7 @@ function swPaint() {
 seg('stkFull', function (v) {
   if (STK && STK.cur && STK.cur.val && !confirm('넣다 만 무게가 있어요. 그래도 바꿀까요?')) { segSet('stkFull', stkFull() ? '1' : '0'); return; }
   ls('coilinv_stkfull', v === '1' ? '1' : null); segSet('stkFull', v);
-  if (v === '1') toast('전체 실사: 모든 타래를 저울에 올립니다 (분기·반기에 한 번)', 3500);
+  if (v === '1') toast('분기 전체 조사: 모든 코일을 선반 순서대로 저울에 답니다', 3500);
   if (STK) { STK.info = null; STK.cur = null; $('stkNow').innerHTML = ''; $('stkProg').textContent = '불러오는 중…'; loadStk(); }
 });
 function loadStk() {
@@ -1207,9 +1208,8 @@ function stkLocal() {
   var r = STK.info; if (!r) return;
   getQ().forEach(function (q) {
     var x = stkFind(q.a.no); if (!x) return;
-    if (q.fn === 'stkSeen' && !x.done) x.done = 'c';
     if (q.fn === 'saveMove' && q.a.type === '실사조정' && q.a.target === r.tag) { x.done = 'w'; x.diff = q.a.diff; x.at = '휴대폰 보관'; }
-    else if (!r.full && q.fn === 'saveMove' && q.a.type === '출고' && q.a.mode === 'gross' && x.done !== 'w') { x.done = 'u'; x.at = '휴대폰 보관'; x.by = q.a.worker || ''; }
+    else if (!r.full && q.fn === 'saveMove' && q.a.type === '출고' && x.g === 'i') x.g = 'w'; // 조사 중에 쓴 코일은 잴 목록으로
   });
 }
 function stkFind(no) {
@@ -1222,52 +1222,42 @@ function stkFind(no) {
 }
 function stkLine(c, extra) { return '<b>' + esc(c.no) + '</b> ' + esc(c.spec) + 'mm ' + (c.kind && c.kind !== 'AIW' ? esc(c.kind) + ' ' : '') + '· ' + c.rem + 'kg' + (extra || ''); }
 function stkCount(L, g) { var a = L.filter(function (x) { return x.g === g; }); return { n: a.length, d: a.filter(function (x) { return x.done; }).length }; }
-var STK_OPEN = {}, STK_HELP = '';
+var STK_OPEN = {};
 function renderStkInfo() {
-  if (!STK_HELP) STK_HELP = $('stkHelp').innerHTML;
   var r = STK.info; if (!r) return;
-  var U = r.items.filter(function (x) { return x.done === 'u'; }).length, C = stkCount(r.items, 'c');
-  var WL = r.items.filter(function (x) { return x.g === 'w' && x.done !== 'u'; }), W = { n: WL.length, d: WL.filter(function (x) { return x.done; }).length };
-  $('stkHelp').innerHTML = r.full ? '· <b>전체 실사</b>: 이번 달에 쓴 타래까지 <b>모든 타래를 저울에 다시 올려요.</b><br>· 중간에 멈춰도 다음에 이어서 할 수 있어요.' : STK_HELP;
-  $('stkProg').innerHTML = '<b>' + esc(r.month) + '</b> ' + (r.full ? '<b style="color:var(--org)">전체 실사</b>' : '재고 조사') +
-    (U ? '<div style="font-size:18px;margin-top:4px">✅ 코일 사용 때 잰 타래 <b>' + U + '개</b> <span class="muted" style="font-size:13px">(자동 확인됨)</span></div>' : '') +
-    (W.n || r.full ? '<div style="font-size:18px;margin-top:4px">⚖️ 무게 잴 것 <b>' + W.n + '개 중 ' + W.d + '개</b></div>' : '') +
-    (r.full ? '' : '<div style="font-size:18px">👀 확인할 것 <b>' + C.n + '개 중 ' + C.d + '개</b></div>') +
-    (W.d === W.n && C.d === C.n && W.n + C.n ? '<div style="color:var(--grn);font-weight:900;margin-top:4px">🎉 다 했어요! 아래 [결과 보기]를 누르세요.</div>' : '');
+  var WL = r.items.filter(function (x) { return x.g === 'w'; }), IL = r.items.filter(function (x) { return x.g === 'i'; }), W = { n: WL.length, d: WL.filter(function (x) { return x.done; }).length };
+  $('stkHelp').innerHTML = r.full ? '<b>모든 코일을 저울에 다세요.</b><br>선반 순서대로 나와요. 중간에 멈춰도 이어서 할 수 있어요.' : '<b>이번 달에 쓴 코일만 저울에 다세요.</b><br>안 쓴 코일은 맨 아래에 보기만 있어요. 중간에 멈춰도 이어서 할 수 있어요.';
+  $('stkProg').innerHTML = '<b>' + esc(r.month) + '</b> ' + (r.full ? '<b style="color:var(--org)">분기 전체 조사</b>' : '이번 달 조사') +
+    '<div style="font-size:18px;margin-top:4px">⚖️ ' + (r.full ? '모든 코일' : '이번 달 쓴 코일') + ' <b>' + W.n + '개 중 ' + W.d + '개</b> 잼</div>' +
+    (W.d === W.n && W.n ? '<div style="color:var(--grn);font-weight:900;margin-top:4px">🎉 다 했어요! 아래 [결과 보기]를 누르세요.</div>' : !W.n ? '<div class="muted" style="margin-top:4px">이번 달에 쓴 코일이 아직 없어요.</div>' : '');
   var S = {}, sl = [];
-  r.items.forEach(function (x) { var k = x.loc || '(선반 없음)'; if (!S[k]) { S[k] = []; sl.push(k); } S[k].push(x); });
+  WL.forEach(function (x) { var k = x.loc || '(선반 없음)'; if (!S[k]) { S[k] = []; sl.push(k); } S[k].push(x); });
   $('stkShelves').innerHTML = sl.map(function (k) {
-    var L = S[k], left = L.filter(function (x) { return !x.done; }), w = stkCount(L, 'w'), c = stkCount(L, 'c'), all = !left.length;
+    var L = S[k], left = L.filter(function (x) { return !x.done; }), all = !left.length;
     var open = STK_OPEN[k] != null ? STK_OPEN[k] : !all;
     return '<details class="card stkShelf" data-shelf="' + esc(k) + '" style="margin:8px 0 0' + (all ? ';opacity:.75' : '') + '"' + (open ? ' open' : '') + '><summary>' + (all ? '✅ ' : '📍 ') + esc(k) + ': ' + L.length + '개 중 ' + (L.length - left.length) + '개 완료' +
-      '<div class="muted" style="font-weight:400;font-size:13px">⚖️ ' + w.d + '/' + w.n + (r.full ? '' : ' · 👀 ' + c.d + '/' + c.n) + '</div></summary>' +
+      '</summary>' +
       (left.length ? '<div class="list">' + left.map(function (x) {
-        return x.g === 'w' ? '<div class="it"><a href="#" data-stkw="' + esc(x.no) + '">⚖️ ' + stkLine(x, x.tareSet ? '' : ' <span class="tag red">빈 보빈 무게 없음</span>') + '</a></div>'
-          : '<div class="it"><a href="#" data-stkc="' + esc(x.no) + '">👀 ' + stkLine(x) + '</a></div>';
+        return '<div class="it"><a href="#" data-stkw="' + esc(x.no) + '">⚖️ ' + stkLine(x, x.tareSet ? '' : ' <span class="tag red">빈 보빈 무게 없음</span>') + '</a></div>';
       }).join('') + '</div>' : '<div class="muted">이 선반은 끝났어요.</div>') + '</details>';
-  }).join('') || '<div class="muted">조사할 타래가 없습니다.</div>';
-  var D = r.items.filter(function (x) { return x.done === 'w' || x.done === 'u'; });
-  $('stkDone').innerHTML = D.map(function (c) { if (c.done === 'u') return '<div class="it">' + stkLine(c, c.loc ? ' · 📍' + esc(c.loc) : '') + ' <span class="tag grn">코일 사용 때 잼</span> <span class="muted">' + esc(c.at || '') + ' ' + esc(c.by || '') + '</span></div>';
+  }).join('') || '<div class="muted">잴 코일이 없습니다.</div>';
+  $('stkInfo').innerHTML = IL.length ? '<details class="card" style="margin:10px 0 0"><summary>📄 이번 달 안 쓴 코일 ' + IL.length + '개 <span class="muted" style="font-weight:400">(보기만, 안 재도 됨)</span></summary><div class="list">' +
+    IL.map(function (x) { return '<div class="it">' + stkLine(x, ' · 📍' + esc(x.loc || '선반 없음')) + '</div>'; }).join('') + '</div></details>' : '';
+  var D = r.items.filter(function (x) { return x.done === 'w'; });
+  $('stkDone').innerHTML = D.map(function (c) {
     var a = Math.abs(n(c.diff) || 0); return '<div class="it">' + stkLine(c, c.loc ? ' · 📍' + esc(c.loc) : '') + ' <span class="tag ' + (a < 0.05 ? 'grn' : a > 1 ? 'red' : 'org') + '">' + (c.diff > 0 ? '+' : '') + (c.diff == null ? '?' : c.diff) + 'kg</span> <span class="muted">' + esc(c.at || '') + ' ' + esc(c.by || '') + '</span></div>'; }).join('') || '<div class="muted">아직 잰 타래가 없습니다.</div>';
   if ($('stkResult').innerHTML) stkResult();
 }
 $('stkShelves').addEventListener('click', function (e) {
   var sm = e.target.closest('summary'); if (sm) { var d = sm.parentNode; STK_OPEN[d.dataset.shelf] = !d.open; return; } // 손으로 열고 닫은 것만 기억
   var a = e.target.closest('[data-stkw]'); if (a) { e.preventDefault(); addStk(a.dataset.stkw); return; }
-  var c = e.target.closest('[data-stkc]'); if (c) { e.preventDefault(); if (confirm(c.dataset.stkc + ' — QR 없이 눈으로 보고 "있음"으로 할까요?')) addStk(c.dataset.stkc, null, true); }
 });
 function addStk(no, raw, hand) {
   no = String(no || '').trim().toUpperCase(); if (!no) return toast('번호를 넣어주세요.');
   if (!STK.info) return toast('조사 목록을 불러오는 중이에요. 잠시 뒤에 찍어 주세요.');
   var x = stkFind(no);
   if (!x) { buzz([220, 90, 220]); flash('flashR'); return toast('⛔ ' + no + ' 는 이번 조사 목록에 없어요 (다 쓴 타래이거나 번호가 틀림).', 4000); }
-  if (x.g === 'c') {
-    if (x.done) { dupScan(x.no); return bToast('👀 ' + x.no + ' 는 이미 확인했어요.'); }
-    x.done = 'c'; x.at = '방금'; x.by = ME.name; okScan();
-    submit('stkSeen', { no: x.no, reqId: newReq() }, x.no + ' 재고 확인').then(function () {}, function () { x.done = ''; renderStkInfo(); });
-    toast('✅ ' + x.no + ' 확인됨 (' + (x.loc || '선반 없음') + ')', 1800); renderStkInfo(); return;
-  }
-  if (x.done === 'u') { dupScan(x.no); return toast('✅ ' + x.no + ' 는 코일 사용 때 저울에 달아서 이미 확인됐어요 (' + (x.at || '') + '). 안 찍어도 됩니다.', 3500); }
+  if (x.g === 'i') { dupScan(x.no); return toast('ℹ️ ' + x.no + ' 는 이번 달 안 쓴 코일이에요. 안 재도 돼요.', 3000); }
   // ⚖️ 무게 잴 타래 → 바로 무게 칸
   if (STK.cur && STK.cur.val && STK.cur.x.no !== x.no) { dupScan(STK.cur.x.no); return toast('⚠️ ' + STK.cur.x.no + ' 무게를 먼저 [저장]하거나 [닫기]를 누르세요.', 3500); }
   if (STK.cur && STK.cur.x.no === x.no) { dupScan(x.no); return; }
@@ -1314,18 +1304,18 @@ function stkSave1() {
     if (!r) localRem(x.no, k.left);
     x.done = 'w'; x.diff = k.diff; x.at = r ? '방금' : '휴대폰 보관'; x.by = ME.name; x.rem = k.left;
     buzz([90, 70, 90]); renderStkInfo();
-    var nx = STK.info.items.filter(function (y) { return !y.done && y.g === 'w' && y.loc === x.loc; })[0] || STK.info.items.filter(function (y) { return !y.done && y.loc === x.loc; })[0];
-    $('stkNow').innerHTML = '<div class="ok">✅ ' + esc(x.no) + ' 저장 (' + (k.diff > 0 ? '+' : '') + k.diff + 'kg). 다음 타래를 찍으세요.' + (nx ? '<br>같은 선반 다음: <b>' + esc(nx.no) + '</b> ' + (nx.g === 'w' ? '⚖️' : '👀') : '') + '</div>';
+    var nx = STK.info.items.filter(function (y) { return !y.done && y.g === 'w' && y.loc === x.loc; })[0];
+    $('stkNow').innerHTML = '<div class="ok">✅ ' + esc(x.no) + ' 저장 (' + (k.diff > 0 ? '+' : '') + k.diff + 'kg). 다음 타래를 찍으세요.' + (nx ? '<br>같은 선반 다음: <b>' + esc(nx.no) + '</b> ⚖️' : '') + '</div>';
     if (!LIVE && $('coilNo')) $('coilNo').focus();
   }, function () { STK.cur = cur; renderNow(); });
 }
 function stkResult() {
   var r = STK && STK.info; if (!r) return;
   var big = r.items.filter(function (x) { return x.done === 'w' && Math.abs(n(x.diff) || 0) > 1; });
-  var miss = r.items.filter(function (x) { return !x.done; });
+  var miss = r.items.filter(function (x) { return x.g === 'w' && !x.done; }), nW = r.items.filter(function (x) { return x.g === 'w'; }).length;
   var row = function (x, t) { return '<tr><td><b>' + esc(x.no) + '</b><div class="muted">' + esc(x.spec) + 'mm</div></td><td>' + esc(x.loc || '-') + '</td><td class="n">' + t + '</td></tr>'; };
   $('stkResult').innerHTML = '<div class="card" style="margin:10px 0 0"><h3 style="margin:0 0 6px">📄 ' + esc(r.month) + ' 재고조사 결과</h3>' +
-    (miss.length && miss.length < r.items.length ? '<div class="muted">아직 조사 중이면 안 찍은 타래가 모두 ‘안 찾은 타래’로 잡혀요.</div>' : '') +
+    (miss.length && miss.length < nW ? '<div class="muted">아직 조사 중이면 안 찍은 타래가 모두 ‘안 찾은 타래’로 잡혀요.</div>' : '') +
     '<div style="font-size:18px;margin:8px 0 4px">⚖️ 무게 차이 난 보빈 <b>' + big.length + '개</b> <span class="muted" style="font-size:13px">(1kg 넘게)</span></div>' +
     (big.length ? '<table><tr class="muted"><td>번호</td><td>선반</td><td class="n">차이</td></tr>' + big.map(function (x) { return row(x, '<b>' + (x.diff > 0 ? '+' : '') + x.diff + 'kg</b>'); }).join('') + '</table>' : '') +
     '<div style="font-size:18px;margin:12px 0 4px">❓ 안 찾은 보빈 (행방불명) <b>' + miss.length + '개</b></div>' +
@@ -1581,7 +1571,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v69', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v70', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];

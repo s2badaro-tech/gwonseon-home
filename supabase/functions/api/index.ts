@@ -538,7 +538,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v72';
+const CO_VERSION = 'v73';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -937,11 +937,11 @@ async function board(token: any) {
     specs: Object.keys(j.specs).map((s) => s + ' ' + j.specs[s] + 'kg').join(', ') }));
   // 재고조사 이번 달
   const st = await CO_ADMIN.stocktake(m, {});
-  const w = st.items.filter((x: any) => x.g === 'w'), c = st.items.filter((x: any) => x.g === 'c');
-  const stk = { month: st.month, total: st.items.length, done: st.items.filter((x: any) => x.done).length,
+  const w = st.items.filter((x: any) => x.g === 'w');
+  const stk = { month: st.month, total: w.length, done: w.filter((x: any) => x.done).length, info: st.items.length - w.length,
     diff: st.items.filter((x: any) => x.done === 'w' && Math.abs(num(x.diff)) > 1).map((x: any) => ({ no: x.no, spec: x.spec, loc: x.loc, diff: x.diff })),
-    missing: st.items.filter((x: any) => !x.done).map((x: any) => ({ no: x.no, spec: x.spec, kind: x.kind, loc: x.loc, rem: x.rem, g: x.g })),
-    weigh: w.filter((x: any) => x.done !== 'u').length, check: c.length, auto: st.items.filter((x: any) => x.done === 'u').length };
+    missing: w.filter((x: any) => !x.done).map((x: any) => ({ no: x.no, spec: x.spec, kind: x.kind, loc: x.loc, rem: x.rem, g: x.g })),
+    weigh: w.length, check: 0, auto: 0 };
   // v61: 지난 6달 평균(소진 예측 기준을 6달로 고른 경우)
   const m7 = monthsBack(7), past6 = m7.slice(1), u6: any = {};
   (await q(db.rpc('coil_monthly', { p_from: m7[6] + '-01' })) as any[]).forEach((o) => { if (past6.indexOf(o.month) < 0) return; const k = specTxt(o.spec) + '|' + o.kind; u6[k] = (u6[k] || 0) + Number(o.used); });
@@ -987,6 +987,17 @@ async function usageWeek(token: any, a: any) {
   });
   const unused = Object.keys(all).filter((k) => !used[k]).map((k) => ({ kind: all[k].kind, spec: all[k].spec, stock: stock[k] || 0 }));
   return { days, used: Object.keys(used).map((k) => Object.assign(used[k], { stock: stock[k] || 0 })), unused, test };
+}
+// v73: 보관 장소 순서 — '3번 선반 B' → [3, B], 작업대는 선반 뒤, 장소 없음은 맨 끝
+function locKey(l: any) {
+  const t = String(l || '').trim(), m = t.match(/(\d+)\s*번?\s*선반\s*([A-Za-z])?/);
+  if (m) return [0, Number(m[1]), (m[2] || '').toUpperCase(), t];
+  return [t ? (t.indexOf('작업대') >= 0 ? 1 : 2) : 3, 0, '', t];
+}
+function locOrder(a: any, b: any) {
+  const x = locKey(a), y = locKey(b);
+  for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
 }
 // v61: 상황판 관리 (코일 관리자·운영자만). 알림 기준 무게는 코일 앱과 같은 coil_types.alert (adminCall setTypes로 바꿈)
 const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4, hide: [], showTest: true };
@@ -1230,7 +1241,8 @@ const CO_ADMIN: any = {
     await q(db.from('edit_reqs').update({ state: '안 고침', done_by: m.name, done_at: nowStr(), done_note: txt(a.note).slice(0, 300) }).eq('id', r.id));
     return { ok: true };
   },
-  // v6 (4-6): 두 갈래 재고조사. '무게 잴 타래' = 이번 달 쓴 타래(전체 실사면 모두), '있는지만 확인' = 나머지 (QR만 찍으면 확인됨)
+  // v73 (경선 님 11-29): 이번 달 조사 = 이번 달 쓴 타래만 저울에 다시 잼(g:'w'), 안 쓴 타래는 보기만(g:'i'). 분기 전체 조사(full) = 모든 타래를 잼.
+  // 순서는 보관 장소 순서(1번 선반 A·B·C → 2번 선반 … → 작업대 → 장소 없음)
   stocktake: async (_m: Me, a: any) => {
     const month = today().slice(0, 7), tag = '재고조사 ' + month, done: any = {}, used: any = {}, full = !!(a && a.full);
     (await history({ type: '실사조정', from: month + '-01' }, 5000)).forEach((o) => {
@@ -1238,27 +1250,18 @@ const CO_ADMIN: any = {
       if (!done[o.no]) done[o.no] = { at: o.at, diff: 0, by: o.by };
       done[o.no].diff = r2(done[o.no].diff + num(o.delta));
     });
-    // v66: 이번 달 코일 사용 때 저울(총무게)로 잰 타래 = 자동 확인됨 (마지막으로 잰 때·사람). 조사 도중 써도 새 무게로 확인됨 유지
-    const wg: any = {};
-    (await history({ type: '출고', from: month + '-01' }, 5000)).forEach((o) => {
-      if (o.cancelled) return; used[o.no] = 1;
-      if (o.mode === '저울 총무게' && (!wg[o.no] || String(o.at) > String(wg[o.no].at))) wg[o.no] = { at: o.at, by: o.worker || o.by };
-    });
-    const seen: any = {};
-    (await q(db.from('stk_checks').select('no,at,by').eq('month', month).limit(5000))).forEach((r: any) => { seen[r.no] = r; });
+    (await history({ type: '출고', from: month + '-01' }, 5000)).forEach((o) => { if (!o.cancelled) used[o.no] = 1; });
     const items: any[] = [];
     (await readCoils()).forEach((c) => {
       if (!c.no || isTestNo(c.no)) return; // v64: 시험용 코일은 실제로 없으니 재고조사에서 뺌
-      const w = done[c.no], sn = seen[c.no];
-      if (c.status === ST_EMPTY && !w && !sn) return;
-      const g = full || used[c.no] ? 'w' : 'c';
+      const w = done[c.no];
+      if (c.status === ST_EMPTY && !w) return;
+      const g = full || used[c.no] || w ? 'w' : 'i';
       const x: any = { no: c.no, spec: c.spec, kind: c.kind, type: c.type, loc: c.loc || '', rem: r2(c.rem), tare: c.tare, tareSet: c.tareSet, g };
       if (w) { x.done = 'w'; x.at = w.at; x.diff = w.diff; x.by = w.by; }
-      else if (!full && wg[c.no]) { x.done = 'u'; x.at = wg[c.no].at; x.by = wg[c.no].by; }
-      else if (sn && !full) { x.done = 'c'; x.at = sn.at; x.by = sn.by; }
       items.push(x);
     });
-    items.sort((p, o) => (String(p.loc) < String(o.loc) ? -1 : String(p.loc) > String(o.loc) ? 1 : 0) || (p.no < o.no ? -1 : 1));
+    items.sort((p, o) => locOrder(p.loc, o.loc) || (p.no < o.no ? -1 : 1));
     return { month, tag, full, items };
   },
   // v3: 코일 종류(일반 환선·인롤…) — 알림 무게, 인롤은 이름·규격·1대당 무게도 고침 (이름을 바꾸면 그 종류 타래도 같이 바뀜)
