@@ -47,6 +47,7 @@ textarea{min-height:60px}
 .btn:disabled{opacity:.5}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1;min-width:60px;padding:12px 6px;border:2px solid var(--line);background:#fff;border-radius:10px;font-size:16px;font-weight:700;color:var(--sub)}
+#bxReason button{flex:1 1 40%;font-size:17px}
 .seg button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
 #useMode button{font-size:15px;padding:11px 3px}
 .seg.t button.on[data-v="출고"]{border-color:var(--red);background:var(--red2);color:var(--red)}
@@ -245,6 +246,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
       </div>
       <button class="btn gray sm" id="bEnd" style="margin-top:6px">✅ 이 작업 끝 (다른 작업 고르기)</button>
       <div id="bList" class="list" style="margin-top:8px"></div>
+      <div id="bExtra" style="margin-top:10px"></div>
       <!-- v38: 저장 버튼은 화면 아래에 붙어 있음 (한 손으로 누르기) -->
       <div id="bBar" style="position:sticky;bottom:0;z-index:5;background:#fff;margin:8px -2px 0;padding:6px 2px 10px;border-top:1px solid var(--line)">
         <div class="preview" id="bSum" style="margin-top:0">아직 사용 보빈이 없습니다.</div>
@@ -1043,9 +1045,9 @@ function renderJobs(pre, spec) {
     if (head !== lastHead) { h += '<div class="jh">' + head + '</div>'; lastHead = head; }
     h += '<button type="button" data-job="' + i + '" class="' + (j.no === cur ? 'on' : '') + '"><b>' + esc(j.no) + '</b> ' + esc(j.desc || '') +
       (spec && fitW(j, spec) != null ? ' <span class="fit">✔ 선경 맞음 (' + fitW(j, spec) + 'mm)</span>' : '') +
-      '<div class="m">' + (j.kw ? esc(j.kw) + 'kW · ' : '') + (j.wire ? '선경 ' + esc(j.wire) + ' · ' : '') + esc(srcName(j.src)) + ' · ' + esc(String(j.at).slice(5, 16)) + (j.who ? ' · ' + esc(j.who) : '') + '</div></button>';
+      '<div class="m">' + (j.kw ? esc(j.kw) + 'kW · ' : '') + (j.wire ? '선경 ' + esc(j.wire) + ' · ' : '') + esc(srcName(j.src)) + ' · ' + esc(String(j.at).slice(5, 16)) + (j.who ? ' · ' + esc(j.who) : '') + (j.used ? ' · <b style="color:var(--grn)">코일 사용 저장됨</b>' : '') + '</div></button>';
   });
-  box.innerHTML = h; box.scrollTop = top; // v31: 고른 뒤 목록이 맨 위로 튀지 않게
+  box.innerHTML = h; box.scrollTop = top; if (pre === 'b') renderBX(); // v31: 고른 뒤 목록이 맨 위로 튀지 않게
   // v52: 앱을 다시 열었을 때 고정해 둔 작업의 목표·조합·보빈 목록을 다시 보여 줌
   if (cur && (!CURJOB[pre] || CURJOB[pre].no !== cur)) { var jj = L.filter(function (x) { return x.no === cur; })[0]; if (jj) { CURJOB[pre] = jj; renderFit(pre, jj); } }
 }
@@ -1085,6 +1087,30 @@ document.addEventListener('click', function (e) {
 // 작업번호 칸(bJob)은 나중에 작업기록 앱 목록에서 고르는 방식으로 바꿀 자리: jobValue() 만 고치면 됨
 var BATCH = null, B_WARN = 0;
 function jobValue() { return $('bJob').value.trim(); }
+// v71: 추가 사용(한 번 더 감음) — 사유 4개, 기타는 한 줄 메모 꼭. 처음 기록은 그대로 두고 이번 사용에만 사유를 붙임
+var BX_REASONS = ['코일 불량', '턴수 오차', '작업자 실수', '기타'];
+var BX = (function () { try { return JSON.parse(ls('coilinv_bextra') || 'null') || { on: false, reason: '', note: '' }; } catch (e) { return { on: false, reason: '', note: '' }; } })();
+function bxKeep() { ls('coilinv_bextra', BX.on ? JSON.stringify(BX) : null); }
+function jobUsed() { var no = jobValue().split(/\s+/)[0]; return !!no && jobs().some(function (j) { return j.no === no && j.used; }); }
+function renderBX() {
+  var box = $('bExtra'); if (!box) return;
+  if (!BX.on) {
+    box.innerHTML = (jobUsed() ? '<div class="warn" style="margin:0 0 6px">⚠️ 이 작업은 코일 사용이 <b>이미 저장</b>돼 있어요. 한 번 더 감는 거면 아래를 누르세요.</div>' : '') +
+      '<button type="button" class="btn gray" id="bxOn" style="font-size:17px">➕ 추가 사용 (한 번 더 감음)</button>';
+    return;
+  }
+  box.innerHTML = '<div class="card" style="margin:0;border:3px solid var(--org)"><div class="t"><b style="font-size:18px;color:var(--org)">➕ 추가 사용</b><button type="button" class="btn gray sm" id="bxOff" style="width:auto">취소</button></div>' +
+    '<div class="muted" style="margin:4px 0 6px">왜 다시 감았나요? 처음 기록은 그대로 두고, 관리자에게 알려요.</div>' +
+    '<div class="seg" id="bxReason">' + BX_REASONS.map(function (r) { return '<button type="button" data-v="' + r + '"' + (BX.reason === r ? ' class="on"' : '') + '>' + r + '</button>'; }).join('') + '</div>' +
+    '<input id="bxNote" maxlength="80" style="margin-top:8px" placeholder="' + (BX.reason === '기타' ? '이유를 꼭 한 줄 적어 주세요' : '메모 (안 적어도 됨)') + '" value="' + esc(BX.note) + '"></div>';
+}
+$('bExtra').addEventListener('click', function (e) {
+  if (e.target.closest('#bxOn')) { BX.on = true; bxKeep(); renderBX(); return; }
+  if (e.target.closest('#bxOff')) { BX = { on: false, reason: '', note: '' }; bxKeep(); renderBX(); return; }
+  var r = e.target.closest('#bxReason [data-v]'); if (r) { BX.reason = r.dataset.v; bxKeep(); renderBX(); if (BX.reason === '기타') $('bxNote').focus(); }
+});
+$('bExtra').addEventListener('input', function (e) { if (e.target.id === 'bxNote') { BX.note = e.target.value; bxKeep(); } });
+$('bJob').addEventListener('input', function () { renderBX(); });
 function bLast(c) { return r2(c.rem + c.tare); }
 var USE_MODE = 'one';
 function modeBusy() { return (BATCH && BATCH.items.length) ? '찍어 둔 ' + BATCH.items.length + '개 목록' : (STK && STK.cur && STK.cur.val) ? '재고 조사에서 무게를 넣다 만 ' + STK.cur.x.no : ''; }
@@ -1177,6 +1203,7 @@ $('bJob').addEventListener('change', function () { ls('coilinv_job', $('bJob').v
 $('bEnd').onclick = function () {
   if (BATCH && BATCH.items.length) return toast('⚠️ 저장 안 한 코일이 ' + BATCH.items.length + '개 있어요. 먼저 [저장]하거나 목록을 비우세요.', 4000);
   $('bJob').value = ''; $('bKw').value = ''; ls('coilinv_job', null); ls('coilinv_kw', null); JOB_MANUAL.b = false;
+  BX = { on: false, reason: '', note: '' }; bxKeep();
   $('bFit').innerHTML = ''; $('bDone').innerHTML = ''; renderJobs('b', ''); toast('작업을 끝냈어요. 다음 작업을 고르세요.', 2500);
 };
 // ── v18: 한 달 재고 조사 ──
@@ -1437,18 +1464,23 @@ $('bSave').onclick = function () {
   if (!kw) return toast('kW를 넣어주세요.');
   var none = BATCH.items.filter(function (x) { return !String(x.val).trim(); });
   if (none.length) { var f = document.querySelector('#bList .bVal[data-i="' + BATCH.items.indexOf(none[0]) + '"]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return toast('✍️ 무게를 안 적은 타래가 ' + none.length + '개 있어요: ' + none.map(function (x) { return x.coil.no; }).join(', '), 5000); }
+  if (BX.on && !BX.reason) { $('bExtra').scrollIntoView({ block: 'center' }); return toast('➕ 추가 사용 사유를 골라 주세요.', 3500); }
+  if (BX.on && BX.reason === '기타' && !String(BX.note).trim()) { $('bxNote').focus(); return toast('기타를 골랐으면 이유를 한 줄 적어 주세요.', 3500); }
+  if (!BX.on && jobUsed() && !confirm('이 작업은 코일 사용이 이미 저장돼 있어요.\n\n처음 감기에 이어서 쓴 것이면 [확인]\n한 번 더 감은 것이면 [취소] 누르고 ➕ 추가 사용을 고르세요.')) { $('bExtra').scrollIntoView({ block: 'center' }); return; }
   var bad = BATCH.items.filter(function (x) { return !bCalc(x).ok; });
   if (bad.length) return toast('⚠️ ' + bad.map(function (x) { return x.coil.no; }).join(', ') + ' 의 저울 무게를 확인하세요.', 4500);
   var w = [];
   BATCH.items.forEach(function (x) { var k = bCalc(x); if (!k.empty && k.used > RANGE.use[1]) w.push('· ' + x.coil.no + ' 한 번에 ' + k.used + 'kg'); if (k.used === 0) w.push('· ' + x.coil.no + ' 쓴 양 0kg'); });
   var kn = n(kw); if (!isFinite(kn) || kn <= 0 || kn > 5000) w.push('· kW ' + kw + ' (보통 0.1 ~ 5000)');
   var em = BATCH.items.filter(function (x) { return bCalc(x).empty; }).map(function (x) { return x.coil.no; });
-  if (!confirm('작업 ' + job + ' (' + kw + 'kW) 으로 ' + BATCH.items.length + '개를 저장할까요?' + (em.length ? '\n🏁 다 씀(소진): ' + em.join(', ') : '') + (w.length ? '\n\n⚠️ 확인해 주세요\n' + w.join('\n') : ''))) return;
+  var ex = BX.on ? { reason: BX.reason, note: String(BX.note || '').trim() } : null;
+  if (!confirm('작업 ' + job + ' (' + kw + 'kW) 으로 ' + BATCH.items.length + '개를 저장할까요?' + (ex ? '\n➕ 추가 사용: ' + ex.reason + (ex.note ? ' - ' + ex.note : '') : '') + (em.length ? '\n🏁 다 씀(소진): ' + em.join(', ') : '') + (w.length ? '\n\n⚠️ 확인해 주세요\n' + w.join('\n') : ''))) return;
   ls('coilinv_job', job); ls('coilinv_kw', kw); $('uJob').value = job; $('uKw').value = kw;
   var list = BATCH.items.slice(), saved = 0, kept = 0, tot = 0, fail = [];
   list.reduce(function (p, x) {
     return p.then(function () {
       var k = bCalc(x), a = { no: x.coil.no, type: '출고', mode: 'gross', value: k.gross, worker: ME.name, target: job, kw: kw, memo: k.empty ? '다 씀' : '', reqId: newReq() };
+      if (ex) a.extra = ex;
       var pr = CURJOB.b && CURJOB.b.no === job ? planRecord(CURJOB.b) : null; if (pr) a.plan = pr;
       return submit('saveMove', a, x.coil.no + ' 저울 ' + a.value + 'kg (' + job + ')').then(function (r) {
         if (r) { saved++; tot += -r.delta; } else { kept++; tot += k.used; localRem(x.coil.no, k.left); }
@@ -1456,7 +1488,8 @@ $('bSave').onclick = function () {
       }, function (e) { fail.push(x.coil.no); });
     });
   }, Promise.resolve()).then(function () {
-    renderBatch(); refreshStock(); loadDone(); if (saved || kept) buzz([90, 70, 90]);
+    if (ex && !BATCH.items.length) { BX = { on: false, reason: '', note: '' }; bxKeep(); }
+    renderBatch(); renderBX(); refreshStock(); loadDone(); if (saved || kept) buzz([90, 70, 90]);
     toast((saved || kept ? '✅ ' + (saved + kept) + '개 저장 · 쓴 양 합계 ' + r2(tot) + 'kg' : '') + (kept ? ' (📱 ' + kept + '개는 휴대폰에 저장, 신호가 돌아오면 자동으로 올림)' : '') + (fail.length ? ' ⛔ 저장 못 함: ' + fail.join(', ') + ' (목록에 남겨 둠)' : ''), 6000);
   });
 };
@@ -1571,7 +1604,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v70', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v71', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];

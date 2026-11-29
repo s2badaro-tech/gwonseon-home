@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -105,6 +105,7 @@
   .st.ok { color:var(--grn); }
   .st.no { color:var(--org); }
   #recent tr.done td { background:#eef8ef; }
+  #recent .xu { color:var(--org); font-weight:800; cursor:pointer; text-decoration:underline; }
   #recent td.pg { max-width:none; }
   #recent td.sp { max-width:0; width:100%; }
   table:has(#recent) th { white-space:nowrap; }
@@ -342,9 +343,13 @@ function render() {
   // v12: 제목 옆 한 줄 요약 — 최근 작업 중 빠진 것만 (경선 님: 설명 글 대신 상황)
   var nRec = R.filter(function (j) { return !j.rec; }).length, nCoil = R.filter(function (j) { return !j.coil; }).length;
   $('rsum').innerHTML = !R.length ? '최근 작업 없음' : (nRec || nCoil) ? '최근 ' + R.length + '건 중 ' + [nRec ? '<b style="color:var(--org)">⬜ 데이터기록 안 한 작업 ' + nRec + '건</b>' : '', nCoil ? '<b style="color:var(--org)">⬜ 코일등록 안 한 작업 ' + nCoil + '건</b>' : ''].filter(String).join(' · ') : '<b style="color:var(--grn)">✅ 최근 ' + R.length + '건 모두 데이터기록·코일등록 완료</b>';
-  $('recent').innerHTML = R.length ? R.map(function (j) {
+  // v22: 추가 사용(한 번 더 감음)은 같은 작업 한 줄 안에 "➕ 추가 사용 N건(사유)" — 누르면 코일별로 펼침
+  function xGroups(j) { var g = {}, L = []; (j.extra || []).forEach(function (x) { var k = String(x.at).slice(0, 16) + '|' + x.reason; if (!g[k]) { g[k] = { reason: x.reason, at: x.at, who: x.who, kg: 0, rows: [] }; L.push(g[k]); } g[k].kg += x.used; g[k].rows.push(x); }); return L; }
+  RECENT = R;
+  $('recent').innerHTML = R.length ? R.map(function (j, ri) {
+    var XG = xGroups(j), xs = XG.length ? ' · <span class="xu" onclick="openExtra(' + ri + ')">➕ 추가 사용 ' + XG.length + '건 (' + esc(XG.map(function (g) { return g.reason.split(' - ')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + ') ›</span>' : '';
     return '<tr' + (j.rec && j.coil ? ' class="done"' : '') + '><td><b>' + esc(j.no) + '</b>' + (isTestNo(j.no) ? '<span class="tbadge">🧪</span>' : '') + '</td><td>' + esc(String(j.at).slice(5, 10)) + '</td><td>' + esc(j.kw) + '</td>' +
-      '<td class="pg">' + (j.rec ? '<span class="st ok">✅ 데이터기록 완료' + who(j.recBy) + '</span>' : '<span class="st no">⬜ 데이터기록 전</span>') + ' · ' + (j.coil ? '<span class="st ok">✅ 코일등록 완료' + who(j.coilBy) + '</span>' : '<span class="st no">⬜ 코일등록 전</span>') + '</td>' +
+      '<td class="pg">' + (j.rec ? '<span class="st ok">✅ 데이터기록 완료' + who(j.recBy) + '</span>' : '<span class="st no">⬜ 데이터기록 전</span>') + ' · ' + (j.coil ? '<span class="st ok">✅ 코일등록 완료' + who(j.coilBy) + '</span>' : '<span class="st no">⬜ 코일등록 전</span>') + xs + '</td>' +
       '<td class="n">' + (j.coil ? nf(j.used) + 'kg' : '') + '</td><td class="sp" style="color:var(--sub)">' + top2(esc(j.specs)) + '</td></tr>';
   }).join('') : '<tr><td colspan="6" class="empty">아직 작업 기록이 없습니다</td></tr>';
   // 재고조사 한 줄
@@ -439,6 +444,14 @@ function saveAdmin() {
   call('boardSet', [tok(), cfg]).then(function () { return rows.length ? call('adminCall', [tok(), 'setTypes', { rows: rows }]) : null; })
     .then(function () { return mail != null && mail !== (D.mail || '') ? call('adminCall', [tok(), 'setMail', { mail: mail }]) : null; })
     .then(function () { closeOv(); msg('저장했어요'); load(); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); });
+}
+var RECENT = [];
+function openExtra(i) {
+  var j = RECENT[i]; if (!j || !j.extra || !j.extra.length) return;
+  var h = '<h3>➕ ' + esc(j.no) + ' 추가 사용</h3><p class="note">처음 기록은 그대로 두고, 한 번 더 감은 코일만 따로 모았어요. 코일 합계 ' + nf(j.used) + 'kg 안에 들어 있어요.</p>' +
+    '<table><tr><th>언제</th><th>누가</th><th>사유</th><th>코일</th><th>규격</th><th style="text-align:right">쓴 양</th></tr>' +
+    j.extra.map(function (x) { return '<tr><td>' + esc(String(x.at).slice(5, 16)) + '</td><td>' + esc(x.who || '') + '</td><td><b>' + esc(x.reason) + '</b></td><td>' + esc(x.no) + '</td><td>' + esc(x.spec) + 'mm</td><td class="n">' + nf(x.used) + ' kg</td></tr>'; }).join('') + '</table>';
+  openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
 }
 // v20: 포스코 등록표 = 한 주(월~일) 날짜별 × 코일 규격별 사용량. 안 쓴 규격은 따로. 엑셀(.xlsx)로 받기
 var PW = { from: '', test: false, d: null };

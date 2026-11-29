@@ -325,17 +325,32 @@ async function wlCheckSync(id: string, kind: string, vals: any, m: Me, isEdit: b
       return;
     }
     const reasons = wlFlags(kind, vals, await wlKinds(), await wlCoilSpecs());
-    if (!reasons.length) {
+    const kept = old && !old.done_at ? (old.reasons || []).filter((r: string) => r.indexOf(REQ_MARK) === 0 || r.indexOf(EXTRA_MARK) === 0) : []; // v74: 수정 요청·코일 추가 사용 줄은 남김
+    if (!reasons.length && !kept.length) {
       if (old && !old.done_at) await q(db.from('wl_checks').update({ done_at: nowStr(), done_by: m.name, done_how: '고쳐서 경고 없어짐' }).eq('record_id', id));
       return;
     }
     if (old && old.done_at && JSON.stringify(old.reasons) === JSON.stringify(reasons)) return; // 이미 확인한 내용 그대로면 다시 안 올림
-    if (old && !old.done_at) (old.reasons || []).forEach((r: string) => { if (r.indexOf(REQ_MARK) === 0) reasons.push(r); }); // 남이 넣은 수정 요청은 지우지 않음
+    kept.forEach((r: string) => { if (reasons.indexOf(r) < 0) reasons.push(r); }); // 남이 넣은 수정 요청·코일 추가 사용은 지우지 않음
     await q(db.from('wl_checks').upsert({ record_id: id, kind, ledger_no: String(vals.ledgerNo || ''), author: old ? old.author : m.name, reasons, created_at: old ? old.created_at : nowStr(), done_at: null, done_by: null, done_how: null }));
   } catch (e) { console.error('wlCheckSync', e); }
 }
 // v72: 남의 기록 🙋 수정 요청 → 확인할 기록에 같이 뜸. 요청 내용은 수정기록(work_edits)에도 영구로 남김
 const REQ_MARK = '🙋 수정 요청';
+// v74: 코일 추가 사용(한 번 더 감음) — 코일 앱에서 사유와 함께 저장하면 그 작업 기록의 '확인할 기록'에 한 줄씩 올라감. 수정기록에도 영구로 남김
+const EXTRA_MARK = '➕ 코일 추가 사용';
+const EXTRA_REASONS = ['코일 불량', '턴수 오차', '작업자 실수', '기타'];
+async function extraCheck(job: string, line: string, who: string) {
+  try {
+    const no = String(job || '').trim().split(/\s+/)[0]; if (!no || isTestNo(no)) return;
+    const rs: any[] = await q(db.from('work_records').select('*').eq('ledger_no', no).order('seq', { ascending: false }).limit(1));
+    const r = rs[0]; if (!r) return;
+    const old: any = await q(db.from('wl_checks').select('*').eq('record_id', r.record_id).maybeSingle());
+    const reasons = old && !old.done_at ? (old.reasons || []).concat([line]) : [line];
+    await q(db.from('wl_checks').upsert({ record_id: r.record_id, kind: r.kind, ledger_no: no, author: r.author, reasons, created_at: old && !old.done_at ? old.created_at : nowStr(), done_at: null, done_by: null, done_how: null }));
+    await q(db.from('work_edits').insert({ at: nowStr(), who, kind_title: KINDS[r.kind].title, record_id: r.record_id, ledger_no: no, field: '코일 추가 사용', before: '', after: line.replace(EXTRA_MARK + ' ', '') }));
+  } catch (e) { console.error('extraCheck', e); }
+}
 async function editRequest(token: any, id: any, text: any) {
   const m = await me(token, 'wl');
   id = String(id || ''); const t = String(text || '').trim().slice(0, 300);
@@ -538,7 +553,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v73';
+const CO_VERSION = 'v74';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -641,6 +656,10 @@ async function recentJobs() {
       kw: motor ? vget(r, 'kw').trim() : '', wire: vget(r, 'wire').trim(), wk: motor ? vget(r, 'wireKind').trim() : '' };
     if (!byNo[no] || byNo[no].at < at) byNo[no] = x;
   });
+  // v74: 이미 코일 사용이 저장된 작업인지 (코일 앱에서 '추가 사용'인지 물어봄)
+  const mv: any[] = await q(db.from('coil_moves').select('target').eq('type', '출고').gte('at', from).limit(5000)), U: any = {};
+  mv.forEach((r) => { U[String(r.target || '').trim().split(/\s+/)[0]] = 1; });
+  Object.keys(byNo).forEach((k) => { if (U[k]) byNo[k].used = true; });
   return Object.keys(byNo).map((k) => byNo[k]).sort((a, b) => (Number(isTestNo(a.no)) - Number(isTestNo(b.no))) || (a.at < b.at ? 1 : -1)).slice(0, 60);
 }
 async function targets() {
@@ -767,6 +786,14 @@ async function saveMove(token: any, a: any) {
     a.kw = String(r2(k));
   }
   const at = usedAt(a.ts);
+  // v74: 추가 사용 사유 (기타는 한 줄 메모 꼭)
+  let extra = '';
+  if (a.extra && a.type === '출고') {
+    const rs = txt(a.extra.reason), nt = txt(a.extra.note).slice(0, 80);
+    if (EXTRA_REASONS.indexOf(rs) < 0) err('추가 사용 사유를 골라 주세요.');
+    if (rs === '기타' && !nt) err('기타를 고르면 이유를 한 줄 적어 주세요.');
+    extra = '➕ 추가 사용: ' + rs + (nt ? ' - ' + nt : '');
+  }
   const dup = await findReq(a.reqId); if (dup) return dup;
   const S = await coSet(), T = await coTypes(), no = normNo(a.no, S);
   const row: any = await q(db.from('coils').select('*').eq('no', no).maybeSingle());
@@ -789,7 +816,8 @@ async function saveMove(token: any, a: any) {
   const delta = r2(after - before), status = after <= S.emptyKg ? ST_EMPTY : ST_USE;
   await setRem(no, Number(row.rem), after, status, c.tareDef ? { tare: c.tare } : {});
   const id = await logRow({ no, type: a.type, spec: c.spec, kind: c.kind, worker: a.worker || m.name, target: a.target, mode: gross ? '저울 총무게' : '무게 직접', gross: gross ? v : '',
-    delta, before, after, by: m.name, memo: [tareMsg, String(a.memo || '').trim(), at ? '늦게 보냄: ' + nowStr() : ''].filter(String).join(' / '), reqId: a.reqId, kw: a.kw, at });
+    delta, before, after, by: m.name, memo: [extra, tareMsg, String(a.memo || '').trim(), at ? '늦게 보냄: ' + nowStr() : ''].filter(String).join(' / '), reqId: a.reqId, kw: a.kw, at });
+  if (extra) await extraCheck(txt(a.target), EXTRA_MARK + ' (' + (a.worker || m.name) + ', ' + String(at || nowStr()).slice(5, 16) + '): ' + extra.replace('➕ 추가 사용: ', '') + ' · ' + no + ' ' + c.spec + 'mm ' + r2(before - after) + 'kg', m.name);
   if (a.type === '입고') await clearOrder(c.spec, c.kind, c.type);
   if (a.type === '출고' && a.plan && txt(a.target)) await savePlan(txt(a.target), a.plan, m.name);
   const low = await checkLow(c.spec, c.kind, c.type);
@@ -931,10 +959,12 @@ async function board(token: any) {
     if (o.worker && j.workers.indexOf(o.worker) < 0) j.workers.push(o.worker);
     if (o.worker && j.cw.indexOf(o.worker) < 0) j.cw.push(o.worker);
     const u = -num(o.delta); if (isFinite(u)) { j.used = r2((j.used || 0) + u); j.specs[o.spec] = r2((j.specs[o.spec] || 0) + u); }
+    const em = String(o.memo || '').match(/➕ 추가 사용: ([^/]+)/); // v74: 추가 사용은 같은 작업 한 줄 안에 따로 모음
+    if (em && isFinite(u)) (j.extra = j.extra || []).push({ reason: em[1].trim(), no: o.no, spec: o.spec, used: r2(u), at: o.at, who: o.worker || o.by });
   });
   const recent = Object.keys(J).map((k) => J[k]).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 15).map((j) => ({
     no: j.no, desc: j.desc, at: j.at, worker: j.workers.join(', '), recBy: j.rw.join(', '), coilBy: j.cw.join(', '), kw: j.kw, rec: !!j.rec, coil: j.used !== null, used: j.used,
-    specs: Object.keys(j.specs).map((s) => s + ' ' + j.specs[s] + 'kg').join(', ') }));
+    specs: Object.keys(j.specs).map((s) => s + ' ' + j.specs[s] + 'kg').join(', '), extra: j.extra || [] }));
   // 재고조사 이번 달
   const st = await CO_ADMIN.stocktake(m, {});
   const w = st.items.filter((x: any) => x.g === 'w');
