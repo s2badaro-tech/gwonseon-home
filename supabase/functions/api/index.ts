@@ -553,7 +553,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v74';
+const CO_VERSION = 'v75';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -951,6 +951,17 @@ async function board(token: any) {
     if (r.author && j.workers.indexOf(r.author) < 0) j.workers.push(r.author);
     if (r.author && j.rw.indexOf(r.author) < 0) j.rw.push(r.author);
   });
+  // v75: 상황판 'N월 사용량' 옆 추세선 — 최근 30일 날짜별 사용량(kg). 취소된 사용은 뺌, 사용 없는 날은 0, 시험(TEST)은 따로(test)
+  // SQL 함수 coil_daily가 있으면 그걸로(빠름), 없으면 진짜 코일만 직접 더함(시험은 null)
+  const daily: any = {}, d30 = dayStr(Date.now() - 29 * DAY); for (let i = 29; i >= 0; i--) daily[dayStr(Date.now() - i * DAY)] = { used: 0, test: 0 };
+  let dAgg: any[] | null = null; try { dAgg = await q(db.rpc('coil_daily', { p_from: d30 })); } catch (_e) { dAgg = null; }
+  if (dAgg) dAgg.forEach((o) => { if (daily[o.d]) { daily[o.d].used = r2(Number(o.used) || 0); daily[o.d].test = r2(Number(o.test) || 0); } });
+  else {
+    const dRows: any[] = await q(db.from('coil_moves').select('id,at,delta').eq('type', '출고').not('kind', 'ilike', 'test').gte('at', d30).limit(5000));
+    const dCan: any = {}; for (let i = 0; i < dRows.length; i += 300) (await q(db.from('coil_moves').select('cancel_of').in('cancel_of', dRows.slice(i, i + 300).map((r) => r.id))) as any[]).forEach((x) => { dCan[x.cancel_of] = 1; });
+    Object.keys(daily).forEach((k) => { daily[k].test = null; });
+    dRows.forEach((r) => { const dk = String(r.at || '').slice(0, 10), du = -num(r.delta); if (!dCan[r.id] && daily[dk] && isFinite(du)) daily[dk].used = r2(daily[dk].used + du); });
+  }
   (await history({ type: '출고', from }, 3000)).forEach((o) => {
     if (o.cancelled) return; const no = jno(o.target); if (!no) return;
     const j = J[no] = J[no] || { no, at: '', desc: String(o.target).trim().split(/\s+/).slice(1).join(' '), workers: [], rw: [], cw: [], kw: '', rec: '', used: null, specs: {} };
@@ -977,7 +988,7 @@ async function board(token: any) {
   (await q(db.rpc('coil_monthly', { p_from: m7[6] + '-01' })) as any[]).forEach((o) => { if (past6.indexOf(o.month) < 0) return; const k = specTxt(o.spec) + '|' + o.kind; u6[k] = (u6[k] || 0) + Number(o.used); });
   mon.rows.forEach((r: any) => { r.avg6 = r2((u6[r.spec + '|' + r.kind] || 0) / 6); r.cover6 = r.avg6 > 0 ? Math.round(r.stock / r.avg6 * 10) / 10 : null; });
   const cfg = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {}));
-  return { at: nowStr(), month, me: { name: m.name, admin: m.admin, owner: m.owner }, inrollTypes: (await coTypes()).filter((t) => t.spec).map((t) => ({ type: t.name, spec: t.spec, unit: t.unit, safety: t.alert })), stock, monthly: mon, recent, stk, cfg, types: m.admin ? await coTypes() : [], mail: m.admin ? String((await coSet()).mail || '') : null };
+  return { at: nowStr(), month, me: { name: m.name, admin: m.admin, owner: m.owner }, inrollTypes: (await coTypes()).filter((t) => t.spec).map((t) => ({ type: t.name, spec: t.spec, unit: t.unit, safety: t.alert })), stock, monthly: mon, daily: Object.keys(daily).map((d) => ({ d, used: daily[d].used, test: daily[d].test })), recent, stk, cfg, types: m.admin ? await coTypes() : [], mail: m.admin ? String((await coSet()).mail || '') : null };
 }
 // v69: 포스코 등록표 = 한 주(월~일) 날짜별 × 코일 규격별 사용량(kg). 취소된 사용은 뺌. 시험(TEST)은 test=true일 때만(그때는 시험 것만)
 async function usageWeek(token: any, a: any) {
