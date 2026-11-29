@@ -587,7 +587,8 @@ function wireParse(s) {
 // v40: 선경 단위 확인 (0.05 단위). 안 맞으면 경고만, 저장은 적은 그대로
 var WIRE_STEP = 0.05;
 function wireOdd(v) {
-  return wireParse(v).filter(function (e) { if (e[1] === null) return false; var d = parseFloat(e[0]), q = d / WIRE_STEP; return Math.abs(q - Math.round(q)) > 1e-6; }).map(function (e) { return e[0]; });
+  var L = typeof coilList === 'function' ? coilList() : null; // v44: 코일 규격 목록에 있는 선경(0.12·0.32 등)은 단위 경고 안 함
+  return wireParse(v).filter(function (e) { if (e[1] === null) return false; if (L && L[specNorm(e[0])]) return false; var d = parseFloat(e[0]), q = d / WIRE_STEP; return Math.abs(q - Math.round(q)) > 1e-6; }).map(function (e) { return e[0]; });
 }
 // v42: 가닥수 20 이상이면 다시 확인 안내, 코일 앱 규격 목록에 없는 선경이면 '현장에 없는 코일'(빨간색). 저장은 막지 않음
 var STRAND_WARN = 20;
@@ -627,7 +628,7 @@ function wireRefresh(key) {
     el.textContent = noI.length ? ('⛔ ' + noI.join(', ') + ' 현장에 없는 코일') : a ? ('인롤 사이즈 · 가닥수 0 · 단면적 ' + a.toFixed(2) + ' mm²') : '';
   } else {
     wireParse(v).forEach(function (e) { if (e[1] !== null) { n += e[1]; a += Math.PI / 4 * Math.pow(parseFloat(e[0]), 2) * e[1]; } });
-    var odd = (kind !== 'motor' || /[.×]$/.test(v.trim())) ? [] : wireOdd(v); // 전자브레이크는 가는 선이 많아 단위 확인 안 함
+    var odd = /[.×]$/.test(v.trim()) ? [] : wireOdd(v); // v44: 전자브레이크도 모터처럼 0.05 단위 확인 (경선 님 11-29)
     var typing = /[.×]$/.test(v.trim()), noC = typing ? [] : wireNoCoil(v), many = typing ? [] : wireMany(v);
     el.classList.toggle('nocoil', !!noC.length);
     el.classList.toggle('bad', !noC.length && !!(odd.length || many.length));
@@ -838,7 +839,7 @@ function labelOf(k, key) { var f = CFG.kinds[k].fields.filter(function (x) { ret
 function rangeMsg(k, key, val) {
   var r = rangeOf(k, key); if (!r || val === '' || val == null) return '';
   if (key === 'wire' && k === 'motor' && wkNow() === '인롤') return ''; // 인롤 사이즈는 범위 안 봄
-  if (key === 'wire' && k === 'motor') { var odd = wireOdd(val); if (odd.length) return labelOf(k, key) + ': ' + odd.join(', ') + ' (' + WIRE_STEP + ' 단위가 아님)'; }
+  if (key === 'wire') { var odd = wireOdd(val); if (odd.length) return labelOf(k, key) + ': ' + odd.join(', ') + ' (' + WIRE_STEP + ' 단위가 아님)'; }
   var nums = key === 'wire' ? wireParse(val).map(function (e) { return parseFloat(e[0]); }) : [parseFloat(String(val).replace(/,/g, ''))];
   var bad = nums.filter(function (n) { return isNaN(n) || n < r[0] || n > r[1]; });
   if (!bad.length) return '';
