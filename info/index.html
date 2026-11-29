@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>권선 자료실</title>
+<!-- v1 (2026-11-29): 대문의 '작업 중' 칸 하나를 권선 자료실로. 첫 내용 = 결선 배열도 (경선 님 계산기). 앞으로 전압변경 재권선 계산기·공부 자료를 여기에 추가 -->
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#2e7d32">
+<style>
+
+/* 레이아웃: 한 칸 세로 스크롤. 선택(극수·결선·표) → 요약 → 배열도(가로 스크롤) → 회로표 → 결선도 */
+:root{
+  --bg:#F3F5F8; --card:#FFFFFF; --fg:#16202E; --mute:#5A6678; --line:#D8DEE7;
+  --acc:#B9501A; --on-acc:#FFFFFF; --soft:#EAEEF4;
+  --p0f:#CECBF6; --p0i:#26215C; --p0a:#6F67D6;
+  --p1f:#9FE1CB; --p1i:#04342C; --p1a:#16875F;
+  --p2f:#FAC775; --p2i:#412402; --p2a:#B26D12;
+  --red:#D93B3A; --nc:#D85A30; --sc:#2F74C9;
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+}
+
+
+*{box-sizing:border-box}
+
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.lbl{font-size:12px;color:var(--mute);letter-spacing:.04em;margin:0 0 6px;font-weight:600}
+.seg{display:grid;gap:6px}
+.seg.c4{grid-template-columns:repeat(4,1fr)}.seg.c2{grid-template-columns:repeat(2,1fr)}
+#calc .wrap button{font:inherit;color:var(--fg);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:4px 6px;cursor:pointer;font-weight:600;-webkit-tap-highlight-color:transparent}
+#calc .wrap button[aria-pressed="true"]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+#calc .wrap button:disabled{opacity:.32;cursor:not-allowed}
+#calc .wrap button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mx{display:grid;grid-template-columns:40px repeat(4,1fr);gap:6px;align-items:center}
+.mx .rh{font-size:13px;color:var(--mute);font-weight:700;text-align:center}
+.mx button{font-size:13px;padding:4px 2px}
+.sum{font-size:14px;line-height:1.6}
+.sum b{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:var(--soft);border-radius:999px;padding:2px 10px;font-size:13px}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.scroll svg{display:block}
+svg text{font-family:var(--font)}
+.hint{font-size:12px;color:var(--mute);margin:6px 0 0}
+#calc .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:8px}
+#calc .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:440px}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px}
+.f0{fill:var(--p0f)}.f1{fill:var(--p1f)}.f2{fill:var(--p2f)}
+.i0{fill:var(--p0i)}.i1{fill:var(--p1i)}.i2{fill:var(--p2i)}
+.s0{stroke:var(--p0a)}.s1{stroke:var(--p1a)}.s2{stroke:var(--p2a)}
+.a0{fill:var(--p0a)}.a1{fill:var(--p1a)}.a2{fill:var(--p2a)}
+.txt{fill:var(--fg)}.mut{fill:var(--mute)}.red{fill:var(--red)}
+.cap{font-size:14px;margin:8px 0 0}
+.sch{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.sch svg{width:100%;max-width:320px;height:auto;margin:0 auto;display:block}
+.sch h3{font-size:13px;margin:0;text-align:center;color:var(--mute)}
+
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#2e7d32;color:#fff}
+header a,header button{display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:20px;text-decoration:none;cursor:pointer;padding:0 10px}
+header b{font-size:19px;flex:1}
+#list{padding:16px;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.it{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;font:inherit;color:var(--fg);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.it:active{transform:scale(.98)}
+.it .ic{font-size:34px;line-height:1}
+.it .t{font-size:18px;font-weight:700}
+.it .d{font-size:14px;color:var(--mute);margin-top:2px;line-height:1.4}
+.it.soon{background:var(--soft);box-shadow:none;border-style:dashed;cursor:default}
+.it.soon .t{color:var(--mute)}
+.it.soon:active{transform:none}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+#calc{display:none;position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#calc.on{display:block}
+#calc .inner{padding:16px 16px 40px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:12px 20px;border-radius:10px;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><a id="homeBtn" href="../" onclick="return GW.home()" title="권선 작업실 처음 화면">🏠</a><b>📚 권선 자료실</b></header>
+<div id="list">
+  <button class="it" id="goCalc"><span class="ic">🔀</span><span><div class="t">결선 배열도</div><div class="d">극수·이극/동극·병렬·Y/Δ를 고르면<br>군 배열도와 리드 연결표가 나옵니다</div></span></button>
+  <button class="it soon" data-soon="1"><span class="ic">⚡</span><span><div class="t">전압변경 재권선 계산</div><div class="d">준비 중 · 턴수·선경·가닥·전류밀도</div></span></button>
+  <button class="it soon" data-soon="1"><span class="ic">📖</span><span><div class="t">권선 공부 자료</div><div class="d">준비 중 · 이론·점검표·국내외 기준 요약</div></span></button>
+  <p class="note">계산 결과는 참고용입니다. 실제 작업 전에 명판과 해체 데이터로 한 번 더 확인하세요.</p>
+</div>
+<div id="calc">
+  <header><button id="calcClose" title="목록으로">◀</button><b>🔀 결선 배열도</b></header>
+  <div class="inner">
+<div class="wrap">
+  <div>
+    <p class="sub">3상 유도전동기 · 극수와 결선을 고르면 배열도가 바뀝니다</p>
+  </div>
+  <div class="card">
+    <p class="lbl">극수</p>
+    <div class="seg c4" id="pp"></div>
+    <p class="lbl" style="margin-top:12px">코일 결선 방식</p>
+    <div class="seg c2" id="mm"></div>
+  </div>
+  <div class="card">
+    <p class="lbl">선택표 · 병렬 수 × 결선</p>
+    <div class="mx" id="mx"></div>
+  </div>
+  <div class="card sum" id="sum"></div>
+  <div class="card">
+    <p class="lbl">군 배열도 (붉은 점 = 인출 리드)</p>
+    <div class="scroll" id="dg"></div>
+    <p class="hint">좌우로 밀어서 전체를 볼 수 있습니다.</p>
+    <div class="lg" id="lg"></div>
+  </div>
+  <div class="card">
+    <p class="lbl">회로별 리드 연결</p>
+    <div class="scroll" id="tb"></div>
+  </div>
+  <div class="card">
+    <p class="lbl">결선도</p>
+    <div class="sch" id="sc"></div>
+    <p class="cap" id="cp"></p>
+  </div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast">아직 만드는 중입니다</div>
+<script src="../auth.js"></script>
+<script>
+
+const PH=['A','B','C'],NAME={Y:'스타',D:'델타',YD:'스타델타'};
+let P=4,M='iso',T='Y',N=1;
+const $=id=>document.getElementById(id);
+function cfg(){const con=M==='con',cnt=con?3*P/2:3*P,k=cnt/3;if(k%N)N=1;return{con,cnt,k,seg:k/N}}
+function dir(i,con){return con?1:(i%2===0?1:-1)}
+function lab(i,side,ph,con){const d=dir(i,con);const left=d>0?ph+1:ph+4,right=d>0?ph+4:ph+1;return side==='L'?left:right}
+const SD={L:'왼쪽',R:'오른쪽'};
+
+function build(){
+  const {con,cnt,k,seg}=cfg();
+  const map={};
+  for(let i=0;i+3<cnt;i++){
+    let a,b;
+    if(con){a=[i,'R'];b=[i+3,'L']}
+    else{const s=(Math.floor(i/3)%2===0)?'R':'L';a=[i,s];b=[i+3,s]}
+    map[a[0]+a[1]]=b;map[b[0]+b[1]]=a;
+  }
+  const chain=[],cut={},term={};
+  for(let ph=0;ph<3;ph++){
+    let g0=-1,s0='';
+    for(let g=ph;g<cnt;g+=3){for(const s of ['L','R']){if(!map[g+s]&&lab(g,s,ph,con)===ph+1){g0=g;s0=s}}}
+    const order=[];let g=g0,s=s0,guard=0;
+    while(g>=0&&guard++<40){const out=s==='L'?'R':'L';order.push({g,enter:s,exit:out});const nx=map[g+out];if(!nx)break;g=nx[0];s=nx[1]}
+    chain.push(order);
+    for(let j=0;j+1<order.length;j++)if((j+1)%seg===0){cut[order[j].g+order[j].exit]=1;cut[order[j+1].g+order[j+1].enter]=1}
+    for(let c=0;c<N;c++){
+      const a=order[c*seg],b=order[(c+1)*seg-1];
+      if(a)term[a.g+a.enter]=ph+1;
+      if(b)term[b.g+b.exit]=ph+4;
+    }
+  }
+  return{con,cnt,k,seg,map,chain,cut,term};
+}
+
+function drawDiagram(B){
+  const {con,cnt,map,cut,term}=B;
+  const sp=46,bw=28,al=Math.min(bw/2-1,.29*sp),gap=con?24:0,Q=Math.ceil(cnt/3);
+  const W=Math.ceil(24*2+cnt*sp+(Q-1)*gap),y0=74,bh=62,H=y0+bh+44;
+  const x=i=>24+(i+.5)*sp+Math.floor(i/3)*gap;
+  const ex=(i,s)=>s==='L'?x(i)-al:x(i)+al;
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="코일군 배열도">`;
+  // arcs
+  for(let i=0;i+3<cnt;i++){
+    const ph=i%3;let sa,sb;
+    if(con){sa='R';sb='L'}else{sa=sb=(Math.floor(i/3)%2===0)?'R':'L'}
+    const xa=ex(i,sa),xb=ex(i+3,sb),h=24+ph*12;
+    const isCut=cut[i+sa];
+    s+=`<path d="M${xa},${y0} Q${(xa+xb)/2},${y0-2*h} ${xb},${y0}" fill="none" class="s${ph}" stroke-width="2.4" stroke-linecap="round"${isCut?' stroke-dasharray="4 4" opacity=".4"':''}/>`;
+  }
+  // groups
+  for(let i=0;i<cnt;i++){
+    const ph=i%3,d=dir(i,con),cx=x(i),my=y0+40;
+    s+=`<rect x="${cx-bw/2}" y="${y0}" width="${bw}" height="${bh}" rx="5" class="f${ph}"/>`;
+    s+=`<text x="${cx}" y="${y0+14}" text-anchor="middle" font-size="12" font-weight="700" class="i${ph}">${PH[ph]}</text>`;
+    s+=`<text x="${cx}" y="${y0+27}" text-anchor="middle" font-size="10.5" class="i${ph}">군${i+1}</text>`;
+    const x1=d>0?cx-al:cx+al,x2=d>0?cx+al:cx-al,hd=d>0?-4:4;
+    s+=`<line x1="${x1}" y1="${my-4}" x2="${x2}" y2="${my-4}" class="s${ph}" stroke="currentColor" style="stroke:var(--p${ph}i)" stroke-width="1.6"/>`;
+    s+=`<path d="M${x2},${my-4} l${hd},-3 M${x2},${my-4} l${hd},3" fill="none" style="stroke:var(--p${ph}i)" stroke-width="1.6" stroke-linecap="round"/>`;
+    for(const sd of ['L','R']){
+      const lx=ex(i,sd);
+      s+=`<text x="${lx}" y="${y0+bh-6}" text-anchor="middle" font-size="12" font-weight="700" class="i${ph}">${lab(i,sd,ph,con)}</text>`;
+      if(term[i+sd]){
+        s+=`<line x1="${lx}" y1="${y0}" x2="${lx}" y2="${y0-14}" stroke-width="2" style="stroke:var(--red)"/>`;
+        s+=`<circle cx="${lx}" cy="${y0-15}" r="3.2" class="red"/>`;
+        s+=`<text x="${lx}" y="${y0-22}" text-anchor="middle" font-size="12" font-weight="700" class="red">${term[i+sd]}</text>`;
+      }
+    }
+  }
+  // poles
+  const py=y0+bh+10;
+  for(let q=0;q<Q;q++){
+    const xa=x(3*q)-sp/2+2,xb=x(Math.min(3*q+2,cnt-1))+sp/2-2;
+    const pol=con?'N':(q%2?'S':'N'),col=pol==='N'?'var(--nc)':'var(--sc)';
+    s+=`<rect x="${xa}" y="${py}" width="${xb-xa}" height="22" rx="6" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="1"/>`;
+    s+=`<text x="${(xa+xb)/2}" y="${py+16}" text-anchor="middle" font-size="13" font-weight="700" fill="${col}">${pol}극</text>`;
+    if(con&&q<Q-1){const gx=xb+gap/2+2;s+=`<rect x="${gx-10}" y="${py}" width="20" height="22" rx="6" fill="none" stroke="var(--sc)" stroke-dasharray="3 3"/><text x="${gx}" y="${py+16}" text-anchor="middle" font-size="12" fill="var(--sc)">S</text>`}
+  }
+  return s+'</svg>';
+}
+
+function coil(x1,y1,x2,y2,ph,off,lead1,lead2){
+  const mx=(x1+x2)/2,my=(y1+y2)/2,ang=Math.atan2(y2-y1,x2-x1),dx=Math.cos(ang),dy=Math.sin(ang);
+  const nx=-dy*off,ny=dx*off,deg=ang*180/Math.PI;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="s${ph}" stroke-width="3"/>`+
+   `<g transform="translate(${mx},${my}) rotate(${deg})"><rect x="-17" y="-7" width="34" height="14" rx="4" class="f${ph} s${ph}" stroke-width="1.5"/></g>`+
+   `<text x="${mx+nx}" y="${my+ny+4}" text-anchor="middle" font-size="13" font-weight="700" class="txt">${PH[ph]}상</text>`;
+}
+function schemY(title){
+  const cx=150,cy=128,R=78,ang=[-90,150,30];
+  let s=`<svg viewBox="0 0 300 250" role="img" aria-label="${title}">`;
+  const pts=ang.map(a=>[cx+R*Math.cos(a*Math.PI/180),cy+R*Math.sin(a*Math.PI/180)]);
+  const offs=[-26,-26,26];
+  pts.forEach((p,i)=>{s+=coil(p[0],p[1],cx,cy,i,[18,-18,18][i]*(i===0?1:1))});
+  pts.forEach((p,i)=>{
+    const a=ang[i]*Math.PI/180,lx=cx+(R+20)*Math.cos(a),ly=cy+(R+20)*Math.sin(a);
+    const an=i===0?'middle':(i===1?'end':'start');
+    s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" class="red"/>`;
+    s+=`<text x="${lx}" y="${ly+(i===0?-2:6)}" text-anchor="${an}" font-size="13" font-weight="700" class="txt">L${i+1}(${i+1})</text>`;
+  });
+  s+=`<circle cx="${cx}" cy="${cy}" r="5" class="txt"/><text x="${cx}" y="${cy+64}" text-anchor="middle" font-size="12" class="mut">중성점 4·5·6</text>`;
+  return s+`</svg>`;
+}
+function schemD(title){
+  const J=[[150,52],[232,178],[68,178]];
+  let s=`<svg viewBox="0 0 300 250" role="img" aria-label="${title}">`;
+  const sides=[[0,1],[1,2],[2,0]],cxg=150,cyg=136;
+  sides.forEach((sd,i)=>{
+    const a=J[sd[0]],b=J[sd[1]],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    const L=Math.hypot(mx-cxg,my-cyg),off=26;
+    // outward offset computed via centroid direction
+    s+=coil(a[0],a[1],b[0],b[1],i,0);
+  });
+  // phase letters outside, drawn after to override inside labels
+  const lbs=[['1·6','L1',150,34,'middle'],['2·4','L2',232,198,'middle'],['3·5','L3',68,198,'middle']];
+  J.forEach((p,i)=>{
+    s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" class="red"/>`;
+    const l=lbs[i];
+    s+=`<text x="${l[2]}" y="${i===0?l[3]-4:l[3]+4}" text-anchor="middle" font-size="13" font-weight="700" class="txt">${l[1]}</text>`;
+    s+=`<text x="${l[2]}" y="${i===0?l[3]+10:l[3]+20}" text-anchor="middle" font-size="12" class="mut">${l[0]}</text>`;
+  });
+  return s+`</svg>`;
+}
+
+function render(){
+  const B=build(),{con,cnt,k,seg}=B;
+  // buttons
+  $('pp').innerHTML=[2,4,6,8].map(p=>`<button data-p="${p}" aria-pressed="${p===P}">${p}극</button>`).join('');
+  $('mm').innerHTML=[['iso','이극결선'],['con','동극결선']].map(m=>`<button data-m="${m[0]}" aria-pressed="${m[0]===M}">${m[1]}</button>`).join('');
+  const rows=[['Y','Y'],['D','Δ'],['YD','Y-Δ']];
+  $('mx').innerHTML=rows.map(r=>`<div class="rh">${r[1]}</div>`+[1,2,3,4].map(n=>`<button data-t="${r[0]}" data-n="${n}" aria-pressed="${r[0]===T&&n===N}"${k%n?' disabled':''}>${n}${NAME[r[0]]}</button>`).join('')).join('');
+  // summary
+  const per=7200/P;
+  $('sum').innerHTML=`<b>${P}극 ${con?'동극':'이극'}결선 · ${N}${NAME[T]}</b>
+   <div class="chips"><span class="chip">총 ${cnt}군</span><span class="chip">1상당 ${k}군</span><span class="chip">${N}회로 · 회로당 ${seg}군</span><span class="chip">60Hz 동기 ${per}rpm</span></div>`;
+  $('dg').innerHTML=drawDiagram(B);
+  $('lg').innerHTML=`<span><i style="background:var(--p0f)"></i>A상 (1-4)</span><span><i style="background:var(--p1f)"></i>B상 (2-5)</span><span><i style="background:var(--p2f)"></i>C상 (3-6)</span><span>점선 = 병렬로 끊은 연결</span>`;
+  // table
+  let t=`<table><thead><tr><th>회로</th><th>군 순서</th><th>입력 리드</th><th>출력 리드</th></tr></thead><tbody>`;
+  for(let ph=0;ph<3;ph++){
+    const o=B.chain[ph];
+    for(let c=0;c<N;c++){
+      const seq=o.slice(c*seg,(c+1)*seg);if(!seq.length)continue;
+      const a=seq[0],b=seq[seq.length-1];
+      t+=`<tr><td><b>${PH[ph]}${N>1?'-'+(c+1):''}</b></td><td>${seq.map(q=>'군'+(q.g+1)).join(' → ')}</td><td>${ph+1}번 · 군${a.g+1} ${SD[a.enter]}</td><td>${ph+4}번 · 군${b.g+1} ${SD[b.exit]}</td></tr>`;
+    }
+  }
+  $('tb').innerHTML=t+'</tbody></table>';
+  // schematics
+  let sc='',cp='';
+  if(T==='Y'){sc=`<div><h3>스타 (Y)</h3>${schemY('스타 결선도')}</div>`;cp='4·5·6을 한 점(중성점)에 묶고, 1·2·3을 전원 L1·L2·L3에 연결합니다.'}
+  else if(T==='D'){sc=`<div><h3>델타 (Δ)</h3>${schemD('델타 결선도')}</div>`;cp='4→2, 5→3, 6→1로 이어 삼각형을 만들고, 접속점 1·6 / 2·4 / 3·5를 L1·L2·L3에 연결합니다.'}
+  else{sc=`<div><h3>기동 · 스타 (Y)</h3>${schemY('스타 결선도')}</div><div><h3>운전 · 델타 (Δ)</h3>${schemD('델타 결선도')}</div>`;cp='리드 6개(1~6)를 모두 인출합니다. 기동할 때 스타, 정상 속도에서 델타로 전환합니다.'}
+  if(N>1)cp+=` ${N}병렬은 각 상의 ${N}개 회로에서 입력 리드끼리(1끼리, 2끼리, 3끼리), 출력 리드끼리(4끼리, 5끼리, 6끼리) 묶습니다.`;
+  $('sc').innerHTML=sc;$('cp').textContent=cp;
+}
+document.getElementById('calc').addEventListener('click',e=>{
+  const b=e.target.closest('.wrap button');if(!b||b.disabled)return;
+  if(b.dataset.p){P=+b.dataset.p}
+  else if(b.dataset.m){M=b.dataset.m}
+  else if(b.dataset.t){T=b.dataset.t;N=+b.dataset.n}
+  render();
+});
+render();
+
+(function(){
+  var c=document.getElementById('calc'),t=document.getElementById('toast'),tm;
+  document.getElementById('goCalc').addEventListener('click',function(){ c.classList.add('on'); c.scrollTop=0; });
+  document.getElementById('calcClose').addEventListener('click',function(){ c.classList.remove('on'); });
+  document.querySelectorAll('[data-soon]').forEach(function(b){ b.addEventListener('click',function(){
+    t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on');},1500); }); });
+  // 휴대폰 뒤로가기: 배열도가 열려 있으면 목록으로, 아니면 대문으로
+  if(window.GW&&GW.backGuard) GW.backGuard([['#calc','#calcClose']]);
+})();
+</script>
+</body>
+</html>

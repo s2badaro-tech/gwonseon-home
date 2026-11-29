@@ -34,6 +34,7 @@
   .room .nm{font-size:7vw;font-weight:700;line-height:1.2;text-align:center}
   .coil{background:#d9730d}
   .work{background:#1f6fb2}
+  .info{background:#2e7d32}
   .wait{background:var(--wait);color:var(--waitink);box-shadow:none;border:.8vw dashed #c3c9d2}
   .wait .nm{font-size:6vw}
   /* v7: 설정은 오른쪽 위 톱니바퀴 아이콘만 */
@@ -91,7 +92,9 @@
       <span class="ic">🧵</span><span class="nm">코일 관리</span></button>
     <button class="room work" data-url="./worklog/">
       <span class="ic">📒</span><span class="nm">작업기록</span></button>
-    <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
+    <!-- v17 (2026-11-29): 작업 중 칸 하나를 권선 자료실로 (결선 배열도 등 계산기·공부 자료) -->
+    <button class="room info" data-url="./info/">
+      <span class="ic">📚</span><span class="nm">권선 자료실</span></button>
     <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
     <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
     <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
