@@ -448,7 +448,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v68';
+const CO_VERSION = 'v69';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -858,6 +858,43 @@ async function board(token: any) {
   mon.rows.forEach((r: any) => { r.avg6 = r2((u6[r.spec + '|' + r.kind] || 0) / 6); r.cover6 = r.avg6 > 0 ? Math.round(r.stock / r.avg6 * 10) / 10 : null; });
   const cfg = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {}));
   return { at: nowStr(), month, me: { name: m.name, admin: m.admin, owner: m.owner }, inrollTypes: (await coTypes()).filter((t) => t.spec).map((t) => ({ type: t.name, spec: t.spec, unit: t.unit, safety: t.alert })), stock, monthly: mon, recent, stk, cfg, types: m.admin ? await coTypes() : [], mail: m.admin ? String((await coSet()).mail || '') : null };
+}
+// v69: 포스코 등록표 = 한 주(월~일) 날짜별 × 코일 규격별 사용량(kg). 취소된 사용은 뺌. 시험(TEST)은 test=true일 때만(그때는 시험 것만)
+async function usageWeek(token: any, a: any) {
+  await me(token, 'co'); a = a || {};
+  const from = String(a.from || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) err('시작 날짜가 이상합니다.');
+  const days: string[] = []; const t0 = Date.parse(from + 'T00:00:00Z');
+  for (let i = 0; i < 7; i++) days.push(new Date(t0 + i * DAY).toISOString().slice(0, 10));
+  const test = !!a.test, rows: any[] = [];
+  for (let off = 0; ; off += 1000) {
+    let qy = db.from('coil_moves').select('id,at,no,spec,kind,type,delta').eq('type', '출고').gte('at', days[0]).lt('at', days[6] + '~').order('seq').range(off, off + 999);
+    qy = test ? qy.like('no', 'TEST-%') : qy.not('no', 'like', 'TEST-%');
+    const r: any[] = await q(qy); rows.push(...r); if (r.length < 1000) break;
+  }
+  const cancelled: any = {}, ids = rows.map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 300) (await q(db.from('coil_moves').select('cancel_of').in('cancel_of', ids.slice(i, i + 300))) as any[]).forEach((x) => { cancelled[x.cancel_of] = 1; });
+  const T = await coTypes(), tSpec: any = {}; T.forEach((t: any) => { if (t.spec) tSpec[t.name] = t.spec; });
+  const used: any = {};
+  rows.forEach((r) => {
+    if (cancelled[r.id]) return; const u = -num(r.delta); if (!isFinite(u) || !u) return;
+    const inr = r.kind === '인롤' || !!tSpec[r.type], key = inr ? '인롤|' + r.type : r.kind + '|' + specTxt(r.spec);
+    const x = used[key] = used[key] || { kind: inr ? '인롤' : r.kind, spec: inr ? r.type : specTxt(r.spec), d: {} };
+    const d = String(r.at).slice(0, 10); x.d[d] = r2((x.d[d] || 0) + u);
+  });
+  // 안 쓴 규격: 설정의 선종별 규격 + 인롤 종류 + 지금 재고가 있는 규격 중 이번 주에 안 쓴 것
+  const all: any = {}, S = await coSet();
+  if (!test) {
+    Object.keys(S.specsBy || {}).forEach((k) => { if (k === '인롤') return; (S.specsBy[k] || []).forEach((sp: string) => { all[k + '|' + specTxt(sp)] = { kind: k, spec: specTxt(sp) }; }); });
+    T.forEach((t: any) => { if (t.spec) all['인롤|' + t.name] = { kind: '인롤', spec: t.name }; });
+  }
+  const stock: any = {};
+  (await stockCalc()).forEach((s: any) => {
+    const isT = String(s.kind).toUpperCase() === TEST_KIND; if (isT !== test) return;
+    const inr = s.kind === '인롤' || !!tSpec[s.type], key = inr ? '인롤|' + s.type : s.kind + '|' + s.spec;
+    stock[key] = r2((stock[key] || 0) + num(s.total)); if (!all[key]) all[key] = { kind: inr ? '인롤' : s.kind, spec: inr ? s.type : s.spec };
+  });
+  const unused = Object.keys(all).filter((k) => !used[k]).map((k) => ({ kind: all[k].kind, spec: all[k].spec, stock: stock[k] || 0 }));
+  return { days, used: Object.keys(used).map((k) => Object.assign(used[k], { stock: stock[k] || 0 })), unused, test };
 }
 // v61: 상황판 관리 (코일 관리자·운영자만). 알림 기준 무게는 코일 앱과 같은 coil_types.alert (adminCall setTypes로 바꿈)
 const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4, hide: [], showTest: true };
@@ -1632,7 +1669,7 @@ const API: any = {
     addCoil: async (t: any, a: any) => { const d = await findReq(a && a.reqId); return d || onceReq(a && a.reqId, () => addCoil(t, a)); },
     editCoil, cancelMove, setOrder, setSafety, assignNumbers: async () => ({ count: 0, nos: [] }), adminCall: coAdmin,
     getInit: coInit, getJobs: async (t: any) => { await me(t, 'co'); return recentJobs(); }, getStock: async (t: any) => { await me(t, 'co'); return stockCalc(); },
-    getCoil, getHistory, getMonthly, labelData, clientLog, stkSeen, askEdit, board, boardSet,
+    getCoil, getHistory, getMonthly, labelData, clientLog, stkSeen, askEdit, board, boardSet, usageWeek,
   },
   st: {
     login: async (n: any, p: any) => { const r = await login('st', n, p); return { token: r.token, name: r.name, mustChange: r.mustChange, sup: r.sup }; },
