@@ -224,7 +224,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
     <div id="stkBox" class="card hide">
       <!-- v62: 재고조사는 📊 재고 화면에서 들어옴. 이번 달 코일 사용 때 저울로 잰 타래는 자동 확인됨 -->
       <h3 style="margin:0">📋 한 달 재고 조사</h3>
-      <div class="muted" style="margin-top:6px">QR을 찍으세요. <b>이번 달 코일 사용 때 저울에 단 타래는 자동으로 ✅ 확인됨</b>이라 안 찍어도 됩니다 (조사 도중에 써도 새 무게로 확인됨 그대로). <b>👀 있는지만 확인</b>할 타래는 찍기만 하면 확인됩니다. 중간에 멈춰도 다음에 이어서 할 수 있어요.</div>
+      <div class="muted" style="margin-top:6px;line-height:1.6" id="stkHelp">· 선반에 있는 타래 QR을 찍어 확인하세요.<br>· <b>이번 달에 코일 사용하면서 저울에 단 타래는 이미 확인된 것</b>이라 아래 찾을 목록에는 안 나와요. (맨 아래 <b>✅ 이번 달 잰 타래</b>에 있어요. 조사 도중에 써도 그대로 확인됨)<br>· <b>👀 있는지만 확인</b> 타래는 QR만 찍으면 끝.<br>· 중간에 멈춰도 다음에 이어서 할 수 있어요.</div>
       <div class="seg" id="stkFull" style="margin-top:8px"><button data-v="0">이번 달 조사</button><button data-v="1">전체 실사 (분기·반기)</button></div>
       <div class="preview" id="stkProg" style="margin-top:8px">불러오는 중…</div>
       <div id="stkNow" style="margin-top:8px"></div>
@@ -1222,11 +1222,13 @@ function stkFind(no) {
 }
 function stkLine(c, extra) { return '<b>' + esc(c.no) + '</b> ' + esc(c.spec) + 'mm ' + (c.kind && c.kind !== 'AIW' ? esc(c.kind) + ' ' : '') + '· ' + c.rem + 'kg' + (extra || ''); }
 function stkCount(L, g) { var a = L.filter(function (x) { return x.g === g; }); return { n: a.length, d: a.filter(function (x) { return x.done; }).length }; }
-var STK_OPEN = {};
+var STK_OPEN = {}, STK_HELP = '';
 function renderStkInfo() {
+  if (!STK_HELP) STK_HELP = $('stkHelp').innerHTML;
   var r = STK.info; if (!r) return;
   var U = r.items.filter(function (x) { return x.done === 'u'; }).length, C = stkCount(r.items, 'c');
   var WL = r.items.filter(function (x) { return x.g === 'w' && x.done !== 'u'; }), W = { n: WL.length, d: WL.filter(function (x) { return x.done; }).length };
+  $('stkHelp').innerHTML = r.full ? '· <b>전체 실사</b>: 이번 달에 쓴 타래까지 <b>모든 타래를 저울에 다시 올려요.</b><br>· 중간에 멈춰도 다음에 이어서 할 수 있어요.' : STK_HELP;
   $('stkProg').innerHTML = '<b>' + esc(r.month) + '</b> ' + (r.full ? '<b style="color:var(--org)">전체 실사</b>' : '재고 조사') +
     (U ? '<div style="font-size:18px;margin-top:4px">✅ 코일 사용 때 잰 타래 <b>' + U + '개</b> <span class="muted" style="font-size:13px">(자동 확인됨)</span></div>' : '') +
     (W.n || r.full ? '<div style="font-size:18px;margin-top:4px">⚖️ 무게 잴 것 <b>' + W.n + '개 중 ' + W.d + '개</b></div>' : '') +
@@ -1579,7 +1581,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v68', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v69', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
