@@ -10,7 +10,9 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const VERSION = 'sb1';
 const LOGIN_MARK = '[로그인]';
-const TEMP_PIN = '2027';
+// 임시 PIN은 코드에 적지 않고 Supabase 비밀값(Edge Function Secrets) GW_TEMP_PIN 에서 읽음 (v82, 2026-11-30)
+const TEMP_PIN = String(Deno.env.get('GW_TEMP_PIN') ?? '').trim();
+function tempPin() { if (!TEMP_PIN) err('임시 PIN 비밀값(GW_TEMP_PIN)이 아직 설정되지 않았습니다. 운영자에게 말해 주세요.'); return TEMP_PIN; }
 const TOKEN_DAYS = 30;
 const DAY = 86400000;
 
@@ -128,7 +130,7 @@ async function changePin(app: string, token: any, oldPin: any, newPin: any) {
   const m = await me(token, app);
   newPin = String(newPin ?? '').trim();
   if (!/^\d{4,8}$/.test(newPin)) err('새 PIN은 숫자 4~8자리로 정해주세요.');
-  if (newPin === TEMP_PIN) err(TEMP_PIN + '은 임시 PIN이라 쓸 수 없습니다. 다른 숫자로 정해주세요.');
+  if (TEMP_PIN && newPin === TEMP_PIN) err(TEMP_PIN + '은 임시 PIN이라 쓸 수 없습니다. 다른 숫자로 정해주세요.');
   if ((await pinHash(m.p.salt, String(oldPin ?? '').trim())) !== m.p.pin_hash) err('지금 PIN이 맞지 않습니다.');
   const salt = uuid();
   await q(db.from('people').update({ salt, pin_hash: await pinHash(salt, newPin), temp: false }).eq('id', m.id));
@@ -140,7 +142,7 @@ async function changePin(app: string, token: any, oldPin: any, newPin: any) {
 }
 async function resetPinRow(u: Person) {
   const salt = uuid();
-  await q(db.from('people').update({ salt, pin_hash: await pinHash(salt, TEMP_PIN), temp: true }).eq('id', u.id));
+  await q(db.from('people').update({ salt, pin_hash: await pinHash(salt, tempPin()), temp: true }).eq('id', u.id));
   await q(db.from('sessions').delete().eq('person_id', u.id)); // 그 사람 휴대폰은 다시 로그인
 }
 async function stLog(who: string, what: string, target: string, before: any, after: any) {
@@ -466,7 +468,7 @@ const WL_ADMIN: any = {
     if (!name) err('이름을 적어주세요.'); if (name.length > 20) err('이름이 너무 깁니다.');
     if (findP(m.P, name)) err(name + " 님은 이미 등록되어 있습니다. (PIN을 잊었으면 'PIN 초기화')");
     const salt = uuid();
-    await q(db.from('people').insert({ name, wl_admin: !!a.admin, salt, pin_hash: await pinHash(salt, TEMP_PIN), temp: true, reg_at: nowStr(), sort: m.P.length + 1 }));
+    await q(db.from('people').insert({ name, wl_admin: !!a.admin, salt, pin_hash: await pinHash(salt, tempPin()), temp: true, reg_at: nowStr(), sort: m.P.length + 1 }));
     return { name, pin: TEMP_PIN, site: 'https://s2badaro-tech.github.io/gwonseon-home/' };
   },
   deleteUser: async (m: Me, a: any) => {
@@ -1533,7 +1535,7 @@ const ST_ACT: any = {
     const old = findP(m.P, name);
     if (old) err(old.off ? name + " 님은 탈퇴한 사람입니다. 명단 아래 '탈퇴한 사람'에서 '다시 가입'을 눌러주세요." : name + ' 님은 이미 등록되어 있습니다.');
     const salt = uuid();
-    await q(db.from('people').insert({ name, salt, pin_hash: await pinHash(salt, TEMP_PIN), temp: true, reg_at: nowStr(), sort: m.P.length + 1 }));
+    await q(db.from('people').insert({ name, salt, pin_hash: await pinHash(salt, tempPin()), temp: true, reg_at: nowStr(), sort: m.P.length + 1 }));
     await stLog(m.name, '사람 등록', name, '', '팀원, 임시 PIN');
     return { msg: name + ' 님을 등록했습니다. 임시 PIN ' + TEMP_PIN + ' (처음 들어갈 때 바꾸게 됩니다)' };
   },

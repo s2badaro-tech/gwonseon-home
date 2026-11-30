@@ -83,7 +83,7 @@ GitHub Pages로 바로 나갑니다: `https://s2badaro-tech.github.io/gwonseon-h
 
 ### 절대 넣지 말 것 (공개 저장소)
 - PIN, 임시 PIN 숫자, 구글 시트 ID, 헬프데스크 전화번호, 비밀 열쇠(gas_key, test_key, 서비스 키), 깃허브 Secrets 값.
-- 비밀값이 필요하면 Supabase `app_secrets` 표나 깃허브 Secrets에 경선 님이 직접 붙여 넣게 안내합니다.
+- 비밀값이 필요하면 Supabase `app_secrets` 표, Edge Function Secrets, 깃허브 Secrets에 넣습니다. 임시 PIN은 Edge Function Secrets `GW_TEMP_PIN`에서 읽습니다(코드에 숫자 쓰지 말 것).
 
 ## 6. 파일 버전·저장 규칙
 
