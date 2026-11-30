@@ -378,7 +378,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <div style="font-size:19px;font-weight:900">📋 코일 등록 순서</div>
       <ol class="steps" style="margin:8px 0 0;padding-left:22px;line-height:1.7;font-size:16px">
         <li><b>선반 위치</b>를 정하고 <b>QR 라벨 뽑기</b> (바로 아래 🏷️)</li>
-        <li>라벨을 <b>보빈 옆면</b>에 붙이기 (선반에서 안 꺼내도 돼요)</li>
+        <li>라벨을 <b>보빈 위</b>에 붙이기 (선반에서 안 꺼내도 돼요)</li>
         <li>아래 <b>[📷 라벨 QR 찍어 등록]</b> → 등록 화면이 열려요</li>
         <li><b>선종 · 선경 · 보빈 종류</b> 버튼 고르기 (앞 타래 값이 그대로 남아요)</li>
         <li><b>보빈에 적힌 무게</b> 넣고 [등록] → 다음 라벨 찍기</li>
@@ -1703,7 +1703,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v77', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v78', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
