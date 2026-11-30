@@ -38,7 +38,7 @@
   .wait{background:var(--wait);color:var(--waitink);box-shadow:none;border:.8vw dashed #c3c9d2}
   .wait .nm{font-size:6vw}
   /* v19: 빈칸 (고른 방이 6개보다 적을 때) / 7~8개면 한 줄 더 (칸을 낮게) */
-  .room.empty{visibility:hidden}
+  .room.empty{background:transparent;box-shadow:none;border:.6vw dashed #c9ced6;cursor:default} /* v20: 빈칸도 테두리만 있는 빈 박스로 */
   .grid.g8{gap:3.2vw 4vw}
   .grid.g8 .room{height:33vw}
   .grid.g8 .room .ic{font-size:10vw;margin-bottom:1.8vw}
