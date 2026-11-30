@@ -284,7 +284,7 @@ $('mailBtn').onclick=function(){
   call('act',[token,'setCoilMail',{mail:v}],function(r){$('coilMail').value=r.coilMail||'';users=r.users;render();toast(r.msg)});
 };
 // v9: 방 잠금 — 버튼 하나로 잠금/열림
-var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 '};
+var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 '};for(var _i=1;_i<=10;_i++){lkIcon['wip'+_i]='🚧 ';lkRooms['wip'+_i]='공사중'+_i;}
 function lkShow(L){if(!L)return;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k],nm=(lkIcon[k]||'')+(lkRooms[k]||k);
   return '<div class="lk"><b>'+esc(nm)+'</b><button data-room="'+k+'" data-on="'+(on?1:0)+'" class="'+(on?'on':'')+'">'+(on?'🔒 잠금 중':'🔓 열림')+'</button></div>'}).join('');
   try{localStorage.setItem('gw_locks',JSON.stringify({locks:L,sup:true}))}catch(e){}}

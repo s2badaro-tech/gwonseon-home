@@ -1423,12 +1423,27 @@ async function stGetAll(token: any) {
     editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: LOCK_ROOMS };
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
+// v80 (2026-11-30): 아직 내용 없는 자리용 방 '공사중1'~'공사중10' (wip1~wip10) — 잠금도 같이
 const LOCK_ROOMS: any = { coil: '코일 관리', worklog: '작업기록', info: '권선 자료실', board: '상황판' };
+for (let i = 1; i <= 10; i++) LOCK_ROOMS['wip' + i] = '공사중' + i;
+// v80: 사람마다 홈 화면에 보일 방 고르기 (최대 8개). app_settings 'gate.home' { person id: ['coil','worklog',...] }
+const HOME_ROOMS = ['coil', 'worklog', 'info'].concat(Array.from({ length: 10 }, (_, i) => 'wip' + (i + 1)));
+const HOME_MAX = 8;
+async function homeOf(id: number) { const v = await getSetting('gate.home', {}); const a = v && v[id]; return Array.isArray(a) ? a.filter((k: any) => HOME_ROOMS.indexOf(k) >= 0) : null; }
+async function homeSet(token: any, list: any) {
+  const m = await me(token, 'st');
+  const a: string[] = []; for (const k of (Array.isArray(list) ? list : [])) if (HOME_ROOMS.indexOf(String(k)) >= 0 && a.indexOf(String(k)) < 0) a.push(String(k));
+  if (!a.length) err('방을 한 개 이상 골라 주세요.');
+  if (a.length > HOME_MAX) err('홈 화면에는 ' + HOME_MAX + '개까지 고를 수 있어요.');
+  const v = (await getSetting('gate.home', {})) || {}; v[m.id] = a;
+  await putSetting('gate.home', v);
+  return { home: a };
+}
 async function lockList() { const v = await getSetting('gate.locks', {}); const o: any = {}; for (const k of Object.keys(LOCK_ROOMS)) o[k] = !!(v && v[k]); return o; }
 async function gateLocks(token: any) {
-  let sup = false;
-  if (token) { try { sup = !!(await me(token, 'st')).owner; } catch (e) { /* 출입증 없거나 끝남 = 운영자 아님 */ } }
-  return { locks: await lockList(), sup };
+  let sup = false, home: any = null;
+  if (token) { try { const m = await me(token, 'st'); sup = !!m.owner; home = await homeOf(m.id); } catch (e) { /* 출입증 없거나 끝남 = 운영자 아님 */ } }
+  return { locks: await lockList(), sup, home, rooms: LOCK_ROOMS };
 }
 const ST_ACT: any = {
   setLock: async (m: Me, a: any) => {
@@ -1851,7 +1866,7 @@ const API: any = {
   },
   st: {
     login: async (n: any, p: any) => { const r = await login('st', n, p); return { token: r.token, name: r.name, mustChange: r.mustChange, sup: r.sup }; },
-    logout, changePin: (t: any, o: any, n: any) => changePin('st', t, o, n), getAll: stGetAll, act: stAct, locks: gateLocks,
+    logout, changePin: (t: any, o: any, n: any) => changePin('st', t, o, n), getAll: stGetAll, act: stAct, locks: gateLocks, homeSet,
   },
   sys: {
     ping: async () => { const { count } = await db.from('people').select('id', { count: 'exact', head: true }); return { ok: true, at: nowStr(), people: count }; },
