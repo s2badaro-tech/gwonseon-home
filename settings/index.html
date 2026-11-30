@@ -196,7 +196,7 @@ var token='', mustChange=false, users=[], isSup=false, pinTmp='';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 // 주소 보내기: 휴대폰은 공유하기 창(카카오톡 고르기), PC는 복사
 var SHARE={home:{title:'권선 작업실',url:'https://s2badaro-tech.github.io/gwonseon-home/',
-  text:'[권선 작업실] 현장 앱 주소입니다.\n\n1) 아래 주소를 크롬으로 여세요.\n2) 이름과 PIN으로 들어가세요. (PIN은 따로 알려 드려요)\n3) 크롬 오른쪽 위 ⋮ 메뉴 → \'홈 화면에 추가\'를 누르면 앱처럼 바로 열립니다.\n\n'},
+  text:'[권선 작업실] 현장 앱 주소입니다.\n\n1) 아래 주소를 크롬으로 여세요.\n2) 이름과 PIN으로 들어가세요. (PIN은 따로 알려 드려요)\n3) 바로가기 추가: 크롬 오른쪽 위 메뉴 → \'설치 및 바로가기 만들기\'를 누르면 앱처럼 바로 실행할 수 있습니다.\n\n'},
   board:{title:'사무실 상황판',url:'https://s2badaro-tech.github.io/gwonseon-home/board/',
   text:'[사무실 상황판] PC·큰 모니터용 주소입니다.\n\n1) PC 크롬으로 아래 주소를 여세요.\n2) 이름과 PIN으로 들어가면 재고·사용량이 1분마다 저절로 새로 보입니다.\n3) F11을 누르면 화면 가득 볼 수 있어요.\n\n'}};
 function shareLink(k){var o=SHARE[k],all=o.text+o.url;
