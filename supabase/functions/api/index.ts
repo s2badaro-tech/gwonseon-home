@@ -555,6 +555,7 @@ async function wlAdmin(token: any, action: string, args: any) {
 }
 
 // ═════════════════ 코일 관리 앱 (co) ═════════════════
+const ST_BLANK = '미등록'; // v80: 라벨만 먼저 뽑은 번호 (QR 찍고 선경·무게 넣으면 사용중). 재고·추천·상황판 어디에도 안 셈
 const ST_USE = '사용중', ST_EMPTY = '소진', ST_VOID = '등록취소', ST_WAIT = '등록대기', TYPE_DEF = '일반 환선'; // v67: 등록대기 = 번호·라벨만, [최종 완료] 전엔 재고·데이터에 안 셈
 const TYPES = ['출고', '입고', '실사조정'];
 // v3 (3단계): 인롤 종류는 coil_types 표의 spec(규격)·unit(1대당 무게)로 정함. 관리 화면에서 이름·규격·1대당 무게를 고칠 수 있음.
@@ -565,7 +566,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v76';
+const CO_VERSION = 'v80';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
@@ -611,7 +612,7 @@ async function readCoils(T?: any[], kind?: string, wait?: boolean) {
     const r: any[] = await q(qy.order('seq').range(from, from + 999));
     r.forEach((c) => {
       if (c.status === ST_VOID) return; // v8: 잘못 등록해서 취소한 타래는 어디에도 안 셈
-      if (c.status === ST_WAIT && !wait) return; // v67: 최종 완료 전 타래는 라벨 말고는 안 셈
+      if ((c.status === ST_WAIT || c.status === ST_BLANK) && !wait) return; // v67: 최종 완료 전 타래는 라벨 말고는 안 셈 · v80: 미등록 라벨도
       const t = typeOf(T!, c.ctype), t0 = c.tare === null || c.tare === undefined ? NaN : Number(c.tare);
       const noTare = t.tare != null && (!isFinite(t0) || (t0 <= 0 && t.tare > 0)), tare = noTare ? t.tare : isFinite(t0) ? t0 : 0;
       out.push({ no: String(c.no).toUpperCase(), spec: specTxt(c.spec), kind: c.kind, maker: c.maker, type: t.name, tare, tareSet: true, tareDef: noTare,
@@ -652,7 +653,12 @@ async function coInit(token: any) {
   return { me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, version: CO_VERSION, users: m.P.filter((u) => !u.off).map((u) => u.name),
     worklogSite: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', sheetUrl: '', excel: m.admin,
     appUrl: QR_APP_URL, kinds: S.kinds, specsBy: S.specsBy, mail: m.admin ? S.mail : '', editReqs: m.admin ? await openReqs() : 0, locs: S.locs, specs: S.specs, prefix: S.prefix, bobbins: [], bobbinTxt: S.bobbinTxt, defTare: S.defTare, types: await coTypes(),
-    targets: await targets(), stock: await stockCalc() };
+    targets: await targets(), stock: await stockCalc(), blanks: await blankRows() };
+}
+// v80: 미등록 라벨 번호 (라벨만 뽑아 둔 것)
+async function blankRows() {
+  const r: any[] = await q(db.from('coils').select('no,loc,reg_by,reg_at').eq('status', ST_BLANK).order('seq').limit(2000));
+  return r.map((x) => ({ no: String(x.no).toUpperCase(), loc: x.loc, by: x.reg_by, at: x.reg_at }));
 }
 // 작업기록 앱의 최근 작업 (오늘 + 지난 2일)
 async function recentJobs() {
@@ -812,6 +818,7 @@ async function saveMove(token: any, a: any) {
   if (!row) err(no + ' 번 타래가 없습니다.');
   if (row.status === ST_VOID) err(no + ' 번은 잘못 등록해서 취소한 타래입니다. 쓸 수 없어요. 라벨을 떼어 주세요.');
   if (row.status === ST_WAIT) err(no + ' 번은 아직 등록 대기예요. 등록 화면에서 [✅ 최종 완료]를 누른 뒤에 쓸 수 있어요.');
+  if (row.status === ST_BLANK) err(no + ' 번은 라벨만 붙이고 아직 등록 안 한 타래예요. ➕ 등록에서 QR을 찍고 선경·무게를 넣어 주세요.');
   if (isTestNo(no) !== isTestNo(a.target) && a.type === '출고') err(isTestNo(no) ? no + ' 번은 시험용(TEST) 코일입니다. 진짜 작업에는 못 씁니다.' : '시험 작업(TEST-)에는 시험용 코일만 씁니다.');
   const c = await readCoilRow(row, T);
   const before = r2(c.rem), gross = a.mode === 'gross';
@@ -864,8 +871,21 @@ async function addCoil(token: any, a: any) {
   if (rem < 0) err('저울 무게가 빈 보빈 무게보다 작습니다. 보빈째 저울에 올렸는지 확인해 주세요.');
   const dup = await findReq(a.reqId); if (dup) return dup;
   if (!txt(a.loc)) err('보관위치(선반)를 골라 주세요.');
-  let no = a.no ? normNo(a.no, S) : await nextNo(S);
   const kind = (txt(a.kind) || (t.spec ? '인롤' : 'AIW')).toUpperCase();
+  // v80: 미리 뽑은 라벨(미등록 번호)에 선경·무게를 넣어 바로 사용중으로
+  if (a.blankNo) {
+    const bno = normNo(a.blankNo, S);
+    const row: any = await q(db.from('coils').select('status').eq('no', bno).maybeSingle());
+    if (!row) err(bno + ' 번 라벨을 찾지 못했어요. 번호를 다시 확인해 주세요.');
+    if (row.status !== ST_BLANK) err(bno + ' 번은 이미 등록된 타래예요. (' + row.status + ')');
+    const now = nowStr();
+    const up: any[] = await q(db.from('coils').update({ spec, kind, maker: txt(a.maker), tare, ctype, rem, loc: txt(a.loc), status: rem <= S.emptyKg ? ST_EMPTY : ST_USE, reg_at: now, reg_by: m.name, changed_at: now, memo: txt(a.memo) }).eq('no', bno).eq('status', ST_BLANK).select('no'));
+    if (!up.length) err(bno + ' 번은 방금 다른 사람이 등록했어요.');
+    await logRow({ no: bno, type: '신규등록', spec, kind, worker: m.name, target: '', mode: a.mode === 'gross' ? '저울 총무게' : '라벨 순수무게', gross: a.mode === 'gross' ? v : '', delta: rem, before: 0, after: rem, by: m.name, memo: a.memo, reqId: a.reqId });
+    await clearOrder(spec, kind, ctype);
+    return { no: bno, rem, tare, pending: false };
+  }
+  let no = a.no ? normNo(a.no, S) : await nextNo(S);
   for (let i = 0; ; i++) {
     const { error } = await db.from('coils').insert({ no, spec, kind, maker: txt(a.maker), tare, ctype, rem, loc: txt(a.loc), status: a.pending ? ST_WAIT : rem <= S.emptyKg ? ST_EMPTY : ST_USE, reg_at: nowStr(), reg_by: m.name, changed_at: nowStr(), memo: txt(a.memo) });
     if (!error) break;
@@ -1225,6 +1245,37 @@ async function coilMailSet(who: string, mail: any) {
   return { mail: s.mail };
 }
 const CO_ADMIN: any = {
+  // v80: 라벨 먼저 — 선반 위치·장수를 골라 차례 번호를 '미등록'으로 받아 둠 (라벨 인쇄용)
+  reserveLabels: async (m: Me, a: any) => {
+    const S = await coSet(), loc = txt(a && a.loc), cnt = Math.floor(num(a && a.count));
+    if (!loc) err('라벨에 찍을 선반 위치를 골라 주세요.');
+    if (!(cnt >= 1 && cnt <= 63)) err('라벨 장수는 1~63장으로 넣어 주세요. (A4 한 장 21칸)');
+    const dup = await getSetting('coil.reserveReq', {}); if (a.reqId && dup[a.reqId]) return dup[a.reqId];
+    const now = nowStr(), nos: string[] = [];
+    for (let i = 0; i < cnt; i++) {
+      for (let k = 0; ; k++) {
+        const no = await nextNo(S);
+        const { error } = await db.from('coils').insert({ no, spec: '', kind: '', rem: 0, loc, status: ST_BLANK, reg_at: now, reg_by: m.name, changed_at: now, memo: '' });
+        if (!error) { nos.push(no); break; }
+        if (!/duplicate|unique/i.test(error.message) || k > 5) err('저장소 오류: ' + error.message);
+      }
+    }
+    await q(db.from('coil_edits').insert({ at: now, who: m.name, no: nos[0] + '~' + nos[nos.length - 1], field: '라벨 먼저 뽑기', before: '', after: loc + ' ' + nos.length + '장' }));
+    const out = { nos, loc };
+    if (a.reqId) { const k = Object.keys(dup); if (k.length > 30) k.slice(0, k.length - 30).forEach((x) => delete dup[x]); dup[a.reqId] = out; await putSetting('coil.reserveReq', dup); }
+    return out;
+  },
+  blankList: async () => blankRows(),
+  // v80: QR 취소 — 안 쓴 미등록 라벨 번호를 버림 (등록취소로 남김, 번호는 다시 안 씀)
+  cancelBlanks: async (m: Me, a: any) => {
+    const S = await coSet(), nos = (a && a.nos || []).map((x: any) => normNo(x, S)).filter(String), now = nowStr(), out: string[] = [];
+    for (const no of nos) {
+      const up: any[] = await q(db.from('coils').update({ status: ST_VOID, changed_at: now, memo: 'QR 취소 (라벨만 뽑고 안 씀)' }).eq('no', no).eq('status', ST_BLANK).select('no'));
+      if (up.length) out.push(no);
+    }
+    if (out.length) await q(db.from('coil_edits').insert({ at: now, who: m.name, no: out.join(','), field: 'QR 취소', before: ST_BLANK, after: ST_VOID }));
+    return { count: out.length, nos: out };
+  },
   // v67: 등록 대기 — 내가 번호만 받아 둔 타래 / 최종 완료(재고에 넣음) / 대기 중 취소(등록취소로 남김)
   waitList: async (m: Me) => {
     const T = await coTypes();

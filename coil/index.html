@@ -373,10 +373,37 @@ tr.sub td{background:#fafbfd;font-size:14px}
 
   <!-- 코일 등록 -->
   <section id="tab-add" class="hide">
+    <!-- v77: 라벨 먼저 — 선반 위치 정하고 QR 라벨 뽑기 → 붙이기 → QR 찍으면 등록 화면 → 선종·선경·보빈 고르고 적힌 무게 → 등록 -->
+    <div class="card" id="aGuide" style="border:2px solid var(--pri)">
+      <div style="font-size:19px;font-weight:900">📋 코일 등록 순서</div>
+      <ol class="steps" style="margin:8px 0 0;padding-left:22px;line-height:1.7;font-size:16px">
+        <li><b>선반 위치</b>를 정하고 <b>QR 라벨 뽑기</b> (바로 아래 🏷️)</li>
+        <li>라벨을 <b>보빈 옆면</b>에 붙이기 (선반에서 안 꺼내도 돼요)</li>
+        <li>아래 <b>[📷 라벨 QR 찍어 등록]</b> → 등록 화면이 열려요</li>
+        <li><b>선종 · 선경 · 보빈 종류</b> 버튼 고르기 (앞 타래 값이 그대로 남아요)</li>
+        <li><b>보빈에 적힌 무게</b> 넣고 [등록] → 다음 라벨 찍기</li>
+      </ol>
+    </div>
+    <div class="card" id="aLbl">
+      <h3 style="margin-top:0">🏷️ ① QR 라벨 뽑기</h3>
+      <label style="margin-top:4px">선반 위치</label>
+      <div class="locrow" id="lpShelf"><select id="lpShelfSel"><option value="">선반 번호 고르기</option></select></div>
+      <div class="locrow slot" id="lpSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="작업대">작업대</button></div>
+      <label>몇 장</label>
+      <div style="display:flex;gap:8px;align-items:center"><input id="lpCnt" inputmode="numeric" value="21" style="max-width:110px;font-size:20px"><span class="muted">장 (A4 한 장 21칸, 1~63장)</span></div>
+      <button class="btn" id="lpGo" style="margin-top:10px;font-size:19px;padding:14px">🖨️ 라벨 뽑기</button>
+      <div id="lpBlank" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="aScanCard">
+      <h3 style="margin-top:0">📷 ② 라벨 QR 찍어 등록</h3>
+      <button class="btn" id="aScanGo" style="font-size:21px;padding:16px;background:var(--grn);border-color:var(--grn)">📷 라벨 QR 찍어 등록</button>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="aNoIn" placeholder="QR이 안 되면 라벨 번호 (예: 701)" style="flex:1"><button class="btn gray sm" id="aNoGo" style="width:auto">열기</button></div>
+    </div>
     <div class="card hide" id="aDone"></div>
     <!-- v66: 등록 대기 화면 — 번호 받은 타래 라벨 인쇄 → [✅ 최종 완료]를 눌러야 재고·데이터에 들어감. 안 끝내면 다시 들어와도 이 화면 -->
     <div class="card hide" id="aWait" style="border:3px solid var(--grn)"></div>
-    <div class="card" id="aForm">
+    <div class="card hide" id="aForm" style="border:3px solid var(--grn)">
+      <div class="t" style="margin-bottom:6px"><b id="aNoHead" style="font-size:22px;color:var(--grn)"></b><button type="button" class="btn gray sm" id="aNoX" style="width:auto">✕ 그만</button></div>
       <!-- v63: 등록 화면 새 구성 (경선 님 시안 2026-11-29) — 선종 → 규격 구간 → 인롤 → 무게(▲▼·원터치) → 보빈 → 선반·슬롯 → 등록 → 더 보기 -->
       <div class="seg hide" id="aType"></div>
       <label style="margin-top:0">선종</label><div class="chips big" id="aKindChips"></div>
@@ -387,7 +414,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <input id="aSpec" inputmode="decimal" placeholder="예: 0.9" style="margin-top:8px;font-size:19px">
       <div class="chips big" id="aInroll"></div>
       <div class="muted" id="aTypeNow" style="margin-top:4px"></div>
-      <label>코일 무게 (kg) <span style="color:var(--red)">*</span> <span class="muted">라벨에 적힌 순수 코일 무게 (보빈 빼고)</span></label>
+      <label>코일 무게 (kg) <span style="color:var(--red)">*</span> <span class="muted">보빈에 적힌 순수 코일 무게 (보빈 빼고)</span></label>
       <div class="wbox">
         <input id="aVal" inputmode="decimal" placeholder="예: 20">
         <div class="wud"><button type="button" data-step="0.1" aria-label="0.1kg 올리기">▲</button><button type="button" data-step="-0.1" aria-label="0.1kg 내리기">▼</button></div>
@@ -402,7 +429,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <div class="muted" id="aLocNow" style="margin-top:6px"></div>
       <input id="aLoc" type="hidden">
       <div style="height:12px"></div>
-      <button class="btn regbtn" id="aSave">코일 등록하기</button>
+      <button class="btn regbtn" id="aSave">✅ 등록</button>
       <!-- v65: [코일 등록하기]는 목록에 담기만, [✅ 코일등록 완료]를 눌러야 서버에 저장. 목록은 휴대폰에 남음 -->
       <div id="aCart" class="hide" style="margin-top:12px;border:2px solid var(--grn);border-radius:14px;padding:10px;background:var(--grn2)"></div>
       <details class="more" id="aMore" style="margin-top:10px"><summary>더 보기 (제조사·메모)</summary>
@@ -793,7 +820,7 @@ function applyInit(r, fresh) {
     $('tgtList').innerHTML = r.targets.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
     $('locList').innerHTML = r.locs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
     renderBobbins(); renderTypes();
-    renderKinds(); renderLocs(); renderCart();
+    renderKinds(); renderLocs(); renderCart(); lpPaint(); blankSet(r.blanks);
     renderStock(r.stock);
     if (!STARTED) {
       STARTED = true;
@@ -836,7 +863,7 @@ function start() {
 
 // ── 탭 ──
 function tab(name, keep) {
-  if (name !== 'move') stopLive();
+  if (name !== 'move') { stopLive(); REG_SCAN = false; }
   if (name === 'move' && !keep && USE_MODE === 'stk') { setUse('many'); if (USE_MODE === 'stk') return; } // v62: 재고조사는 재고 화면에서만 들어옴
   ['move', 'stock', 'hist', 'add', 'admin'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== name); });
   var lit = name === 'move' && USE_MODE === 'stk' ? 'stock' : name;
@@ -1569,6 +1596,7 @@ function loadCoil(no) {
   if (!String(no).trim()) return toast('번호를 넣어주세요.');
   $('notFound').classList.add('hide');
   rawCall('getCoil', [ls(TK), no]).then(function (r) {
+    if (r.coil && r.coil.status === '미등록') { BLANK[r.coil.no] = { no: r.coil.no, loc: r.coil.loc }; renderBlank(); return regBlank(r.coil.no); }
     CUR = r.coil;
     var l = recentList().filter(function (x) { return x !== CUR.no; }); l.unshift(CUR.no); ls('coilinv_recent', JSON.stringify(l.slice(0, 6))); renderRecent();
     $('coilNo').value = CUR.no;
@@ -1675,7 +1703,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v76', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v77', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -1715,6 +1743,9 @@ function gotQR(t, live) {
     return false;
   }
   // v55: 카메라가 같은 라벨을 계속 보고 있으면 한 번만 처리 (화면에서 치웠다가 2.5초 뒤 다시 찍으면 '이미 찍음')
+  // v77: 라벨만 뽑아 둔 번호(미등록) → 등록 화면. 등록 찍기 중엔 이미 등록된 타래는 알려만 줌
+  if (BLANK[no]) { if (live && LAST_QR.hit === t && Date.now() - LAST_QR.hitAt < 2500) return false; LAST_QR.hit = t; LAST_QR.hitAt = Date.now(); regBlank(no); return false; }
+  if (REG_SCAN) { if (LAST_QR.hit === t && Date.now() - LAST_QR.hitAt < 4000) return false; LAST_QR.hit = t; LAST_QR.hitAt = Date.now(); openBlank(no); return false; }
   if (live && (STK || BATCH)) { var now = Date.now(); if (LAST_QR.hit === t && now - LAST_QR.hitAt < 2500) { LAST_QR.hitAt = now; return false; } LAST_QR.hit = t; LAST_QR.hitAt = now; }
   if (STK) { addStk(no, t); return false; } // v18 재고 조사
   if (BATCH) { addBatch(no, t); return false; } // 여러 개 모드: 카메라는 켜 둔 채 계속 찍기
@@ -2287,22 +2318,98 @@ function renderAddDone(r, a) {
     '<button class="btn gray sm" id="aBatchEnd" style="margin-top:8px">다 했어요 (목록 비우기)</button>';
   $('aBatchEnd').onclick = function () { aBatch(null); $('aDone').classList.add('hide'); };
 }
+// v77: 라벨 먼저 — 미등록 번호(라벨만 뽑은 것)에 선종·선경·보빈·무게를 넣어 바로 등록 (목록 담기·최종 완료 없음)
+var BLANK = {}, A_NO = null, REG_SCAN = false, LP_SH = '', LP_SL = 'A';
+function blankSet(l) { BLANK = {}; (l || []).forEach(function (b) { BLANK[String(b.no).toUpperCase()] = b; }); renderBlank(); }
+function lpLoc() { return LP_SL === '작업대' ? '작업대' : LP_SH ? LP_SH + '번 선반' + (LP_SL ? ' ' + LP_SL : '') : ''; }
+function lpPaint() {
+  if (!$('lpShelfSel').options[1]) { var o = '<option value="">선반 번호 고르기</option>'; for (var i = 1; i <= 30; i++) o += '<option value="' + i + '">' + i + '번 선반</option>'; $('lpShelfSel').innerHTML = o; }
+  $('lpShelfSel').value = LP_SH; $('lpShelfSel').classList.toggle('on', !!LP_SH);
+  [].forEach.call($('lpSlot').querySelectorAll('[data-sl]'), function (b) { b.classList.toggle('on', b.dataset.sl === LP_SL); });
+  var l = lpLoc(); $('lpGo').textContent = l ? '🖨️ 📍 ' + l + ' 라벨 ' + (parseInt($('lpCnt').value, 10) || 0) + '장 뽑기' : '🖨️ 라벨 뽑기';
+}
+$('lpShelfSel').onchange = function () { LP_SH = this.value; if (LP_SL === '작업대' && LP_SH) LP_SL = 'A'; lpPaint(); };
+$('lpSlot').onclick = function (e) { var b = e.target.closest('[data-sl]'); if (!b) return; LP_SL = LP_SL === b.dataset.sl ? '' : b.dataset.sl; if (LP_SL === '작업대') LP_SH = ''; lpPaint(); };
+$('lpCnt').addEventListener('input', lpPaint);
+$('lpGo').onclick = function () {
+  var loc = lpLoc(), cnt = parseInt($('lpCnt').value, 10);
+  if (!loc) return toast('라벨에 찍을 선반 번호를 골라 주세요.', 3000);
+  if (!(cnt >= 1 && cnt <= 63)) return toast('라벨 장수는 1~63장으로 넣어 주세요.', 3000);
+  if (!confirm('📍 ' + loc + ' 라벨 ' + cnt + '장을 뽑을까요?\n새 번호 ' + cnt + '개를 받아 둡니다. (등록 전엔 재고에 안 들어가요)')) return;
+  var b = this; b.disabled = true;
+  admin('reserveLabels', { loc: loc, count: cnt, reqId: newReq() }).then(function (r) {
+    b.disabled = false; (r.nos || []).forEach(function (no) { BLANK[no] = { no: no, loc: r.loc, by: ME.name }; }); renderBlank();
+    toast('🏷️ ' + r.nos[0] + ' ~ ' + r.nos[r.nos.length - 1] + ' (' + r.nos.length + '장) 번호를 받았어요. 인쇄 화면을 엽니다.', 4000);
+    openLabels(r.nos.join(','));
+  }, function () { b.disabled = false; });
+};
+// 뽑아 두고 아직 등록 안 한 라벨 (선반별) — 다시 인쇄 / QR 취소
+function renderBlank() {
+  var box = $('lpBlank'); if (!box) return;
+  var L = Object.keys(BLANK).map(function (k) { return BLANK[k]; });
+  if (!L.length) { box.innerHTML = ''; return; }
+  var g = {}; L.forEach(function (b) { (g[b.loc || '-'] = g[b.loc || '-'] || []).push(b.no); });
+  box.innerHTML = '<details><summary style="font-weight:700">🏷️ 뽑아 두고 아직 등록 안 한 라벨 ' + L.length + '장</summary>' +
+    '<div class="muted" style="margin:6px 0">QR을 찍어 등록하면 여기서 빠져요. 버린 라벨은 체크하고 [QR 취소]를 누르세요. (번호는 다시 안 씀)</div>' +
+    Object.keys(g).map(function (loc) {
+      return '<div style="margin-top:6px"><b>📍 ' + esc(loc) + '</b> · ' + g[loc].length + '장<div style="margin-top:4px;display:flex;flex-wrap:wrap">' +
+        g[loc].map(function (no) { return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 12px 2px 0;font-weight:400;white-space:nowrap;font-size:16px"><input type="checkbox" class="lpChk" value="' + esc(no) + '">' + esc(no) + '</label>'; }).join('') + '</div></div>';
+    }).join('') +
+    '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn gray sm" id="lpRe">🖨️ 체크한 것 다시 인쇄</button><button type="button" class="btn gray sm" id="lpX" style="color:var(--red)">🗑️ QR 취소</button></div></details>';
+}
+$('lpBlank').onclick = function (e) {
+  var nos = [].map.call(document.querySelectorAll('.lpChk:checked'), function (c) { return c.value; });
+  if (e.target.closest('#lpRe')) { if (!nos.length) return toast('다시 인쇄할 라벨을 체크해 주세요.'); openLabels(nos.join(',')); }
+  if (e.target.closest('#lpX')) {
+    if (!nos.length) return toast('취소할 라벨을 체크해 주세요.');
+    if (!confirm('라벨 ' + nos.length + '장을 QR 취소할까요?\n' + nos.join(', ') + '\n\n이 번호는 다시 쓰지 않아요. 뽑은 라벨은 버려 주세요.')) return;
+    admin('cancelBlanks', { nos: nos }).then(function (r) { (r.nos || []).forEach(function (no) { delete BLANK[no]; }); renderBlank(); toast('🗑️ ' + r.count + '장을 QR 취소했어요.', 3000); }, function () {});
+  }
+};
+// 라벨 QR 찍기 → 미등록 번호면 등록 화면
+$('aScanGo').onclick = function () { REG_SCAN = true; tab('move'); setTimeout(function () { if (!LIVE) $('scanBtn').click(); }, 150); toast('📷 라벨 QR을 비춰 주세요.', 2500); };
+$('aNoGo').onclick = function () { var no = qrNo($('aNoIn').value) || qrNo((INIT.prefix || 'C-') + String($('aNoIn').value).replace(/\D/g, '')); if (!no) return toast('라벨 번호를 넣어 주세요.'); $('aNoIn').value = ''; openBlank(normNoC(no)); };
+$('aNoIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('aNoGo').onclick(); });
+function normNoC(no) { var m = /(\d+)$/.exec(no), pre = (INIT.prefix || 'C-').toUpperCase(); if (!m || /^TEST/i.test(no)) return String(no).toUpperCase(); var d = String(Number(m[1])); return pre + ('000' + d).slice(-Math.max(3, d.length)); }
+function openBlank(no) {
+  no = String(no).toUpperCase();
+  if (BLANK[no]) return regBlank(no);
+  rawCall('getCoil', [ls(TK), no]).then(function (r) {
+    if (r.coil.status === '미등록') { BLANK[no] = { no: no, loc: r.coil.loc }; renderBlank(); return regBlank(no); }
+    toast('ℹ️ ' + no + ' 는 이미 등록된 타래예요 (' + r.coil.spec + 'mm ' + r.coil.rem + 'kg). 다른 라벨을 찍어 주세요.', 4000);
+  }, function (e) { toast((e && e.message || no + ' 번을 찾지 못했어요.').replace('[로그인]', ''), 4000); });
+}
+function regBlank(no) {
+  if (!ME.admin) return toast('🏷️ ' + no + ' 는 아직 등록 안 된 라벨이에요. 관리자에게 등록을 부탁하세요.', 4500);
+  stopLive(); REG_SCAN = false; buzz(80);
+  A_NO = no; var b = BLANK[no] || {};
+  tab('add');
+  if (b.loc) { locParse(b.loc); locPaint(); }
+  $('aNoHead').textContent = '🏷️ ' + no + ' 등록' + (b.loc ? ' · 📍 ' + b.loc : '');
+  $('aForm').classList.remove('hide'); $('aVal').value = ''; aPrev(); quickMark();
+  setTimeout(function () { window.scrollTo(0, $('aForm').getBoundingClientRect().top + window.scrollY - 120); }, 50);
+}
+function regClose() { A_NO = null; $('aForm').classList.add('hide'); }
+$('aNoX').onclick = function () { regClose(); window.scrollTo(0, 0); };
 $('aSave').onclick = function () {
-  var a = { no: '', spec: $('aSpec').value, kind: $('aKind').value, maker: $('aMaker').value, tare: $('aTare').value, ctype: A_TYPE, mode: A_MODE, value: $('aVal').value, loc: $('aLoc').value, memo: $('aMemo').value };
-  if (!a.spec.trim()) return toast('규격을 넣어주세요.');
+  if (!A_NO) return toast('먼저 라벨 QR을 찍어 주세요.', 3000);
+  var a = { no: '', blankNo: A_NO, spec: $('aSpec').value, kind: $('aKind').value, maker: $('aMaker').value, tare: $('aTare').value, ctype: A_TYPE, mode: A_MODE, value: $('aVal').value, loc: $('aLoc').value, memo: $('aMemo').value };
+  if (!a.spec.trim()) return toast('선경을 골라 주세요.');
   a.loc = a.loc.trim(); if (!a.loc) { $('aShelf').scrollIntoView({ block: 'center' }); return toast('보관위치(선반 번호)를 골라 주세요.', 3500); }
-  if (!isFinite(n(a.value))) return toast('무게를 넣어주세요.');
+  if (!isFinite(n(a.value))) { $('aVal').focus(); return toast('보빈에 적힌 무게를 넣어 주세요.'); }
   if (typeOf(A_TYPE).tare == null && !(String(a.tare).trim() !== '' && n(a.tare) >= 0)) { $('aTare').focus(); return toast(A_TYPE + '은 빈 보빈 무게를 직접 써 주세요 (kg).', 4000); }
   var rw = addWarn(a);
   if (rw.length && !confirm('⚠️ 확인해 주세요 (그래도 저장은 됩니다)\n\n' + rw.join('\n') + '\n\n이대로 등록할까요?')) return;
-  a.reqId = newReq();
-  a.bobbin = $('aTare').dataset.name || '';
-  ls('coilinv_lastloc', a.loc);
-  // v65: 바로 저장하지 않고 목록에 담음 → 아래 [✅ 코일등록 완료]를 눌러야 저장. 규격·선종·위치·보빈은 그대로, 무게만 비움
-  var c = aCart(); c.push(a); aCart(c); buzz(60);
-  $('aVal').value = ''; aPrev(); quickMark(); renderCart();
-  toast('📋 목록에 담았어요 (' + c.length + '개). 다 담으면 [✅ 코일등록 완료]를 누르세요.', 3000);
-  $('aCart').scrollIntoView({ block: 'nearest' });
+  a.reqId = newReq(); a.bobbin = $('aTare').dataset.name || '';
+  var no = A_NO, btn = $('aSave'); btn.disabled = true;
+  submit('addCoil', a, '라벨 등록 ' + no + ' ' + a.spec + 'mm ' + a.value + 'kg').then(function (r) {
+    btn.disabled = false; delete BLANK[no]; renderBlank(); regClose(); buzz([90, 70, 90]);
+    var d = $('aDone'); d.classList.remove('hide');
+    d.innerHTML = '<div style="font-size:20px;font-weight:900;color:var(--grn)">✅ ' + esc(no) + ' 등록' + (r ? '했어요' : ' (휴대폰에 저장, 신호 오면 올라가요)') + '</div><div class="muted">' + esc(a.spec) + 'mm ' + esc(a.ctype && a.ctype !== '일반 환선' ? a.ctype : a.kind) + ' · ' + esc(a.value) + 'kg · 📍' + esc(a.loc) + '</div>' +
+      '<button class="btn" id="aNext" style="margin-top:8px;font-size:20px;padding:15px;background:var(--grn);border-color:var(--grn)">📷 다음 라벨 찍기</button>';
+    $('aNext').onclick = function () { d.classList.add('hide'); $('aScanGo').onclick(); };
+    window.scrollTo(0, d.getBoundingClientRect().top + window.scrollY - 120); if (r) refreshStock();
+  }, function () { btn.disabled = false; });
 };
 function aCart(v) { if (v === undefined) { try { return JSON.parse(ls('coilinv_addcart') || '[]'); } catch (e) { return []; } } ls('coilinv_addcart', v && v.length ? JSON.stringify(v) : null); }
 var CART_BUSY = false;
@@ -2356,7 +2463,7 @@ function loadWait(jump) {
 }
 function renderWait() {
   var box = $('aWait'), on = WAIT.length > 0, q = getQ().filter(function (x) { return x.fn === 'addCoil' && x.a.pending; }).length;
-  box.classList.toggle('hide', !on && !q); $('aForm').classList.toggle('hide', on || q > 0);
+  box.classList.toggle('hide', !on && !q); $('aForm').classList.toggle('hide', !A_NO); // v77: 라벨 QR 찍었을 때만 등록 칸
   if (!on && !q) { box.innerHTML = ''; return; }
   var tot = WAIT.reduce(function (s, c) { return s + (Number(c.rem) || 0); }, 0), nos = WAIT.map(function (c) { return c.no; });
   box.innerHTML = '<div style="font-size:20px;font-weight:900;color:var(--grn)">🏷️ 등록 대기 ' + WAIT.length + '개 · ' + r2(tot) + 'kg</div>' +

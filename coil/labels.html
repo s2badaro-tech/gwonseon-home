@@ -25,6 +25,7 @@ body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;backg
 <div class="bar"><button onclick="window.print()">🖨️ 인쇄</button><span id="cnt"></span><span style="font-size:13px">A4 한 장에 21개 · 점선을 따라 자르거나 21칸 라벨지(63.5×38.1mm)에 인쇄</span></div>
 <div id="pages"></div>
 <script>
+// v8 (2026-11-30): 라벨 먼저 뽑은 미등록 번호는 선경 줄 비움 (QR·번호·선반만)
 // v6 (2026-11-27): Supabase 이전 — 라벨 화면도 깃허브에. 로그인한 휴대폰(출입증)으로만 타래 정보를 받음
 var API = 'https://difrlthubqaoeqyprhhj.supabase.co/functions/v1/api';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -36,7 +37,7 @@ function show(DATA, APP) {
       // v7 (4-2): QR 안에는 고유번호만 (선반을 옮겨도 다시 뽑을 필요 없음, 무늬가 단순해 잘 읽힘). 오류 복구 H, 흰 여백 4칸, 한 변 28mm
       var q = qrcode(0, 'H'); q.addData(String(c.no)); q.make();
       return '<div class="lb"><div class="q">' + q.createSvgTag({ cellSize: 3, margin: 4, scalable: true }) + '</div><div><div class="no">' + esc(c.no) + '</div>' +
-        '<div class="loc">' + (c.loc ? '📍 ' + esc(c.loc) : '&nbsp;') + '</div><div class="sp">' + esc(c.type && c.type !== '일반 환선' ? c.type : c.spec + 'mm ' + (c.kind || '')) + '</div></div></div>';
+        '<div class="loc">' + (c.loc ? '📍 ' + esc(c.loc) : '&nbsp;') + '</div><div class="sp">' + (!c.spec ? '&nbsp;' : esc(c.type && c.type !== '일반 환선' ? c.type : c.spec + 'mm ' + (c.kind || ''))) + '</div></div></div>';
     }).join('') + '</div>';
   }
   document.getElementById('pages').innerHTML = html || '<p style="padding:20px">그 번호의 타래가 없습니다.</p>';
