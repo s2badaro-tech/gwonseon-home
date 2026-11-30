@@ -66,11 +66,43 @@
   .hide{display:none}
   .links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .links a{display:block;text-align:center;padding:12px;border-radius:10px;background:#eef1f5;color:var(--ink);text-decoration:none;font-size:16px}
+  /* v12 (2026-11-30): 운영자 메뉴를 접기·글자 위주로 단순하게 */
+  .sec{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+  .sec>summary{list-style:none;cursor:pointer;padding:14px 14px;font-size:18px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .sec>summary::-webkit-details-marker{display:none}
+  .sec>summary:after{content:'펼치기';font-size:14px;font-weight:400;color:var(--sub)}
+  .sec[open]>summary:after{content:'접기'}
+  .sec>summary .n{font-weight:400;color:var(--sub);font-size:15px;margin-left:6px;flex:1}
+  .sec .in{padding:0 14px 14px}
+  .sec .help{margin:0 0 10px;font-size:14px}
+  .tb{background:#fff;border:1px solid var(--line);color:var(--ink);font-size:15px;min-height:40px;padding:6px 10px;border-radius:8px}
+  .tb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tb.red{color:var(--red)}
+  .lkg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .lkg .tb{text-align:left;display:flex;justify-content:space-between}
+  .lkg .tb.on{background:var(--red);border-color:var(--red)}
+  .pp{border-top:1px solid var(--line)}
+  .pp>summary{list-style:none;cursor:pointer;padding:12px 0;font-size:17px;display:flex;gap:8px;align-items:baseline}
+  .pp>summary::-webkit-details-marker{display:none}
+  .pp>summary b{font-weight:700}
+  .pp>summary .t{color:var(--sub);font-size:14px;flex:1}
+  .pp>summary:after{content:'▾';color:var(--sub)}
+  .pp[open]>summary:after{content:'▴'}
+  .pp.off>summary{opacity:.55}
+  .pp .body{padding:0 0 12px}
+  .pp .lab{font-size:14px;color:var(--sub);margin:8px 0 4px}
+  .pp .tbs{display:flex;flex-wrap:wrap;gap:6px}
+  .rg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .rg .tb{font-size:14px;padding:6px 4px}
+  .rg .tb.on{background:#e8f0fa;color:var(--blue);border-color:var(--blue);font-weight:700}
+  .pp .save{margin-top:6px;width:100%}
+  .plain h1{font-size:22px}
+  .plain .sub{font-size:14px;margin-bottom:10px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>⚙ 설정방</h1>
+<div class="wrap plain">
+  <h1>설정</h1>
   <div class="sub">권선 작업실 공통 설정 · 운영자만 씁니다</div>
 
   <!-- 들어가기 -->
@@ -95,7 +127,7 @@
   <div id="main" class="hide">
     <div class="top">
       <div class="who" id="who"></div>
-      <div><a class="ghost" id="out" href="../" onclick="return GW.home()" style="display:inline-block;padding:12px 14px;border-radius:10px;text-decoration:none">🏠 대문으로</a></div>
+      <div><a class="tb" id="out" href="../" onclick="return GW.home()" style="display:inline-block;text-decoration:none;padding:9px 12px">대문으로</a></div>
     </div>
 
     <div class="card hide" id="userOnly">
@@ -104,67 +136,50 @@
     </div>
 
     <div id="adminOnly">
-    <div class="card" style="background:#f1ecfb;border:2px solid #5b3fa8">
-      <h2 style="color:#5b3fa8;margin:0 0 4px">🛡️ 운영자 메뉴</h2>
-      <p class="help" style="margin:0">세 방(대문·작업기록·코일 관리)에 공통인 것은 모두 여기서 합니다. 운영자만 보입니다. 각 방 관리자는 그 방 자료(기록·입출고·재고조사)만 관리합니다.</p>
-    </div>
-    <div class="card">
-      <h2>🔒 방 잠금 (업데이트 중)</h2>
-      <p class="help" style="margin-top:-6px">방을 고치는 동안 잠가 두면 <b>운영자만</b> 들어갑니다. 다른 사람은 홈 화면에서 눌러도, 주소로 바로 들어와도 '지금 업데이트 중이에요' 안내가 나옵니다. 다 고치면 꼭 다시 열어 주세요.</p>
-      <div id="locks"></div>
-    </div>
+    <p class="help" style="margin:0 0 8px">운영자 메뉴 · 운영자만 보입니다. 제목을 누르면 펼쳐집니다.</p>
 
-    <div class="card">
-      <h2>➕ 사람 등록</h2>
-      <div class="row"><input id="newName" placeholder="이름"><button id="addBtn">등록</button></div>
-      <p class="help">등록하면 임시 PIN <b id="tp"></b>. 처음 들어갈 때 자기 PIN으로 바꾸게 됩니다.</p>
-    </div>
-
-    <div class="card">
-      <h2>👥 사람 명단 · 방별 권한 주기</h2>
-      <p class="help" style="margin-top:-6px">버튼을 누르면 켜고 끕니다.<br><b style="color:var(--blue)">작업기록 관리자</b> = 작업기록 방의 기록 현황·수정기록·엑셀, 남의 기록 고치기<br><b style="color:var(--org)">코일 관리자</b> = 코일 등록·입출고·무게 맞추기·재고조사·기록 고치기·수정 요청 처리<br><b style="color:#5b3fa8">운영자</b> = 모든 방 + 이 운영자 메뉴<br><b style="color:#b26a00">⏸ 중지</b> = 잠시 못 들어오게 (PIN 그대로, 다시 풀 수 있음) · <b style="color:var(--red)">🚪 탈퇴</b> = 로그인 막고 명단 아래로 접음. 둘 다 그 사람 기록은 이름 그대로 남습니다.</p>
+    <details class="sec" id="secPeople"><summary>사람 명단<span class="n" id="pplN"></span></summary><div class="in">
+      <p class="help">이름을 누르면 권한·들어갈 방·PIN을 바꿀 수 있습니다.</p>
+      <div class="row" style="margin-bottom:8px"><input id="newName" placeholder="새 사람 이름" style="font-size:17px;padding:8px"><button id="addBtn" class="tb" style="background:var(--ink);color:#fff">등록</button></div>
+      <p class="help">등록하면 임시 PIN <b id="tp"></b>. 처음 들어갈 때 자기 PIN으로 바꿉니다.</p>
       <div id="list"></div>
-    </div>
+    </div></details>
 
-    <div class="card">
-      <h2>📧 코일 부족 알림 메일</h2>
-      <p class="help" style="margin-top:-6px">코일 재고가 알림 기준보다 적어지면 이 주소로 메일이 갑니다. 발주 담당자 주소를 넣으세요. 여러 명이면 쉼표(,)로 이어서.</p>
-      <div class="row"><input id="coilMail" inputmode="email" placeholder="예: order@회사.com"><button id="mailBtn">저장</button></div>
-    </div>
+    <details class="sec"><summary>방 잠금<span class="n" id="lkN"></span></summary><div class="in">
+      <p class="help">잠근 방은 운영자만 들어갑니다. 다른 사람에겐 '업데이트 중'이 나옵니다.</p>
+      <div id="locks" class="lkg"></div>
+    </div></details>
 
-    <div class="card">
-      <h2>✏️ 작업기록: 남이 쓴 기록 고치기</h2>
-      <p class="help" style="margin-top:-6px">작업기록 방에서 잘못 적힌 기록을 누가 고칠 수 있는지 정합니다. 고친 내용은 어느 쪽이든 수정기록에 모두 남습니다.</p>
-      <div class="chips" style="grid-template-columns:1fr 1fr"><button class="chip sup" id="eo0">👥 누구나</button><button class="chip sup" id="eo1">🔒 관리자만</button></div>
-    </div>
+    <details class="sec"><summary>코일 부족 알림 메일</summary><div class="in">
+      <p class="help">재고가 기준보다 적어지면 이 주소로 메일이 갑니다. 여러 명은 쉼표(,)로.</p>
+      <div class="row"><input id="coilMail" inputmode="email" placeholder="예: order@회사.com" style="font-size:17px;padding:8px"><button id="mailBtn" class="tb">저장</button></div>
+    </div></details>
 
-    <div class="card">
-      <h2>💾 백업 (매일 밤 자동)</h2>
-      <p class="help" style="margin-top:-6px">매일 밤 작업기록·코일·사람 자료를 구글 드라이브 '백업' 폴더에 날짜별로 저장합니다 (사진 제외). 최근 30일 + 매달 1일은 계속 보관.</p>
+    <details class="sec"><summary>작업기록 남의 기록 고치기</summary><div class="in">
+      <p class="help">고친 내용은 어느 쪽이든 수정기록에 남습니다.</p>
+      <div class="tbs"><button class="tb" id="eo0">누구나</button><button class="tb" id="eo1">관리자만</button></div>
+    </div></details>
+
+    <details class="sec"><summary>백업</summary><div class="in">
+      <p class="help">매일 밤 자동으로 구글 드라이브 '백업' 폴더에 저장합니다 (사진 제외).</p>
       <div class="help" id="bkInfo">-</div>
-      <button class="ghost" id="bkBtn" style="width:100%;margin-top:6px">💾 지금 백업하기</button>
+      <button class="tb" id="bkBtn">지금 백업하기</button>
+    </div></details>
+
+    <details class="sec"><summary>주소 보내기 (카카오톡)</summary><div class="in">
+      <p class="help">휴대폰은 공유 창, PC는 복사됩니다. PIN은 들어가지 않습니다.</p>
+      <div class="tbs"><button class="tb" onclick="shareLink('home')">홈 화면 주소</button><button class="tb" onclick="shareLink('board')">상황판 주소</button></div>
+    </div></details>
+
+    <details class="sec"><summary>모든 휴대폰 로그아웃</summary><div class="in">
+      <p class="help">휴대폰을 잃어버렸을 때. 이 휴대폰만 빼고 모두 로그아웃됩니다.</p>
+      <button class="tb red" id="loBtn">모두 로그아웃</button>
+    </div></details>
     </div>
 
-    <div class="card">
-      <h2>📤 주소 보내기 (카카오톡)</h2>
-      <p class="help" style="margin-top:-6px">휴대폰에서 누르면 공유하기 창이 뜹니다. 카카오톡을 고르고 받을 사람·방을 고르면 주소와 안내 글이 같이 갑니다. PC에서는 주소와 안내 글이 복사되니 카톡 창에 붙여 넣으세요. PIN은 들어가지 않으니 따로 알려 주세요.</p>
-      <button class="big" style="margin-top:4px" onclick="shareLink('home')">📤 홈 화면 주소 보내기</button>
-      <button class="big" style="margin-top:10px;background:#5b3fa8" onclick="shareLink('board')">📤 상황판 주소 보내기</button>
-    </div>
-
-    <div class="card">
-      <h2>🔒 모든 휴대폰 로그아웃</h2>
-      <p class="help" style="margin-top:-6px">휴대폰을 잃어버렸을 때 씁니다. 이 휴대폰만 빼고 세 방 모두 로그아웃됩니다. 다들 이름과 PIN으로 다시 들어오면 됩니다.</p>
-      <button id="loBtn" style="width:100%;background:#fde8e8;color:var(--red);font-weight:700">🔒 모두 로그아웃</button>
-    </div>
-    </div>
-
-    <div class="card">
-      <h2>🚪 방으로 가기</h2>
-      <div class="links" id="links"></div>
-      <p class="help">방 안의 자료 관리(작업기록 현황·수정기록, 코일 등록·입출고·재고조사 등)는 그 방 관리자가 그 방 안에서 합니다.</p>
-    </div>
-    <p class="help" style="text-align:center">바꾼 내용은 작업기록 시트 '설정방기록' 탭에 남습니다. <span id="ver"></span></p>
+    <p class="help" style="margin:14px 0 4px">방으로 가기</p>
+    <div class="links" id="links"></div>
+    <p class="help" style="text-align:center">바꾼 내용은 변경 기록에 남습니다. <span id="ver"></span></p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -203,32 +218,44 @@ function show(w){
   $('main').className=w==='main'?'':'hide';
 }
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var showLeft=false;
+var showLeft=false, openP={};
+// v12: 들어갈 수 있는 방 (운영자는 모든 방)
+var RM=['coil','worklog','info','board'];for(var _j=1;_j<=10;_j++)RM.push('wip'+_j);
+var RMN={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'};for(var _j=1;_j<=10;_j++)RMN['wip'+_j]='공사중'+_j;
+var draft={};
+function tags(u){var t=[];if(u.sup)t.push('운영자');if(u.wl)t.push('작업기록 관리자');if(u.coil)t.push('코일 관리자');if(u.temp&&!u.off)t.push('임시 PIN');if(u.pause)t.push('중지');if(u.off)t.push('탈퇴');
+  if(!u.sup&&!u.off&&u.deny&&u.deny.length)t.push('못 들어가는 방 '+u.deny.length);return t.join(' · ')}
 function pCard(u,i){
-  return '<div class="person'+(u.off?' off':'')+(u.pause?' pz':'')+'"><div class="pname"><span>'+esc(u.name)+
-      (u.off?'<span class="tag">탈퇴</span>':'')+(u.pause?'<span class="tag pz">⏸ 중지</span>':'')+(u.temp&&!u.off?'<span class="tag">임시 PIN</span>':'')+'</span></div>'+
-      '<div class="meta">등록 '+esc(u.reg||'-')+' · 마지막 접속 '+esc(u.last||'-')+'</div>'+
-      (u.off?'':'<div class="chips">'+
-        '<button class="chip wl'+(u.wl?' on':'')+'" data-i="'+i+'" data-a="setWorklogAdmin">작업기록<br>관리자</button>'+
-        '<button class="chip coil'+(u.coil?' on':'')+'" data-i="'+i+'" data-a="setCoilAdmin">코일<br>관리자</button>'+
-        '<button class="chip sup'+(u.sup?' on':'')+'" data-i="'+i+'" data-a="setSuper">운영자</button>'+
-      '</div>')+'<div class="acts">'+
-        (u.off?'<button data-i="'+i+'" data-a="on">↩ 다시 가입 (임시 PIN)</button>'
-         :u.pause?'<button data-i="'+i+'" data-a="unpause" style="background:var(--grn);color:#fff;font-weight:700">▶ 다시 사용</button><button class="danger" data-i="'+i+'" data-a="off">🚪 탈퇴</button>'
-         :'<button data-i="'+i+'" data-a="resetPin">PIN 초기화</button><button class="warn" data-i="'+i+'" data-a="pause">⏸ 중지</button><button class="danger" data-i="'+i+'" data-a="off">🚪 탈퇴</button>')+
-      '</div></div>';
+  var dn=draft[u.name]||u.deny||[], body='';
+  if(!u.off){
+    body+='<div class="lab">권한</div><div class="tbs">'+
+      '<button class="tb'+(u.wl?' on':'')+'" data-i="'+i+'" data-a="setWorklogAdmin">작업기록 관리자</button>'+
+      '<button class="tb'+(u.coil?' on':'')+'" data-i="'+i+'" data-a="setCoilAdmin">코일 관리자</button>'+
+      '<button class="tb'+(u.sup?' on':'')+'" data-i="'+i+'" data-a="setSuper">운영자</button></div>';
+    body+='<div class="lab">들어갈 수 있는 방 '+(u.sup?'(운영자는 모든 방)':'(누르면 켜고 끔)')+'</div>';
+    if(!u.sup){ body+='<div class="rg">'+RM.map(function(k){var on=dn.indexOf(k)<0;return '<button class="tb'+(on?' on':'')+'" data-i="'+i+'" data-a="room" data-k="'+k+'">'+(on?'✓ ':'')+RMN[k]+'</button>'}).join('')+'</div>'+
+      (draft[u.name]?'<button class="tb on save" data-i="'+i+'" data-a="roomSave" style="background:var(--blue);border-color:var(--blue)">방 저장</button>':''); }
+    body+='<div class="lab">관리</div><div class="tbs">'+(u.pause?'<button class="tb" data-i="'+i+'" data-a="unpause">다시 사용</button>':'<button class="tb" data-i="'+i+'" data-a="resetPin">PIN 초기화</button><button class="tb" data-i="'+i+'" data-a="pause">중지</button>')+
+      '<button class="tb red" data-i="'+i+'" data-a="off">탈퇴</button></div>';
+  } else body+='<div class="tbs"><button class="tb" data-i="'+i+'" data-a="on">다시 가입 (임시 PIN)</button></div>';
+  body+='<div class="help" style="margin-top:6px;font-size:13px">등록 '+esc(u.reg||'-')+' · 마지막 접속 '+esc(u.last||'-')+'</div>';
+  return '<details class="pp'+(u.off?' off':'')+'" data-n="'+esc(u.name)+'"'+(openP[u.name]?' open':'')+'><summary><b>'+esc(u.name)+'</b><span class="t">'+esc(tags(u))+'</span></summary><div class="body">'+body+'</div></details>';
 }
 function render(){
-  var h='',nLeft=0;
-  users.forEach(function(u,i){ if(u.off){nLeft++; return;} h+=pCard(u,i); });
-  if(nLeft){ h+='<button class="leftBtn" id="leftBtn">🚪 탈퇴한 사람 '+nLeft+'명 '+(showLeft?'접기 ▴':'보기 ▾')+'</button>';
+  var h='',nLeft=0,nOn=0;
+  users.forEach(function(u,i){ if(u.off){nLeft++; return;} nOn++; h+=pCard(u,i); });
+  if(nLeft){ h+='<button class="tb" id="leftBtn" style="width:100%;margin-top:8px">탈퇴한 사람 '+nLeft+'명 '+(showLeft?'접기':'보기')+'</button>';
     if(showLeft) users.forEach(function(u,i){ if(u.off) h+=pCard(u,i); }); }
   $('list').innerHTML=h||'<p class="help">명단이 비어 있습니다.</p>';
+  $('pplN').textContent=nOn+'명';
 }
+$('list').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('pp'))openP[d.getAttribute('data-n')]=d.open;},true);
 $('list').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.id==='leftBtn'){showLeft=!showLeft;return render();}
   var u=users[+b.getAttribute('data-i')],a=b.getAttribute('data-a');
+  if(a==='room'){var k=b.getAttribute('data-k'),d=(draft[u.name]||u.deny||[]).slice(),x=d.indexOf(k);if(x>=0)d.splice(x,1);else d.push(k);draft[u.name]=d;return render();}
+  if(a==='roomSave'){var d2=draft[u.name];return call('act',[token,'setRooms',{name:u.name,deny:d2}],function(r){delete draft[u.name];users=r.users;render();toast(r.msg)});}
   if(a==='pause'){if(!confirm(u.name+' 님 사용을 잠시 멈출까요?\n휴대폰에서 바로 로그아웃되고 들어올 수 없습니다.\n(기록·PIN은 그대로, 언제든 다시 풀 수 있어요)'))return;return doAct('setPause',{name:u.name,on:true})}
   if(a==='unpause'){if(!confirm(u.name+' 님을 다시 쓰게 할까요? (PIN은 그대로)'))return;return doAct('setPause',{name:u.name,on:false})}
   if(a==='resetPin'){if(!confirm(u.name+' 님 PIN을 임시 PIN으로 초기화할까요?'))return;return doAct('resetPin',{name:u.name})}
@@ -242,9 +269,9 @@ $('list').addEventListener('click',function(e){
 function doAct(a,args){call('act',[token,a,args],function(r){users=r.users;render();toast(r.msg||('바꿨습니다.'+(r.note?' '+r.note:'')))})}
 function load(){call('getAll',[token],function(r){
   mustChange=r.me.mustChange;users=r.users;isSup=!!r.me.sup;
-  $('adminOnly').className=isSup?'':'hide';$('userOnly').className='card'+(isSup?' hide':'');$('who').textContent='👤 '+r.me.name+' 님';$('tp').textContent=r.tempPin;$('ver').textContent='('+r.version+')';
+  $('adminOnly').className=isSup?'':'hide';$('userOnly').className='card'+(isSup?' hide':'');$('who').textContent=r.me.name+' 님';$('tp').textContent=r.tempPin;$('ver').textContent='('+r.version+')';
   var L=function(u,t){return '<a href="'+u+'">'+t+'</a>'};
-  $('links').innerHTML=L(r.sites.home,'🏠 대문')+L(r.sites.worklog,'📒 작업기록')+L(r.sites.coil,'🧵 코일 관리');
+  $('links').innerHTML=L(r.sites.home,'대문')+L(r.sites.worklog,'작업기록')+L(r.sites.coil,'코일 관리');
   $('coilMail').value=r.coilMail||'';
   eoShow(r.editOwnOnly);bkShow(r.backup);lkRooms=r.lockRooms||lkRooms;lkShow(r.locks);
   render();
@@ -285,14 +312,15 @@ $('mailBtn').onclick=function(){
 };
 // v9: 방 잠금 — 버튼 하나로 잠금/열림
 var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 '};for(var _i=1;_i<=10;_i++){lkIcon['wip'+_i]='🚧 ';lkRooms['wip'+_i]='공사중'+_i;}
-function lkShow(L){if(!L)return;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k],nm=(lkIcon[k]||'')+(lkRooms[k]||k);
-  return '<div class="lk"><b>'+esc(nm)+'</b><button data-room="'+k+'" data-on="'+(on?1:0)+'" class="'+(on?'on':'')+'">'+(on?'🔒 잠금 중':'🔓 열림')+'</button></div>'}).join('');
+function lkShow(L){if(!L)return;var n=0;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k];if(on)n++;
+  return '<button class="tb'+(on?' on':'')+'" data-room="'+k+'" data-on="'+(on?1:0)+'"><span>'+esc(lkRooms[k]||k)+'</span><span>'+(on?'잠김':'열림')+'</span></button>'}).join('');
+  $('lkN').textContent=n?'잠긴 방 '+n+'개':'모두 열림';
   try{localStorage.setItem('gw_locks',JSON.stringify({locks:L,sup:true}))}catch(e){}}
 $('locks').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
-  var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=b.parentNode.querySelector('b').textContent;
+  var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=lkRooms[k]||k;
   if(!confirm(on?nm+' 방을 잠글까요?\n운영자만 들어가고, 다른 사람에겐 \'업데이트 중\' 안내가 나옵니다.':nm+' 방을 다시 열까요?'))return;
   call('act',[token,'setLock',{room:k,on:on}],function(r){users=r.users;render();lkShow(r.locks);toast(r.msg)})});
-function eoShow(on){$('eo0').className='chip sup'+(on?'':' on');$('eo1').className='chip sup'+(on?' on':'')}
+function eoShow(on){$('eo0').className='tb'+(on?'':' on');$('eo1').className='tb'+(on?' on':'')}
 $('eo0').onclick=function(){if(confirm('누구나 남의 작업기록을 고칠 수 있게 할까요?'))call('act',[token,'setEditOwnOnly',{on:false}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};
 $('eo1').onclick=function(){if(confirm('남의 작업기록은 관리자만 고치게 할까요?'))call('act',[token,'setEditOwnOnly',{on:true}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};
 function bkShow(b){if(!b)return;$('bkInfo').innerHTML='마지막 백업: <b>'+esc(b.last||'아직 없음')+'</b>'+(b.url?' · <a href="'+esc(b.url)+'" target="_blank" rel="noopener">📁 백업 폴더 열기 ('+(b.count||0)+'개)</a>':'')}

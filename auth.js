@@ -1,4 +1,4 @@
-// 권선 작업실 공통 로그인 v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
+// 권선 작업실 공통 로그인 v7 (2026-11-30, 사람마다 못 들어가는 방) / v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
 // 이름 + PIN을 한 번 넣으면 Supabase 서버에서 출입증 하나를 받아, 세 방이 같은 출입증을 씀.
 // PIN 자체는 저장하지 않습니다.
 (function () {
@@ -111,6 +111,8 @@
   // 운영자가 ⚙ 운영자 메뉴에서 '업데이트 중'으로 잠근 방은 운영자만 들어감.
   // 대문 칸을 눌러도, 주소(/coil/ 등)로 바로 들어와도 이 파일이 확인해서 안내 화면을 덮음.
   var ROOM = (location.pathname.match(/\/(coil|worklog|info|board)\/?/) || [])[1] || '';
+  // v7: 운영자가 명단에서 '못 들어가는 방'으로 정한 방 (운영자는 막지 않음)
+  GW.deniedNow = function (room) { var c = lockCache(); return !c.sup && !!(c.deny && c.deny.indexOf(room) >= 0); };
   GW.room = ROOM;
   function lockCache() { try { return JSON.parse(ls('gw_locks') || 'null') || { locks: {}, sup: false }; } catch (e) { return { locks: {}, sup: false }; } }
   GW.locks = function () { // 대문·설정방에서도 씀 → { locks:{coil:true..}, sup }
@@ -121,13 +123,16 @@
   GW.lockedNow = function (room) { var c = lockCache(); return !!(c.locks && c.locks[room]) && !c.sup; };
   function lockScreen(st) {
     var el = document.getElementById('gwLock'), tag = document.getElementById('gwLockTag');
-    var on = !!(st.locks && st.locks[ROOM]);
-    if (on && !st.sup) {
+    var on = !!(st.locks && st.locks[ROOM]), dn = !st.sup && !!(st.deny && st.deny.indexOf(ROOM) >= 0);
+    if (el && el.getAttribute('data-k') !== (dn ? 'deny' : 'lock')) { el.parentNode.removeChild(el); el = null; }
+    if ((on && !st.sup) || dn) {
       if (!el) {
-        el = document.createElement('div'); el.id = 'gwLock';
+        el = document.createElement('div'); el.id = 'gwLock'; el.setAttribute('data-k', dn ? 'deny' : 'lock');
         el.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#f2f4f7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d2430');
-        el.innerHTML = '<div style="font-size:64px;line-height:1">🔧</div><div style="font-size:24px;font-weight:700;margin:16px 0 8px">지금 업데이트 중이에요</div>' +
-          '<div style="font-size:17px;color:#5b6677;line-height:1.6">잠시 후 다시 들어와 주세요.<br>급한 일은 운영자에게 말해 주세요.</div>' +
+        el.innerHTML = (dn ? '<div style="font-size:64px;line-height:1">🚫</div><div style="font-size:24px;font-weight:700;margin:16px 0 8px">이 방은 들어갈 수 없어요</div>' +
+          '<div style="font-size:17px;color:#5b6677;line-height:1.6">필요하면 운영자에게 말해 주세요.</div>'
+          : '<div style="font-size:64px;line-height:1">🔧</div><div style="font-size:24px;font-weight:700;margin:16px 0 8px">지금 업데이트 중이에요</div>' +
+          '<div style="font-size:17px;color:#5b6677;line-height:1.6">잠시 후 다시 들어와 주세요.<br>급한 일은 운영자에게 말해 주세요.</div>') +
           '<button type="button" id="gwLockHome" style="margin-top:28px;min-width:220px;height:52px;border:0;border-radius:12px;background:#1f6fb2;color:#fff;font:inherit;font-size:18px;font-weight:700">🏠 처음 화면으로</button>' +
           '<button type="button" id="gwLockRe" style="margin-top:12px;min-width:220px;height:46px;border:0;border-radius:12px;background:#e3e6eb;color:#1d2430;font:inherit;font-size:16px;font-weight:700">🔄 다시 확인</button>';
         document.body.appendChild(el);

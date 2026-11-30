@@ -181,8 +181,10 @@
   function homeList(){ var h=null; try{ h=JSON.parse(localStorage.getItem('gw_home')||'null'); }catch(e){}
     if(!h||!h.list||h.name!==GW.name()) return DEF.slice();
     var a=h.list.filter(function(k){return ROOMS[k];}); return a.length?a.slice(0,MAX):DEF.slice(); }
+  // v21: 운영자가 못 들어가게 한 방은 홈 화면·방 고르기에서 뺌
+  function okRoom(k){ return !(GW.deniedNow&&GW.deniedNow(k)); }
   function homeKeep(list){ try{ localStorage.setItem('gw_home',JSON.stringify({name:GW.name(),list:list})); }catch(e){} }
-  function drawRooms(){ var L=homeList(), n=L.length<=6?6:8, g=$('grid'), h='';
+  function drawRooms(){ var L=homeList().filter(okRoom), n=L.length<=6?6:8, g=$('grid'), h='';
     for(var j=0;j<n;j++){ var k=L[j], r=ROOMS[k];
       if(!r){ h+='<div class="room empty"></div>'; continue; }
       h+='<button class="room '+r.c+'" data-room="'+k+'"'+(r.u?' data-url="'+r.u+'"':'')+'><span class="ic">'+r.ic+'</span><span class="nm">'+r.nm+'</span><span class="lock">🔒 업데이트 중</span></button>'; }
@@ -191,6 +193,7 @@
   function toast(msg,ms){ t.textContent=msg; t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on'); t.textContent='아직 만드는 중입니다';},ms||3000); }
   function tap(b){
       var u=b.getAttribute('data-url'), rm=b.getAttribute('data-room');
+      if(rm && !okRoom(rm)){ toast('🚫 이 방은 들어갈 수 없어요. 필요하면 운영자에게 말해 주세요'); return; }
       if(rm && GW.lockedNow && GW.lockedNow(rm)){ toast('🔧 지금 업데이트 중이에요. 잠시 후 다시 들어와 주세요'); return; } // v18: 잠긴 방은 운영자만
       if(u){ go(u); return; }
       toast('아직 만드는 중입니다',1500);
@@ -252,19 +255,20 @@
   function showLocks(st){ document.querySelectorAll('.room[data-room]').forEach(function(b){
     var on=!!(st&&st.locks&&st.locks[b.getAttribute('data-room')]); b.classList.toggle('locked',on); b.classList.toggle('sup',!!(st&&st.sup)); }); }
   function refreshLocks(){ drawRooms(); if(GW.locks){ GW.locks().then(function(st){
-    if(st&&st.home&&st.home.length&&GW.loggedIn()&&!pkOpen){ var o=JSON.stringify(homeList()); homeKeep(st.home); if(JSON.stringify(homeList())!==o) drawRooms(); }
+    if(st&&st.home&&st.home.length&&GW.loggedIn()&&!pkOpen) homeKeep(st.home);
+    drawRooms();
     showLocks(st); if(GW.loggedIn()) showMe(); }); } }
   // ── v19: 🏠 홈 화면 방 고르기 (누구나, 자기 홈 화면만. 서버에 사람마다 저장 → 다른 휴대폰에서도 같음)
   var pkSel=[], pkOpen=false;
   function pkDraw(){ var c=(function(){try{return JSON.parse(localStorage.getItem('gw_locks')||'null')||{};}catch(e){return {};}})(), lk=c.locks||{};
-    $('pick').innerHTML=ORDER.map(function(k){ var r=ROOMS[k], on=pkSel.indexOf(k)>=0;
+    $('pick').innerHTML=ORDER.filter(okRoom).map(function(k){ var r=ROOMS[k], on=pkSel.indexOf(k)>=0;
       return '<button type="button" class="pk'+(on?' on':'')+'" data-k="'+k+'"><span class="bx">'+(on?'✓':'')+'</span>'+r.ic+' '+r.nm+(lk[k]?'<span class="lk2">🔒 업데이트 중</span>':'')+'</button>'; }).join('');
     var n=pkSel.length; $('pkCnt').innerHTML='<b>'+n+'개</b> 골랐어요 (최대 '+MAX+'개). '+(n<=6?'6칸 화면'+(n<6?', 남는 '+(6-n)+'칸은 빈칸':''):'8칸 화면'+(n<8?', 남는 1칸은 빈칸':''));
     $('pkSave').disabled=!n; }
   $('pick').addEventListener('click',function(e){ var b=e.target.closest('.pk'); if(!b) return; var k=b.getAttribute('data-k'), i=pkSel.indexOf(k);
     if(i>=0) pkSel.splice(i,1); else { if(pkSel.length>=MAX){ toast('홈 화면에는 '+MAX+'개까지 고를 수 있어요'); return; } pkSel.push(k); }
     pkSel.sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b);}); pkDraw(); });
-  $('meHome').addEventListener('click',function(){ $('meSheet').classList.remove('on'); pkSel=homeList(); pkOpen=true; pkDraw(); $('pkSheet').classList.add('on'); });
+  $('meHome').addEventListener('click',function(){ $('meSheet').classList.remove('on'); pkSel=homeList().filter(okRoom); pkOpen=true; pkDraw(); $('pkSheet').classList.add('on'); });
   $('pkClose').addEventListener('click',function(){ pkOpen=false; $('pkSheet').classList.remove('on'); });
   $('pkSave').addEventListener('click',function(){ if(!pkSel.length) return; var b=$('pkSave'), L=pkSel.slice();
     homeKeep(L); drawRooms(); pkOpen=false; $('pkSheet').classList.remove('on'); b.disabled=true;

@@ -1464,13 +1464,13 @@ async function coAdmin(token: any, action: string, args: any) {
 
 // ═════════════════ ⚙ 설정방 (st) ═════════════════
 const SITES = { worklog: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', coil: 'https://s2badaro-tech.github.io/gwonseon-home/coil/', home: 'https://s2badaro-tech.github.io/gwonseon-home/' };
-function stView(P: Person[], pz: any = {}) {
-  return P.map((u) => { const R = roles(P, u); return { name: u.name, wl: u.wl_admin, coil: R.coilAdmin, sup: R.owner, off: u.off, pause: !u.off && !!pz[u.id], temp: u.temp, reg: u.reg_at, last: u.last_seen }; })
+function stView(P: Person[], pz: any = {}, dn: any = {}) {
+  return P.map((u) => { const R = roles(P, u); return { name: u.name, wl: u.wl_admin, coil: R.coilAdmin, sup: R.owner, off: u.off, pause: !u.off && !!pz[u.id], temp: u.temp, reg: u.reg_at, last: u.last_seen, deny: Array.isArray(dn[u.id]) ? dn[u.id] : [] }; })
     .sort((a, b) => (Number(a.off) - Number(b.off)) || a.name.localeCompare(b.name, 'ko'));
 }
 async function stGetAll(token: any) {
   const m = await me(token, 'st');
-  return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P, await pauses()) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
+  return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P, await pauses(), await denies()) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
     editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: LOCK_ROOMS };
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
@@ -1480,6 +1480,8 @@ for (let i = 1; i <= 10; i++) LOCK_ROOMS['wip' + i] = '공사중' + i;
 // v81: 사람마다 홈 화면에 보일 방 고르기 (최대 8개). app_settings 'gate.home' { person id: ['coil','worklog',...] }
 const HOME_ROOMS = ['coil', 'worklog', 'info'].concat(Array.from({ length: 10 }, (_, i) => 'wip' + (i + 1)));
 const HOME_MAX = 8;
+// v82: 사람마다 못 들어가는 방 (운영자 메뉴 명단에서 고름). app_settings 'gate.deny' { person id: ['coil','wip3',...] } — 기본은 모두 들어감, 운영자는 막지 않음
+async function denies(): Promise<any> { const v = await getSetting('gate.deny', {}); return v && typeof v === 'object' ? v : {}; }
 async function homeOf(id: number) { const v = await getSetting('gate.home', {}); const a = v && v[id]; return Array.isArray(a) ? a.filter((k: any) => HOME_ROOMS.indexOf(k) >= 0) : null; }
 async function homeSet(token: any, list: any) {
   const m = await me(token, 'st');
@@ -1493,8 +1495,9 @@ async function homeSet(token: any, list: any) {
 async function lockList() { const v = await getSetting('gate.locks', {}); const o: any = {}; for (const k of Object.keys(LOCK_ROOMS)) o[k] = !!(v && v[k]); return o; }
 async function gateLocks(token: any) {
   let sup = false, home: any = null;
-  if (token) { try { const m = await me(token, 'st'); sup = !!m.owner; home = await homeOf(m.id); } catch (e) { /* 출입증 없거나 끝남 = 운영자 아님 */ } }
-  return { locks: await lockList(), sup, home, rooms: LOCK_ROOMS };
+  let deny: string[] = [];
+  if (token) { try { const m = await me(token, 'st'); sup = !!m.owner; home = await homeOf(m.id); if (!sup) { const d = (await denies())[m.id]; if (Array.isArray(d)) deny = d; } } catch (e) { /* 출입증 없거나 끝남 = 운영자 아님 */ } }
+  return { locks: await lockList(), sup, home, rooms: LOCK_ROOMS, deny };
 }
 const ST_ACT: any = {
   setLock: async (m: Me, a: any) => {
@@ -1540,6 +1543,17 @@ const ST_ACT: any = {
     if (u.off) err("탈퇴한 사람입니다. 먼저 '다시 가입'을 눌러주세요.");
     await resetPinRow(u); await stLog(m.name, 'PIN 초기화', u.name, '', '임시 PIN');
     return { msg: u.name + ' 님 PIN을 ' + TEMP_PIN + '로 초기화했습니다. 휴대폰에서 다시 로그인하면 새 PIN을 정하게 됩니다.' };
+  },
+  // v82: 그 사람이 들어갈 수 있는 방 고르기 (못 들어가는 방 목록으로 저장)
+  setRooms: async (m: Me, a: any) => {
+    const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
+    const d: string[] = []; for (const k of (Array.isArray(a.deny) ? a.deny : [])) if (LOCK_ROOMS[String(k)] && d.indexOf(String(k)) < 0) d.push(String(k));
+    const v = await denies(), old: string[] = Array.isArray(v[u.id]) ? v[u.id] : [];
+    if (d.length) v[u.id] = d; else delete v[u.id];
+    await putSetting('gate.deny', v);
+    const nm = (L: string[]) => L.length ? L.map((k) => LOCK_ROOMS[k] || k).join(', ') : '없음';
+    await stLog(m.name, '못 들어가는 방', u.name, nm(old), nm(d));
+    return { msg: u.name + ' 님 들어갈 방을 바꿨습니다.' + (d.length ? ' (못 들어감: ' + nm(d) + ')' : ' (모든 방)') };
   },
   setPause: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
@@ -1601,7 +1615,7 @@ async function stAct(token: any, action: string, a: any) {
   if (m.mustChange) err('먼저 내 PIN을 바꿔 주세요.');
   const fn = ST_ACT[action]; if (!fn) err('없는 기능입니다: ' + action);
   const out = (await fn(m, a || {})) || {};
-  out.users = stView(await people(), await pauses());
+  out.users = stView(await people(), await pauses(), await denies());
   return out;
 }
 
