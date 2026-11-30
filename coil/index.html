@@ -396,6 +396,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
     </div>
     <div class="card" id="aScanCard">
       <h3 style="margin-top:0">📷 ② 라벨 QR 찍어 등록</h3>
+      <div id="aScanSlot"></div>
       <button class="btn" id="aScanGo" style="font-size:21px;padding:16px;background:var(--grn);border-color:var(--grn)">📷 라벨 QR 찍어 등록</button>
       <div style="display:flex;gap:8px;margin-top:8px"><input id="aNoIn" placeholder="QR이 안 되면 라벨 번호 (예: 701)" style="flex:1"><button class="btn gray sm" id="aNoGo" style="width:auto">열기</button></div>
     </div>
@@ -863,7 +864,8 @@ function start() {
 
 // ── 탭 ──
 function tab(name, keep) {
-  if (name !== 'move') { stopLive(); REG_SCAN = false; }
+  regScanEnd();
+  if (name !== 'move') stopLive();
   if (name === 'move' && !keep && USE_MODE === 'stk') { setUse('many'); if (USE_MODE === 'stk') return; } // v62: 재고조사는 재고 화면에서만 들어옴
   ['move', 'stock', 'hist', 'add', 'admin'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== name); });
   var lit = name === 'move' && USE_MODE === 'stk' ? 'stock' : name;
@@ -1703,7 +1705,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v78', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v79', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -1838,7 +1840,7 @@ function stopLive() {
   LIVE = null; $('scanVid').srcObject = null; $('scanTorch').classList.add('hide');
   $('scanBox').classList.add('hide'); if (LIVE_OK !== false) $('scanBtn').classList.remove('hide');
 }
-$('scanStop').onclick = stopLive;
+$('scanStop').onclick = function () { if (REG_SCAN) return regScanEnd(); stopLive(); };
 $('camHelpX').onclick = function () { $('camHelp').classList.add('hide'); ls('coilinv_camhide', String(Date.now())); };
 // v41: 카메라가 막힌 휴대폰은 처음부터 사진 찍기로 (누를 때마다 오류가 나지 않게). 안내 한 줄은 ✕ 누르면 3일 동안 안 보임
 var LIVE_RETRY = 0;
@@ -2367,7 +2369,19 @@ $('lpBlank').onclick = function (e) {
   }
 };
 // 라벨 QR 찍기 → 미등록 번호면 등록 화면
-$('aScanGo').onclick = function () { REG_SCAN = true; tab('move'); setTimeout(function () { if (!LIVE) $('scanBtn').click(); }, 150); toast('📷 라벨 QR을 비춰 주세요.', 2500); };
+// v79: 카메라를 등록 화면 안으로 옮겨서 찍음 (코일 사용 화면으로 안 넘어감). 끝나면 제자리로
+function camTo(where) {
+  var box = $('scanBox'), ph = $('scanPhoto'), hint = $('scanHint'), btn = $('scanBtn');
+  if (where === 'add') { $('aScanSlot').appendChild(box); $('aScanSlot').appendChild(ph); $('aScanSlot').appendChild(hint); }
+  else if (box.parentNode === $('aScanSlot')) { btn.parentNode.insertBefore(box, btn); btn.parentNode.insertBefore(ph, btn.nextSibling); ph.parentNode.insertBefore(hint, ph.nextSibling); }
+}
+function regScanEnd() { if (!REG_SCAN && $('scanBox').parentNode !== $('aScanSlot')) return; REG_SCAN = false; stopLive(); $('scanBox').classList.add('hide'); camTo('move'); $('aScanGo').classList.remove('hide'); }
+$('aScanGo').onclick = function () {
+  if ($('tab-add').classList.contains('hide')) tab('add');
+  REG_SCAN = true; camTo('add'); $('aScanGo').classList.add('hide');
+  $('scanBtn').onclick();
+  setTimeout(function () { if (REG_SCAN) $('scanHint').textContent = '등록할 라벨 QR을 비춰 주세요. 안 되면 아래에 라벨 번호를 넣으세요.'; window.scrollTo(0, $('aScanCard').getBoundingClientRect().top + window.scrollY - 110); }, 80);
+};
 $('aNoGo').onclick = function () { var no = qrNo($('aNoIn').value) || qrNo((INIT.prefix || 'C-') + String($('aNoIn').value).replace(/\D/g, '')); if (!no) return toast('라벨 번호를 넣어 주세요.'); $('aNoIn').value = ''; openBlank(normNoC(no)); };
 $('aNoIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('aNoGo').onclick(); });
 function normNoC(no) { var m = /(\d+)$/.exec(no), pre = (INIT.prefix || 'C-').toUpperCase(); if (!m || /^TEST/i.test(no)) return String(no).toUpperCase(); var d = String(Number(m[1])); return pre + ('000' + d).slice(-Math.max(3, d.length)); }
@@ -2381,9 +2395,9 @@ function openBlank(no) {
 }
 function regBlank(no) {
   if (!ME.admin) return toast('🏷️ ' + no + ' 는 아직 등록 안 된 라벨이에요. 관리자에게 등록을 부탁하세요.', 4500);
-  stopLive(); REG_SCAN = false; buzz(80);
+  regScanEnd(); stopLive(); REG_SCAN = false; buzz(80);
   A_NO = no; var b = BLANK[no] || {};
-  tab('add');
+  if ($('tab-add').classList.contains('hide')) tab('add');
   if (b.loc) { locParse(b.loc); locPaint(); }
   $('aNoHead').textContent = '🏷️ ' + no + ' 등록' + (b.loc ? ' · 📍 ' + b.loc : '');
   $('aForm').classList.remove('hide'); $('aVal').value = ''; aPrev(); quickMark();
