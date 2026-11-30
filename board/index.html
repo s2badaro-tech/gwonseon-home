@@ -486,7 +486,7 @@ function render() {
   function xGroups(j) { var g = {}, L = []; (j.extra || []).forEach(function (x) { var k = String(x.at).slice(0, 16) + '|' + x.reason; if (!g[k]) { g[k] = { reason: x.reason, at: x.at, who: x.who, kg: 0, rows: [] }; L.push(g[k]); } g[k].kg += x.used; g[k].rows.push(x); }); return L; }
   RECENT = R;
   $('recent').innerHTML = R.length ? R.map(function (j, ri) {
-    var XG = xGroups(j), xs = XG.length ? ' <span class="xu" onclick="openExtra(' + ri + ')">➕ 추가 사용 ' + XG.length + '건 (' + esc(XG.map(function (g) { return g.reason.split(' - ')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + ') ›</span>' : '';
+    var XG = xGroups(j), xs = XG.length ? ' <span class="xu" onclick="openExtra(' + ri + ')">🔁 재작업 ' + XG.length + '건 (' + esc(XG.map(function (g) { return g.reason.split(' - ')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + ') ›</span>' : '';
     return '<tr' + (j.rec && j.coil ? ' class="done"' : '') + '><td><b>' + esc(j.no) + '</b>' + (isTestNo(j.no) ? '<span class="tbadge">🧪</span>' : '') + '</td><td>' + esc(String(j.at).slice(5, 10)) + '</td><td>' + esc(j.kw) + '</td>' +
       '<td class="pg">' + (j.rec ? '<span class="bdg rec">기록 완료' + who(j.recBy) + '</span>' : '<span class="bdg no">기록 전</span>') + (j.coil ? '<span class="bdg coil">코일 등록 완료' + who(j.coilBy) + '</span>' : '<span class="bdg no">코일 등록 전</span>') + xs + '</td>' +
       '<td class="n">' + (j.coil ? nf(j.used) + 'kg' : '') + '</td><td class="sp" style="color:var(--sub)">' + (j.specList ? specChips(j, ri, 2) : top2(esc(j.specs))) + '</td></tr>';
@@ -599,7 +599,7 @@ function openSpecs(i) {
 }
 function openExtra(i) {
   var j = RECENT[i]; if (!j || !j.extra || !j.extra.length) return;
-  var h = '<h3>➕ ' + esc(j.no) + ' 추가 사용</h3><p class="note">처음 기록은 그대로 두고, 한 번 더 감은 코일만 따로 모았어요. 코일 합계 ' + nf(j.used) + 'kg 안에 들어 있어요.</p>' +
+  var h = '<h3>🔁 ' + esc(j.no) + ' 재작업</h3><p class="note">처음 기록은 그대로 두고, 처음부터 다시 감은(재작업) 코일만 따로 모았어요. 코일 합계 ' + nf(j.used) + 'kg 안에 들어 있어요.</p>' +
     '<table><tr><th>언제</th><th>누가</th><th>사유</th><th>코일</th><th>규격</th><th style="text-align:right">쓴 양</th></tr>' +
     j.extra.map(function (x) { return '<tr><td>' + esc(String(x.at).slice(5, 16)) + '</td><td>' + esc(x.who || '') + '</td><td><b>' + esc(x.reason) + '</b></td><td>' + esc(x.no) + '</td><td>' + esc(x.spec) + 'mm</td><td class="n">' + nf(x.used) + ' kg</td></tr>'; }).join('') + '</table>';
   openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');

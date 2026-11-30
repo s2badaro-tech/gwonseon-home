@@ -1056,6 +1056,7 @@ function renderJobs(pre, spec) {
 // v31: 작업기록 앱 화면 이름에 맞춤 (시트 탭 이름은 그대로 마그네틱코일)
 function srcName(s) { return s === '코일' || s === '마그네틱코일' || s === '마그네틱 코일' ? '전자브레이크' : s; }
 function pickJob(pre, j) {
+  if (pre === 'b' && BX.on && BX.job && j.no !== BX.job) return toast('🔁 ' + BX.job + ' 재작업 중에는 작업을 바꿀 수 없어요. 바꾸려면 [재작업 취소]를 누르세요.', 4500);
   $(pre + 'Job').value = j.no; CURJOB[pre] = j;
   var k = $(pre + 'Kw');
   if (j.kw && isFinite(n(j.kw))) { k.value = n(j.kw); k.placeholder = '예: 37'; }
@@ -1097,17 +1098,41 @@ function jobUsed() { var no = jobValue().split(/\s+/)[0]; return !!no && jobs().
 function renderBX() {
   var box = $('bExtra'); if (!box) return;
   if (!BX.on) {
-    box.innerHTML = (jobUsed() ? '<div class="warn" style="margin:0 0 6px">⚠️ 이 작업은 코일 사용이 <b>이미 저장</b>돼 있어요. 한 번 더 감는 거면 아래를 누르세요.</div>' : '') +
-      '<button type="button" class="btn gray" id="bxOn" style="font-size:17px">➕ 추가 사용 (한 번 더 감음)</button>';
-    return;
+    box.innerHTML = jobUsed() ? '<div class="muted" style="margin:0 0 6px">🧵 <b>코일 보충</b>: 이미 저장된 작업이에요. 감다가 무게가 모자라 타래를 더 쓴 거면 그 타래만 찍어 저장하세요. 이 작업에 더해져요.<br>🔁 처음부터 <b>다시 감은</b>(재작업) 거면 🕘 이력 → 이 작업 → [🔁 재작업]으로 하세요.</div>' : '';
+    bxLock(); return;
   }
-  box.innerHTML = '<div class="card" style="margin:0;border:3px solid var(--org)"><div class="t"><b style="font-size:18px;color:var(--org)">➕ 추가 사용</b><button type="button" class="btn gray sm" id="bxOff" style="width:auto">취소</button></div>' +
+  box.innerHTML = '<div class="card" style="margin:0;border:3px solid var(--org)"><div class="t"><b style="font-size:18px;color:var(--org)">🔁 재작업' + (BX.job ? ' · ' + esc(BX.job) : '') + '</b><button type="button" class="btn gray sm" id="bxOff" style="width:auto">재작업 취소</button></div>' +
     '<div class="muted" style="margin:4px 0 6px">왜 다시 감았나요? 처음 기록은 그대로 두고, 관리자에게 알려요.</div>' +
     '<div class="seg" id="bxReason">' + BX_REASONS.map(function (r) { return '<button type="button" data-v="' + r + '"' + (BX.reason === r ? ' class="on"' : '') + '>' + r + '</button>'; }).join('') + '</div>' +
     '<input id="bxNote" maxlength="80" style="margin-top:8px" placeholder="' + (BX.reason === '기타' ? '이유를 꼭 한 줄 적어 주세요' : '메모 (안 적어도 됨)') + '" value="' + esc(BX.note) + '"></div>';
+  bxLock();
 }
+// v75: 추가 작업은 🕘 이력의 작업 묶음에서 시작 → 작업번호·kW 자동, 추가 작업 중엔 못 고침, 위 알림 칸에 '추가 작업 중'
+var LOW_TXT = '';
+function lowShow() {
+  var t = (BX.on && BX.job ? '🔁 재작업 중: ' + BX.job + (BX.reason ? ' (' + BX.reason + ')' : '') : '') + (LOW_TXT ? (BX.on && BX.job ? ' · ' : '') + LOW_TXT : '');
+  $('lowBanner').textContent = t; $('lowBanner').classList.toggle('hide', !t);
+}
+function bxLock() {
+  var lk = !!(BX.on && BX.job);
+  ['bJob', 'bKw'].forEach(function (id) { var e = $(id); if (!e) return; e.readOnly = lk; e.style.background = lk ? '#fff3e0' : ''; });
+  if ($('bJobs')) $('bJobs').style.opacity = lk ? '.45' : '';
+  lowShow();
+}
+function startExtra(job, kw) {
+  if (BX.on && BX.job && BX.job !== job) return toast('🔁 지금 ' + BX.job + ' 재작업 중이에요. 먼저 끝내거나 [재작업 취소]를 누르세요.', 4500);
+  tab('move'); if (USE_MODE !== 'many') setUse('many');
+  BX = { on: false, reason: '', note: '' };
+  var j = jobs().filter(function (x) { return x.no === job; })[0];
+  if (j) { JOB_MANUAL.b = true; pickJob('b', j); }
+  else { bSwitch(job); $('bJob').value = job; ls('coilinv_job', job); ls('coilinv_jobtouch', String(Date.now())); loadDone(); }
+  if (kw) { $('bKw').value = kw; ls('coilinv_kw', kw); }
+  BX = { on: true, reason: '', note: '', job: job }; bxKeep(); renderBX(); renderFit('b', j || null);
+  setTimeout(function () { try { $('bExtra').scrollIntoView({ block: 'center' }); } catch (e) {} }, 300);
+  toast('🔁 ' + job + ' 재작업 — 사유를 고르고 쓴 타래 QR을 찍으세요.', 4000);
+}
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-xjob]'); if (!b) return; startExtra(b.dataset.xjob, b.dataset.xkw); });
 $('bExtra').addEventListener('click', function (e) {
-  if (e.target.closest('#bxOn')) { BX.on = true; bxKeep(); renderBX(); return; }
   if (e.target.closest('#bxOff')) { BX = { on: false, reason: '', note: '' }; bxKeep(); renderBX(); return; }
   var r = e.target.closest('#bxReason [data-v]'); if (r) { BX.reason = r.dataset.v; bxKeep(); renderBX(); if (BX.reason === '기타') $('bxNote').focus(); }
 });
@@ -1180,6 +1205,7 @@ function histGroups(rows, plans) {
     return '<div class="it jobG"><div style="font-size:18px;font-weight:900">📋 ' + esc(t) + '</div>' +
       '<div class="muted" style="font-size:13px;margin-bottom:4px">' + (g.w && g.w.length ? '👷 ' + esc(g.w.join(', ')) + ' · ' : '') + (g.kw ? esc(g.kw) + 'kW · ' : '') + '작업 날짜 ' + md(g.d1) + (g.d2 && g.d2 !== g.d1 ? '~' + md(g.d2) : '') + '</div>' +
       jobTable(g.L) + planLine((plans || {})[t]) +
+      '<button type="button" class="btn gray sm" data-xjob="' + esc(t) + '" data-xkw="' + esc(g.kw) + '" style="margin-top:8px;width:auto">🔁 재작업</button><div class="muted" style="margin-top:4px">재작업 = 처음부터 다시 감았을 때만 눌러요 (사유 필수). 코일 보충(감다가 무게가 모자라 타래를 더 쓴 것)은 코일 사용에서 이 작업을 골라 찍으면 돼요.</div>' +
       '<details style="margin-top:6px"><summary>기록 ' + g.L.length + '줄 보기 <span class="muted" style="font-weight:400">(✏️ 고치기)</span></summary>' + histHtml(g.L.slice().reverse(), false) + '</details></div>';
   }).join('') + (rest.length ? (gl.length ? '<h3 style="margin:14px 0 6px">그 밖의 기록 (작업번호 없는 쓰기, 등록, 무게 맞추기, 취소)</h3>' : '') + histHtml(rest, false) : '');
 }
@@ -1208,7 +1234,7 @@ $('bJob').addEventListener('change', function () { bSwitch($('bJob').value.trim(
 function endJob(quiet, afterSave) {
   if (BATCH && BATCH.items.length) { if (!quiet) toast('⚠️ 저장 안 한 코일이 ' + BATCH.items.length + '개 있어요. 먼저 무게를 적고 [저장하고 작업 끝]을 누르세요.', 4000); return false; }
   $('bJob').value = ''; $('bKw').value = ''; ls('coilinv_job', null); ls('coilinv_kw', null); ls('coilinv_jobtouch', null); JOB_MANUAL.b = false; BJOB = ''; bKeep();
-  BX = { on: false, reason: '', note: '' }; bxKeep();
+  BX = { on: false, reason: '', note: '' }; bxKeep(); renderBX();
   $('bFit').innerHTML = ''; if (!afterSave) $('bDone').innerHTML = ''; renderJobs('b', '');
   if (quiet) toast('⏰ 1시간 동안 안 써서 작업을 비웠어요. 다음 작업을 고르세요.', 3000); else if (afterSave) toast('✅ 저장하고 작업을 끝냈어요. 더 쓴 게 생기면 작업 목록에서 그 작업을 다시 누르세요.', 5000);
   if (!afterSave) try { $('bJobs').scrollIntoView({ block: 'center' }); } catch (e) {}
@@ -1508,9 +1534,9 @@ $('bSave').onclick = function () {
   if (!kw) return toast('kW를 넣어주세요.');
   var none = BATCH.items.filter(function (x) { return !String(x.val).trim(); });
   if (none.length) { var f = document.querySelector('#bList .bVal[data-i="' + BATCH.items.indexOf(none[0]) + '"]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return toast('✍️ 무게를 안 적은 타래가 ' + none.length + '개 있어요: ' + none.map(function (x) { return x.coil.no; }).join(', '), 5000); }
-  if (BX.on && !BX.reason) { $('bExtra').scrollIntoView({ block: 'center' }); return toast('➕ 추가 사용 사유를 골라 주세요.', 3500); }
+  if (BX.on && !BX.reason) { $('bExtra').scrollIntoView({ block: 'center' }); return toast('🔁 재작업 사유를 골라 주세요.', 3500); }
   if (BX.on && BX.reason === '기타' && !String(BX.note).trim()) { $('bxNote').focus(); return toast('기타를 골랐으면 이유를 한 줄 적어 주세요.', 3500); }
-  if (!BX.on && jobUsed() && !confirm('이 작업은 코일 사용이 이미 저장돼 있어요.\n\n처음 감기에 이어서 쓴 것이면 [확인]\n한 번 더 감은 것이면 [취소] 누르고 ➕ 추가 사용을 고르세요.')) { $('bExtra').scrollIntoView({ block: 'center' }); return; }
+  // v76: 저장한 작업을 다시 골라도 그냥 코일 보충으로 저장 (확인창 없음). 재작업은 이력 → [🔁 재작업]
   var bad = BATCH.items.filter(function (x) { return !bCalc(x).ok; });
   if (bad.length) return toast('⚠️ ' + bad.map(function (x) { return x.coil.no; }).join(', ') + ' 의 저울 무게를 확인하세요.', 4500);
   var w = [];
@@ -1518,7 +1544,7 @@ $('bSave').onclick = function () {
   var kn = n(kw); if (!isFinite(kn) || kn <= 0 || kn > 5000) w.push('· kW ' + kw + ' (보통 0.1 ~ 5000)');
   var em = BATCH.items.filter(function (x) { return bCalc(x).empty; }).map(function (x) { return x.coil.no; });
   var ex = BX.on ? { reason: BX.reason, note: String(BX.note || '').trim() } : null;
-  if (!confirm('작업 ' + job + ' (' + kw + 'kW) 으로 ' + BATCH.items.length + '개를 저장하고 이 작업을 끝낼까요?' + (ex ? '\n➕ 추가 사용: ' + ex.reason + (ex.note ? ' - ' + ex.note : '') : '') + (em.length ? '\n🏁 다 씀(소진): ' + em.join(', ') : '') + (w.length ? '\n\n⚠️ 확인해 주세요\n' + w.join('\n') : ''))) return;
+  if (!confirm('작업 ' + job + ' (' + kw + 'kW) 으로 ' + BATCH.items.length + '개를 저장하고 이 작업을 끝낼까요?' + (ex ? '\n🔁 재작업: ' + ex.reason + (ex.note ? ' - ' + ex.note : '') : '') + (em.length ? '\n🏁 다 씀(소진): ' + em.join(', ') : '') + (w.length ? '\n\n⚠️ 확인해 주세요\n' + w.join('\n') : ''))) return;
   ls('coilinv_job', job); ls('coilinv_kw', kw); $('uJob').value = job; $('uKw').value = kw;
   var list = BATCH.items.slice(), saved = 0, kept = 0, tot = 0, fail = [];
   list.reduce(function (p, x) {
@@ -1642,14 +1668,14 @@ $('mSave').onclick = function () {
   submit('saveMove', a, CUR.no + ' ' + TYPE + ' ' + a.value + 'kg').then(function (r) {
     if (!r) { var c0 = calcAfter(); if (c0) localRem(a.no, c0.after); $('mVal').value = ''; toast('📱 휴대폰에 저장했어요. 신호가 돌아오면 자동으로 올립니다', 4000); if (CUR) showLocal(); return; }
     toast(r.no + ' ' + TYPE + ' 저장: ' + r.before + ' → ' + r.after + 'kg', 3500);
-    if (r.low) { $('lowBanner').textContent = '⚠️ ' + r.low; $('lowBanner').classList.remove('hide'); } else $('lowBanner').classList.add('hide');
+    LOW_TXT = r.low ? '⚠️ ' + r.low : ''; lowShow();
     loadCoil(r.no); refreshStock();
   }, function () {});
 };
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v74', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v76', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -1871,7 +1897,7 @@ $('uSave').onclick = function () {
   submit('saveMove', a, CUR.no + ' 저울 ' + v + 'kg (' + a.target + ')').then(function (r) {
     if (!r) { localRem(a.no, r2(v - curTare())); $('uVal').value = ''; toast('📱 쓴 양 ' + used + 'kg 휴대폰에 저장. 남은 선 ' + r2(v - curTare()) + 'kg (신호가 돌아오면 자동으로 올림)', 4500); if (CUR) showLocal(); return; }
     toast(r.no + ' 쓴 양 ' + r2(-r.delta) + 'kg 기록. 남은 선 ' + r.after + 'kg' + (r.tareMsg ? ' (' + r.tareMsg + ')' : ''), 4000);
-    if (r.low) { $('lowBanner').textContent = '⚠️ ' + r.low; $('lowBanner').classList.remove('hide'); } else $('lowBanner').classList.add('hide');
+    LOW_TXT = r.low ? '⚠️ ' + r.low : ''; lowShow();
     loadCoil(r.no); refreshStock();
   }, function () {});
 };
@@ -2092,8 +2118,7 @@ function renderStock(list) {
   var txt = low.length ? '⚠️ 재고 부족 ' + low.length + '개: ' + low.map(function (s) { return (s.type && s.type !== '일반 환선' ? s.type : s.spec + 'mm ' + s.kind) + (s.order ? '(발주완료)' : ''); }).join(', ') : '';
   $('stockWarn').textContent = txt; $('stockWarn').classList.toggle('hide', !low.length);
   var noOrder = low.filter(function (s) { return !s.order; });
-  $('lowBanner').textContent = noOrder.length ? '⚠️ 발주 안 된 부족 규격 ' + noOrder.length + '개 — 재고현황에서 확인' : '';
-  $('lowBanner').classList.toggle('hide', !noOrder.length);
+  LOW_TXT = noOrder.length ? '⚠️ 발주 안 된 부족 규격 ' + noOrder.length + '개 — 재고현황에서 확인' : ''; lowShow();
   var tot = 0, cnt = 0, lowT = list.filter(function (s) { return s.low; }); list.forEach(function (x) { tot += x.total; cnt += x.count; });
   $('stockTiles').innerHTML = '<div class="tile"><div class="v">' + r2(tot) + '<small style="font-size:14px">kg</small></div><div class="l">전체 재고</div></div>' +
     '<div class="tile"><div class="v">' + cnt + '</div><div class="l">사용중 타래</div></div>' +
