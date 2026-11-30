@@ -37,6 +37,22 @@
   .info{background:#2e7d32}
   .wait{background:var(--wait);color:var(--waitink);box-shadow:none;border:.8vw dashed #c3c9d2}
   .wait .nm{font-size:6vw}
+  /* v19: 빈칸 (고른 방이 6개보다 적을 때) / 7~8개면 한 줄 더 (칸을 낮게) */
+  .room.empty{visibility:hidden}
+  .grid.g8{gap:3.2vw 4vw}
+  .grid.g8 .room{height:33vw}
+  .grid.g8 .room .ic{font-size:10vw;margin-bottom:1.8vw}
+  .grid.g8 .room .nm{font-size:6vw}
+  .grid.g8 .room.wait .nm{font-size:5.4vw}
+  /* v19: 홈 화면 방 고르기 */
+  .pick{max-height:62vh;overflow:auto;margin:0 -1vw;padding:0 1vw}
+  .pk{display:flex;align-items:center;gap:3vw;width:100%;margin:0 0 2vw!important;height:12vw!important;padding:0 4vw;border:.5vw solid #d5dae1!important;
+    background:#fff!important;color:#1d2430!important;font-size:4.8vw!important;font-weight:700;text-align:left;border-radius:3vw}
+  .pk .bx{width:6.5vw;height:6.5vw;border-radius:1.5vw;border:.6vw solid #9aa3b0;display:flex;align-items:center;justify-content:center;font-size:4.4vw;color:#fff;flex:none}
+  .pk.on{border-color:#1f6fb2!important;background:#eaf3fb!important}
+  .pk.on .bx{background:#1f6fb2;border-color:#1f6fb2}
+  .pk .lk2{margin-left:auto;font-size:3.6vw;color:#c62828}
+  .pkCnt{font-size:4.2vw;color:var(--sub);margin:-1vw 0 3vw}
   /* v18: 잠긴 방 (업데이트 중) — 운영자만 들어감 */
   .room{position:relative}
   .room .lock{display:none;position:absolute;top:2.5vw;right:2.5vw;background:rgba(0,0,0,.35);color:#fff;border-radius:3vw;padding:.8vw 2.2vw;font-size:3.6vw;font-weight:700}
@@ -92,18 +108,8 @@
   <div class="brand">POSCO GY솔루션</div>
   <h1>🔧 권선 작업실</h1>
   <div class="date" id="d"></div>
-  <div class="grid">
-    <button class="room coil" data-url="./coil/" data-room="coil">
-      <span class="ic">🧵</span><span class="nm">코일 관리</span><span class="lock">🔒 업데이트 중</span></button>
-    <button class="room work" data-url="./worklog/" data-room="worklog">
-      <span class="ic">📒</span><span class="nm">작업기록</span><span class="lock">🔒 업데이트 중</span></button>
-    <!-- v17 (2026-11-29): 작업 중 칸 하나를 권선 자료실로 (결선 배열도 등 계산기·공부 자료) -->
-    <button class="room info" data-url="./info/" data-room="info">
-      <span class="ic">📚</span><span class="nm">권선 자료실</span><span class="lock">🔒 업데이트 중</span></button>
-    <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
-    <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
-    <button class="room wait"><span class="ic">🚧</span><span class="nm">작업 중</span></button>
-  </div>
+  <!-- v19 (2026-11-30): 방은 사람마다 골라서 (👤 → 🏠 홈 화면 방 고르기). 6개 이하 = 2×3, 7~8개 = 2×4 -->
+  <div class="grid" id="grid"></div>
   <button class="inst" id="inst">📲 휴대폰에 앱으로 설치</button>
   <!-- v10: Help Desk = 카카오톡 1:1 오픈채팅 (전화번호 대신, 공개해도 되는 링크) -->
   <a class="help kakao" href="https://open.kakao.com/o/slYp4SYi" target="_blank" rel="noopener"><span class="ph">💬</span><span class="tx">Help Desk (카카오톡)</span></a>
@@ -132,9 +138,18 @@
 </div>
 <div class="sheet" id="meSheet"><div class="box">
   <h2 id="meTitle">👤</h2>
+  <button id="meHome">🏠 홈 화면 방 고르기</button>
   <button id="mePin">🔑 PIN 바꾸기</button>
   <button id="meOut" style="background:#c62828">로그아웃 (작업기록·코일 모두)</button>
   <button id="meClose" style="background:#e3e6eb;color:#1d2430">닫기</button>
+</div></div>
+<!-- v19: 홈 화면 방 고르기 (사람마다 저장, 최대 8개) -->
+<div class="sheet" id="pkSheet"><div class="box">
+  <h2>🏠 홈 화면 방 고르기</h2>
+  <div class="pkCnt" id="pkCnt"></div>
+  <div class="pick" id="pick"></div>
+  <button id="pkSave">저장</button>
+  <button id="pkClose" style="background:#e3e6eb;color:#1d2430">닫기</button>
 </div></div>
 <div class="sheet" id="sheet"><div class="box">
   <h2>📲 아이폰에 설치하기</h2>
@@ -149,7 +164,7 @@
 <script>
   var n=new Date(),w='일월화수목금토';
   document.getElementById('d').textContent=(n.getMonth()+1)+'월 '+n.getDate()+'일 ('+w[n.getDay()]+')';
-  var t=document.getElementById('t'),tm;
+  var t=document.getElementById('t'),tm, $=function(i){return document.getElementById(i);};
   // v2026-11-29: 방으로 갈 때 GW.go → 방의 🏠·뒤로가기가 '한 칸 뒤로'라 화면이 쌓이지 않음
   function go(u){
     try{ if(window.GW&&GW.go&&window.top===window){ GW.go(u); return; } window.top.location.href=u; }
@@ -157,17 +172,31 @@
   }
   window.addEventListener('pageshow',function(){ if(window.GW&&GW.atGate) GW.atGate(); });
   // 뒤로가기: 열린 창(내 정보·설치 안내·PIN 바꾸기)부터 닫고, 없으면 앱 나가기
-  if(window.GW&&GW.backGuard) GW.backGuard([['#sheet','#sheetOk'],['#meSheet','#meClose'],['#pnForm','#pnCancel']]);
-  document.querySelectorAll('.room,.gear').forEach(function(b){
-    b.addEventListener('click',function(){
+  if(window.GW&&GW.backGuard) GW.backGuard([['#sheet','#sheetOk'],['#meSheet','#meClose'],['#pkSheet','#pkClose'],['#pnForm','#pnCancel']]);
+  // ── v19: 방 목록. 공사중1~10은 아직 내용 없는 자리 (누르면 '아직 만드는 중')
+  var ROOMS={coil:{ic:'🧵',nm:'코일 관리',c:'coil',u:'./coil/'},worklog:{ic:'📒',nm:'작업기록',c:'work',u:'./worklog/'},info:{ic:'📚',nm:'권선 자료실',c:'info',u:'./info/'}};
+  var ORDER=['coil','worklog','info'];
+  for(var i=1;i<=10;i++){ ROOMS['wip'+i]={ic:'🚧',nm:'공사중'+i,c:'wait'}; ORDER.push('wip'+i); }
+  var DEF=['coil','worklog','info','wip1','wip2','wip3'], MAX=8;
+  function homeList(){ var h=null; try{ h=JSON.parse(localStorage.getItem('gw_home')||'null'); }catch(e){}
+    if(!h||!h.list||h.name!==GW.name()) return DEF.slice();
+    var a=h.list.filter(function(k){return ROOMS[k];}); return a.length?a.slice(0,MAX):DEF.slice(); }
+  function homeKeep(list){ try{ localStorage.setItem('gw_home',JSON.stringify({name:GW.name(),list:list})); }catch(e){} }
+  function drawRooms(){ var L=homeList(), n=L.length<=6?6:8, g=$('grid'), h='';
+    for(var j=0;j<n;j++){ var k=L[j], r=ROOMS[k];
+      if(!r){ h+='<div class="room empty"></div>'; continue; }
+      h+='<button class="room '+r.c+'" data-room="'+k+'"'+(r.u?' data-url="'+r.u+'"':'')+'><span class="ic">'+r.ic+'</span><span class="nm">'+r.nm+'</span><span class="lock">🔒 업데이트 중</span></button>'; }
+    g.className='grid'+(n===8?' g8':''); g.innerHTML=h;
+    try{ showLocks(JSON.parse(localStorage.getItem('gw_locks')||'null')); }catch(e){} }
+  function toast(msg,ms){ t.textContent=msg; t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on'); t.textContent='아직 만드는 중입니다';},ms||3000); }
+  function tap(b){
       var u=b.getAttribute('data-url'), rm=b.getAttribute('data-room');
-      if(rm && GW.lockedNow && GW.lockedNow(rm)){ // v18: 잠긴 방은 운영자만
-        t.textContent='🔧 지금 업데이트 중이에요. 잠시 후 다시 들어와 주세요'; t.classList.add('on'); clearTimeout(tm);
-        tm=setTimeout(function(){t.classList.remove('on'); t.textContent='아직 만드는 중입니다';},3000); return; }
+      if(rm && GW.lockedNow && GW.lockedNow(rm)){ toast('🔧 지금 업데이트 중이에요. 잠시 후 다시 들어와 주세요'); return; } // v18: 잠긴 방은 운영자만
       if(u){ go(u); return; }
-      t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on')},1500);
-    });
-  });
+      toast('아직 만드는 중입니다',1500);
+  }
+  $('grid').addEventListener('click',function(e){ var b=e.target.closest('.room[data-room]'); if(b) tap(b); });
+  $('gear').addEventListener('click',function(){ tap($('gear')); });
   // ── 앱으로 설치: 안드로이드 크롬은 버튼 한 번, 아이폰은 방법 안내. 이미 앱으로 열었으면 버튼 숨김
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   var ib = document.getElementById('inst'), sh = document.getElementById('sheet'), dp = null;
@@ -182,7 +211,7 @@
   });
   document.getElementById('sheetOk').addEventListener('click', function () { sh.classList.remove('on'); });
   // ── v6: 한 번 로그인 ──
-  var $=function(i){return document.getElementById(i);}, lg=$('lg'), pinTmp='';
+  var lg=$('lg'), pinTmp='';
   // ⚙ 설정방은 운영자만 (아직 설정방 출입증이 없으면 일단 보여 줌 — 들어가면 설정방이 다시 확인)
   function showMe(){ var nm=GW.name(); $('meBtn').textContent='👤 '+nm; $('meBtn').classList.add('on'); $('gear').style.display=(GW.isSup()||!GW.stToken())?'':'none'; }
   function showLogin(msg){ $('meBtn').classList.remove('on'); $('gear').style.display='none'; $('lgForm').style.display=''; $('pnForm').style.display='none';
@@ -197,7 +226,7 @@
     if(!nm||!p){ $('lgErr').textContent='이름과 PIN을 모두 넣어 주세요.'; return; }
     b.disabled=true; b.textContent='확인 중…'; $('lgErr').textContent='';
     GW.login(nm,p).then(function(r){
-      showMe();
+      showMe(); refreshLocks();
       if(r.mustChange){ pinTmp=p; showPin(true); } else lg.classList.remove('on');
     },function(e){ $('lgErr').textContent=e.message; }).then(function(){ b.disabled=false; b.textContent='들어가기'; });
   });
@@ -218,11 +247,28 @@
   $('meClose').addEventListener('click',function(){ $('meSheet').classList.remove('on'); });
   $('mePin').addEventListener('click',function(){ $('meSheet').classList.remove('on'); showPin(false); });
   $('meOut').addEventListener('click',function(){ if(!confirm('로그아웃할까요? 작업기록·코일 관리 모두 다시 이름과 PIN이 필요합니다.')) return;
-    GW.logout(); $('meSheet').classList.remove('on'); showLogin(); });
+    GW.logout(); $('meSheet').classList.remove('on'); showLogin(); drawRooms(); });
   // v18: 방 잠금 표시 (운영자는 🔒 표시만 보고 들어갈 수 있음)
   function showLocks(st){ document.querySelectorAll('.room[data-room]').forEach(function(b){
     var on=!!(st&&st.locks&&st.locks[b.getAttribute('data-room')]); b.classList.toggle('locked',on); b.classList.toggle('sup',!!(st&&st.sup)); }); }
-  function refreshLocks(){ if(GW.locks){ try{ showLocks(JSON.parse(localStorage.getItem('gw_locks')||'null')); }catch(e){} GW.locks().then(function(st){ showLocks(st); if(GW.loggedIn()) showMe(); }); } }
+  function refreshLocks(){ drawRooms(); if(GW.locks){ GW.locks().then(function(st){
+    if(st&&st.home&&st.home.length&&GW.loggedIn()&&!pkOpen){ var o=JSON.stringify(homeList()); homeKeep(st.home); if(JSON.stringify(homeList())!==o) drawRooms(); }
+    showLocks(st); if(GW.loggedIn()) showMe(); }); } }
+  // ── v19: 🏠 홈 화면 방 고르기 (누구나, 자기 홈 화면만. 서버에 사람마다 저장 → 다른 휴대폰에서도 같음)
+  var pkSel=[], pkOpen=false;
+  function pkDraw(){ var c=(function(){try{return JSON.parse(localStorage.getItem('gw_locks')||'null')||{};}catch(e){return {};}})(), lk=c.locks||{};
+    $('pick').innerHTML=ORDER.map(function(k){ var r=ROOMS[k], on=pkSel.indexOf(k)>=0;
+      return '<button type="button" class="pk'+(on?' on':'')+'" data-k="'+k+'"><span class="bx">'+(on?'✓':'')+'</span>'+r.ic+' '+r.nm+(lk[k]?'<span class="lk2">🔒 업데이트 중</span>':'')+'</button>'; }).join('');
+    var n=pkSel.length; $('pkCnt').innerHTML='<b>'+n+'개</b> 골랐어요 (최대 '+MAX+'개). '+(n<=6?'6칸 화면'+(n<6?', 남는 '+(6-n)+'칸은 빈칸':''):'8칸 화면'+(n<8?', 남는 1칸은 빈칸':''));
+    $('pkSave').disabled=!n; }
+  $('pick').addEventListener('click',function(e){ var b=e.target.closest('.pk'); if(!b) return; var k=b.getAttribute('data-k'), i=pkSel.indexOf(k);
+    if(i>=0) pkSel.splice(i,1); else { if(pkSel.length>=MAX){ toast('홈 화면에는 '+MAX+'개까지 고를 수 있어요'); return; } pkSel.push(k); }
+    pkSel.sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b);}); pkDraw(); });
+  $('meHome').addEventListener('click',function(){ $('meSheet').classList.remove('on'); pkSel=homeList(); pkOpen=true; pkDraw(); $('pkSheet').classList.add('on'); });
+  $('pkClose').addEventListener('click',function(){ pkOpen=false; $('pkSheet').classList.remove('on'); });
+  $('pkSave').addEventListener('click',function(){ if(!pkSel.length) return; var b=$('pkSave'), L=pkSel.slice();
+    homeKeep(L); drawRooms(); pkOpen=false; $('pkSheet').classList.remove('on'); b.disabled=true;
+    GW.stPost('homeSet',[GW.stToken(),L]).then(function(){ toast('✅ 홈 화면을 바꿨어요'); },function(e){ toast('이 휴대폰에만 저장했어요 ('+e.message+')',4000); }).then(function(){ b.disabled=false; }); });
   refreshLocks();
   window.addEventListener('pageshow',function(e){ if(e.persisted) refreshLocks(); });
   if(GW.loggedIn()) showMe(); else showLogin();
