@@ -512,7 +512,9 @@ const WL_ADMIN: any = {
   getOpts: async () => ({ editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }),
   setOpt: async (_m: Me, a: any) => { if (a.key === 'editOwnOnly') await putSetting('wl.editOwnOnly', !!a.on); return { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }; },
   // 숨길 칸 · 선택목록 (예전 시트 '설정' 탭 D·F·G열)
-  getLists: async () => ({ hidden: await getSetting('wl.hidden', []), lists: await getSetting('wl.lists', {}) }),
+  // v83: 관리 화면에서 모터/전자브레이크 칸을 나눠 보여 주려고 칸 목록(이름·종류·기본 버튼)도 같이 보냄
+  getLists: async () => ({ hidden: await getSetting('wl.hidden', []), lists: await getSetting('wl.lists', {}),
+    fields: Object.fromEntries(Object.keys(KINDS).map((k) => [k, KINDS[k].fields.filter((f: any) => (FORM_GONE[k] || []).indexOf(f[0]) < 0).map((f: any) => ({ key: f[0], label: f[1], type: f[2], opts: f[3] || [] }))])) }),
   setLists: async (m: Me, a: any) => {
     const hidden = String(a.hidden || '').split(/\n/).map((x) => x.trim()).filter(String);
     const lists: any = {};
@@ -566,7 +568,7 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v80';
+const CO_VERSION = 'v83';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
 const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {

@@ -168,6 +168,13 @@
   .adm > summary::-webkit-details-marker { display:none; }
   .adm > summary::after { content:'펼치기'; float:right; color:var(--sub); font-size:14px; font-weight:400; } /* v50: 운영자방과 같은 모양 */
   .adm[open] > summary::after { content:'접기'; }
+  .lsk { border-top:1px solid var(--line); margin-top:8px; }
+  .lsk > summary { padding:12px 0; font-size:16px; font-weight:700; cursor:pointer; }
+  .lsk > summary .n { font-weight:400; color:var(--sub); font-size:14px; margin-left:6px; }
+  .lsrow { padding:8px 0; border-top:1px solid #eef1f5; }
+  .lschk { display:flex; align-items:center; gap:8px; font-size:16px; margin:0; }
+  .lschk input { width:22px; height:22px; }
+  .lsin { margin-top:6px; width:100%; font-size:15px; }
   .adm > summary .n { font-weight:400; color:var(--sub); font-size:14px; margin-left:6px; }
   .adm .in { padding:0 14px 14px; }
   .urow { border-top:1px solid #eef1f5; padding:10px 0; font-size:15px; }
@@ -1510,21 +1517,49 @@ function admLinks(el) {
       (l.photos ? '<a class="linkbtn" target="_blank" rel="noopener" href="' + esc(l.photos) + '">🖼️ 사진 폴더 열기 (구글 드라이브)</a>' : '');
   }).catch(admErr(el));
 }
+// v51: 숨길 칸·버튼 목록을 모터 / 전자브레이크로 나눠 실제 칸 목록으로 보여 줌. 저장은 늘 '모터:칸' '코일:칸'으로 (헷갈림 없음)
+var LSB = null, LSB_KINDS = [['motor', '모터', '모터:'], ['coil', '전자브레이크', '코일:']], LSB_BTN = ['pick', 'list', 'select'];
 function admListsBox(el) {
-  el.innerHTML = '<div class="note">입력 화면에서 숨길 칸과 버튼으로 나오는 값입니다. 숨길 칸은 한 줄에 하나 (한쪽만: 모터:리드수, 코일:제조사). 버튼 목록은 한 줄에 <b>칸 제목 = 값, 값</b>.</div>' +
-    '<label>숨길 칸</label><textarea id="lsHidden" rows="4"></textarea>' +
-    '<label>버튼 목록</label><textarea id="lsLists" rows="8"></textarea>' +
-    '<button class="btn sub" id="lsSave" style="margin-top:6px" onclick="admLists()">💾 저장하고 바로 반영</button>';
+  el.innerHTML = '<div class="note">불러오는 중…</div>';
   adm('getLists').then(function (r) {
-    document.getElementById('lsHidden').value = (r.hidden || []).join('\n');
-    document.getElementById('lsLists').value = Object.keys(r.lists || {}).map(function (k) { return k + ' = ' + r.lists[k].join(', '); }).join('\n');
+    if (!r.fields) { el.innerHTML = '<div class="err">서버가 아직 옛 버전이에요.</div>'; return; }
+    LSB = r; var H = {}, L = r.lists || {};
+    (r.hidden || []).forEach(function (t) { H[String(t).replace(/\s*:\s*/, ':').trim()] = 1; });
+    var h = '<div class="note">보이기를 끄면 기록하기 화면에서 그 칸이 숨어요(저장된 값은 그대로). 버튼 값은 쉼표로 나눠 적어요.</div>';
+    LSB_KINDS.forEach(function (K) {
+      var fs = r.fields[K[0]] || [], nh = 0;
+      var rows = fs.map(function (f, i) {
+        var hid = !!(H[K[2] + f.label] || H[f.label]); if (hid) nh++;
+        var btn = LSB_BTN.indexOf(f.type) >= 0, cur = L[K[2] + f.label] || L[f.label] || f.opts;
+        return '<div class="lsrow"><label class="lschk"><input type="checkbox" id="lsv_' + K[0] + '_' + i + '"' + (hid ? '' : ' checked') + '> ' + esc(f.label) + '</label>' +
+          (btn ? '<input class="lsin" id="lso_' + K[0] + '_' + i + '" value="' + esc(cur.join(', ')) + '" placeholder="' + esc(f.opts.join(', ')) + '">' : '') + '</div>';
+      }).join('');
+      h += '<details class="lsk"><summary>' + K[1] + ' 칸 <span class="n">' + fs.length + '개 · 숨김 ' + nh + '</span></summary>' + rows + '</details>';
+    });
+    h += '<button class="btn sub" id="lsSave" style="margin-top:8px" onclick="admLists()">저장하고 바로 반영</button>';
+    el.innerHTML = h;
   }).catch(admErr(el));
 }
 function admLists() {
+  if (!LSB) return;
+  var hidden = [], lists = [], known = {};
+  LSB_KINDS.forEach(function (K) {
+    (LSB.fields[K[0]] || []).forEach(function (f, i) {
+      known[f.label] = 1; known[K[2] + f.label] = 1;
+      if (!document.getElementById('lsv_' + K[0] + '_' + i).checked) hidden.push(K[2] + f.label);
+      var o = document.getElementById('lso_' + K[0] + '_' + i); if (!o) return;
+      var vals = o.value.split(/[,，、]/).map(function (x) { return x.trim(); }).filter(String);
+      if (vals.length && vals.join(',') !== f.opts.join(',')) lists.push(K[2] + f.label + ' = ' + vals.join(', ')); // 기본값과 같으면 안 적음
+    });
+  });
+  // 어느 칸에도 안 맞는 옛 줄은 지우지 않고 그대로 둠
+  (LSB.hidden || []).forEach(function (t) { t = String(t).replace(/\s*:\s*/, ':').trim(); if (!known[t]) hidden.push(t); });
+  Object.keys(LSB.lists || {}).forEach(function (k) { if (!known[k]) lists.push(k + ' = ' + LSB.lists[k].join(', ')); });
   var b = document.getElementById('lsSave'); b.disabled = true;
-  adm('setLists', { hidden: document.getElementById('lsHidden').value, lists: document.getElementById('lsLists').value }).then(function () {
-    ls(LS.cfg, null); toast('✅ 저장했습니다. 화면에 바로 반영됩니다', 3000); start();
-  }).catch(function (e) { toast('⚠️ ' + e, 4000); }).then(function () { b.disabled = false; });
+  adm('setLists', { hidden: hidden.join('\n'), lists: lists.join('\n') }).then(function () {
+    ls(LS.cfg, null); toast('저장했어요. 기록하기 화면에 바로 반영돼요', 3000); start();
+    admListsBox(b.parentNode);
+  }).catch(function (e) { toast('⚠️ ' + e, 4000); b.disabled = false; });
 }
 // v32: 기록 엑셀로 내려받기 (운영자) — 모터·전자브레이크·수정기록 세 장
 function wlExcel() {
