@@ -166,8 +166,9 @@
   .adm { background:#fff; border:1px solid var(--line); border-radius:11px; margin-bottom:10px; }
   .adm > summary { padding:14px; font-size:17px; font-weight:700; cursor:pointer; list-style:none; }
   .adm > summary::-webkit-details-marker { display:none; }
-  .adm > summary::after { content:'▾'; float:right; color:var(--sub); }
-  .adm[open] > summary::after { content:'▴'; }
+  .adm > summary::after { content:'펼치기'; float:right; color:var(--sub); font-size:14px; font-weight:400; } /* v50: 운영자방과 같은 모양 */
+  .adm[open] > summary::after { content:'접기'; }
+  .adm > summary .n { font-weight:400; color:var(--sub); font-size:14px; margin-left:6px; }
   .adm .in { padding:0 14px 14px; }
   .urow { border-top:1px solid #eef1f5; padding:10px 0; font-size:15px; }
   /* v43: 관리자 확인할 기록 */
@@ -273,7 +274,7 @@
 
   <!-- 관리 (관리자만) -->
   <section id="pageAdmin" class="hide">
-    <div class="note" style="margin-bottom:10px">관리자에게만 보이는 메뉴입니다. 눌러서 펼치세요.</div>
+    <div class="note" style="margin-bottom:10px">관리자만 보입니다. 제목을 누르면 펼쳐집니다. 사람·권한·백업은 대문 ⚙에서.</div>
     <div id="adminBox"></div>
   </section>
 </main>
@@ -1318,15 +1319,17 @@ function openRecent(k, id) {
 // owner: true = 운영자에게만 보임. 관리자에게는 나머지(기록 현황)만 보임
 var ADMIN_SECTIONS = [
   // v33: 사람·권한·수정 권한·백업은 대문 ⚙ 설정방(운영자 메뉴)으로 옮김. 여기는 작업기록 자료만
-  { title: '🔎 확인할 기록', open: true, render: admChecks },
-  { title: '📊 기록 현황', render: admStats },
-  { title: '📝 수정기록 (최근 80건)', render: admLog },
-  { title: '📊 엑셀 · 🖼️ 사진 폴더', render: admLinks },
-  { title: '🧩 숨길 칸 · 버튼 목록 (운영자 메뉴)', owner: true, render: admListsBox }
+  // v50 (2026-11-30): 운영자방처럼 글자만, 모두 접힘 (확인할 기록은 건수만 제목 옆에)
+  { title: '확인할 기록', badge: 'chkN', render: admChecks },
+  { title: '기록 현황', render: admStats },
+  { title: '수정기록 (최근 80건)', render: admLog },
+  { title: '엑셀 · 사진 폴더', render: admLinks },
+  { title: '숨길 칸 · 버튼 목록', note: '운영자만', owner: true, render: admListsBox }
 ];
 // v43: 확인할 기록 = 경고가 뜬 채 저장했거나(가닥수 20 이상·현장에 없는 코일) 버튼에 없는 숫자를 직접 친 기록.
 // 기록은 이미 저장돼 있음. 관리자가 [확인]을 누르거나 고치면 이 목록에서만 빠짐 (기록은 그대로)
-function chkBadge(n) { var b = document.getElementById('chkBadge'); if (!b) return; n = parseInt(n, 10) || 0; b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hide', !n); }
+var CHK_N = 0;
+function chkBadge(n) { var b = document.getElementById('chkBadge'), c = document.getElementById('chkN'); n = parseInt(n, 10) || 0; CHK_N = n; if (c) c.textContent = n ? n + '건' : ''; if (!b) return; b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hide', !n); }
 function admChecks(el) {
   adm('checks').then(function (list) {
     chkBadge(list.length);
@@ -1394,15 +1397,16 @@ function admErr(el) { return function (e) { el.innerHTML = '<div class="err">' +
 function buildAdmin() {
   var box = document.getElementById('adminBox'); box.innerHTML = '';
   var list = ADMIN_SECTIONS.filter(function (s) { return !s.owner || (ME && ME.owner); });
-  box.innerHTML = '<div class="note" style="margin-bottom:8px">여기는 작업기록 자료(기록 현황·수정기록·엑셀·사진)만 관리합니다. 사람 등록·PIN·권한, 남의 기록 수정 권한, 백업은 <a href="../settings/">대문 ⚙ 설정방 (운영자 메뉴)</a>에서 합니다.</div>';
+  box.innerHTML = '';
   list.forEach(function (s) {
     var d = document.createElement('details'); d.className = 'adm';
-    d.innerHTML = '<summary>' + esc(s.title) + '</summary><div class="in"></div>';
+    d.innerHTML = '<summary>' + esc(s.title) + '<span class="n"' + (s.badge ? ' id="' + s.badge + '"' : '') + '>' + esc(s.note || '') + '</span></summary><div class="in"></div>';
     var el = d.querySelector('.in');
     d.addEventListener('toggle', function () { if (d.open) { el.innerHTML = '<div class="note">불러오는 중…</div>'; s.render(el); } });
     box.appendChild(d);
     if (s.open || list.length === 1) d.open = true;
   });
+  chkBadge(CHK_N);
 }
 function admUsers(el, after) {
   ADM.el = el;

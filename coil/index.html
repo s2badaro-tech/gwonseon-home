@@ -30,6 +30,15 @@ details.more>summary{cursor:pointer;list-style:none;color:var(--pri);font-weight
 details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::before{content:'▸ '}
 details.more[open]>summary::before{content:'▾ '}
+/* v80: 관리 화면 접기 (운영자방과 같은 모양) */
+#tab-admin .asub{color:var(--sub);font-size:14px;margin:4px 2px 8px}
+.asec{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.asec>summary{list-style:none;cursor:pointer;padding:14px;font-size:17px;font-weight:700;display:flex;align-items:center}
+.asec>summary::-webkit-details-marker{display:none}
+.asec>summary .n{flex:1;font-weight:400;color:var(--sub);font-size:14px;margin-left:6px}
+.asec>summary:after{content:'펼치기';font-size:14px;font-weight:400;color:var(--sub);margin-left:auto}
+.asec[open]>summary:after{content:'접기'}
+.asec .in{padding:0 14px 14px}
 details.card>summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:' ▾';color:var(--sub)}
@@ -442,29 +451,26 @@ tr.sub td{background:#fafbfd;font-size:14px}
 
   <!-- 관리 -->
   <section id="tab-admin" class="hide">
-    <div class="card" id="reqCard">
-      <h3>🙋 수정 요청</h3>
-      <div class="muted">팀원은 자기 기록을 직접 고치거나 지울 수 없고 [🙋 수정 요청]만 보냅니다. 여기서 보고 고치세요. 고친 내용(전 값·후 값·누가·언제)은 지워지지 않고 남습니다.</div>
+    <!-- v80 (2026-11-30): 관리 화면을 운영자방처럼 — 제목 한 줄로 접고, 누르면 펼침, 글자 위주 -->
+    <p class="asub">관리자만 보입니다. 제목을 누르면 펼쳐집니다.</p>
+    <details class="asec" id="reqCard"><summary>수정 요청<span class="n" id="reqN"></span></summary><div class="in">
+      <div class="muted">팀원이 보낸 수정 요청입니다. 고친 내용은 모두 기록에 남습니다.</div>
       <div class="list" id="reqList" style="margin-top:8px"><div class="muted">불러오는 중…</div></div>
-    </div>
-    <div class="card">
-      <h3>🏷️ QR 라벨 인쇄</h3>
-      <div class="muted">새 코일은 등록하면 바로 라벨 버튼이 뜹니다. 여기는 라벨이 떨어지거나 더러워져서 <b>다시 뽑을 때</b> 씁니다. A4 한 장에 21개(3×7).</div>
-      <label>다시 뽑을 번호 (쉼표로 여러 개, 예: 14, 15)</label><input id="lbNos" placeholder="예: 14">
+    </div></details>
+    <details class="asec"><summary>QR 라벨 다시 뽑기</summary><div class="in">
+      <div class="muted">라벨이 떨어지거나 더러워졌을 때. A4 한 장에 21개.</div>
+      <label>번호 (쉼표로 여러 개, 예: 14, 15)</label><input id="lbNos" placeholder="예: 14">
       <div style="height:10px"></div>
       <button class="btn" id="lbGo">라벨 화면 열기</button>
-    </div>
-    <div class="card">
-      <h3>🔔 부족 알림 기준</h3>
-      <div class="muted">같은 규격·선종의 남은 무게 합계가 이 무게보다 적으면 재고현황에서 빨간색으로 위에 올라오고 메일이 갑니다. 인롤은 1대당 무게로 ‘몇 대분’을 셉니다.</div>
+    </div></details>
+    <details class="asec"><summary>부족 알림 기준</summary><div class="in">
+      <div class="muted">남은 무게 합계가 이보다 적으면 빨간색으로 올라오고 메일이 갑니다. 메일 받는 사람은 대문 ⚙에서.</div>
       <div id="typeRows" style="margin-top:6px"></div>
       <div style="height:8px"></div>
       <button class="btn" id="typeSave">알림 기준 저장</button>
-      <div class="muted" style="margin-top:8px">📧 알림 메일 받는 사람은 대문 ⚙ 설정방(운영자 메뉴)에서 정합니다.</div>
-    </div>
-    <div class="card">
-      <h3>🧵 선종과 규격 버튼</h3>
-      <div class="muted">코일 등록 화면에 나오는 선종과 규격 버튼입니다. 이름을 바꾸면 그 선종 타래도 같이 바뀝니다.</div>
+    </div></details>
+    <details class="asec"><summary>선종과 규격 버튼</summary><div class="in">
+      <div class="muted">코일 등록 화면의 선종·규격 버튼. 이름을 바꾸면 그 타래도 같이 바뀝니다.</div>
       <div id="kindRows" style="margin-top:6px"></div>
       <div style="height:8px"></div>
       <button class="btn gray sm" id="kindAdd">＋ 선종 하나 더</button>
@@ -473,17 +479,15 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <div class="hide"><label>보관위치(선반) 버튼 (쉼표로)</label><input id="locTxt" placeholder="예: A선반, B선반, C선반"></div><!-- v63: 등록 화면이 선반 1~30 + Slot으로 바뀌어 안 씀 -->
       <div style="height:8px"></div>
       <button class="btn gray hide" id="locSave">선반 버튼 저장</button>
-    </div>
-    <div class="card hide">
-      <h3>🧵 보빈 종류와 무게</h3>
-      <div class="muted">빈 보빈을 종류별로 한 개씩 저울에 달아서 적어 두세요. 등록·사용 화면에 버튼으로 나옵니다.<br>쓰는 법: <b>이름 무게</b>를 쉼표로 이어서. 예) 플라스틱 소 0.4, 플라스틱 대 1.2, 나무 2.5</div>
+    </div></details>
+    <details class="asec hide"><summary>보빈 종류와 무게</summary><div class="in">
+      <div class="muted">쓰는 법: <b>이름 무게</b>를 쉼표로. 예) 플라스틱 소 0.4, 플라스틱 대 1.2, 나무 2.5</div>
       <input id="bobTxt" placeholder="예: 플라스틱 소 0.4, 플라스틱 대 1.2, 나무 2.5" style="margin-top:6px">
       <div style="height:8px"></div>
       <button class="btn" id="bobSave">보빈 종류 저장</button>
-    </div>
-    <div class="card hide">
-      <h3>⚖️ 빈 보빈 무게가 안 정해진 타래</h3>
-      <div class="muted">순수 코일 무게만 등록된 타래입니다. 그대로 두면 작업자가 처음 쓸 때 보빈 종류를 고릅니다. 여기서 한꺼번에 정해 두면 더 확실합니다.</div>
+    </div></details>
+    <details class="asec hide"><summary>빈 보빈 무게가 안 정해진 타래</summary><div class="in">
+      <div class="muted">여기서 한꺼번에 정해 두면 작업자가 고르지 않아도 됩니다.</div>
       <div style="height:8px"></div>
       <button class="btn gray sm" id="tmLoad">타래 불러오기</button>
       <div id="tmBox" class="hide">
@@ -494,14 +498,11 @@ tr.sub td{background:#fafbfd;font-size:14px}
         <div style="height:8px"></div>
         <button class="btn" id="tmSave">체크한 타래에 정하기</button>
       </div>
-    </div>
-    <details class="card" id="admMore"><summary>📝 수정기록 (타래 정보 전→후)</summary>
-    <div class="muted">사람 등록·권한, 백업, 모든 휴대폰 로그아웃, 알림 메일은 대문 ⚙ 설정방(운영자 메뉴)으로 옮겼습니다.</div>
-    <div class="card" style="border:0;padding:6px 0;margin:0;border-top:1px solid var(--line);border-radius:0">
+    </div></details>
+    <details class="asec" id="admMore"><summary>수정기록 (타래 정보 전→후)</summary><div class="in">
       <button class="btn gray sm" id="elGo">최근 수정 보기</button>
       <div class="list" id="elList" style="margin-top:6px"></div>
-    </div>
-    </details>
+    </div></details>
   </section>
   <div id="footer" class="muted" style="text-align:center;padding:10px"></div>
 </main>
@@ -1705,7 +1706,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v79', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v80', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
@@ -2093,11 +2094,12 @@ function reqBanner(nn) {
   $('reqBanner').textContent = nn ? '🙋 팀원 수정 요청 ' + nn + '건 — 눌러서 보기' : '';
   $('reqBanner').classList.toggle('hide', !nn);
 }
-$('reqBanner').onclick = function (e) { e.preventDefault(); tab('admin'); loadReqs(); $('reqCard').scrollIntoView({ block: 'start' }); };
+$('reqBanner').onclick = function (e) { e.preventDefault(); tab('admin'); loadReqs(); $('reqCard').open = true; $('reqCard').scrollIntoView({ block: 'start' }); };
 function loadReqs() {
   if (!ME || !ME.admin) return;
   admin('editReqs').then(function (r) {
     r.open = r.open || []; r.done = r.done || []; reqBanner(r.open.length);
+    $('reqN').textContent = r.open.length ? '새 요청 ' + r.open.length + '건' : ''; if (r.open.length) $('reqCard').open = true;
     var one = function (q, open) {
       var o = q.move; if (o) ROWS_BY_ID[o.id] = o;
       return '<div class="it"><div><b>' + esc(q.who) + '</b> <span class="muted">' + esc(String(q.at).slice(5, 16)) + '</span></div>' +
