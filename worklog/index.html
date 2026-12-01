@@ -134,6 +134,9 @@
   #dgModal .dgsch { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; }
   #dgModal .dgsch svg { width:100%; max-width:300px; height:auto; margin:0 auto; display:block; }
   #dgModal .dgsch h3 { font-size:13px; margin:0; text-align:center; color:#5A6678; }
+  #dgModal .leadbox { background:#FFF4D6; border:2px solid #E0A100; border-radius:10px; padding:10px 12px; margin:2px 0 8px; } /* v55: 리드 묶음 크게 */
+  #dgModal .leadbox .lbrow { font-size:18px; line-height:1.6; color:#16202E; } #dgModal .leadbox .lbrow b { color:#B9501A; } #dgModal .leadbox .lbn { display:block; font-weight:800; font-size:16px; } #dgModal .leadbox .lbi { display:inline-block; white-space:nowrap; margin-right:18px; }
+  #dgModal .leadbox .lbt { font-size:15px; font-weight:700; margin-bottom:2px; }
   #dgModal table.lead { min-width:0; } #dgModal table.lead td { white-space:normal; vertical-align:top; line-height:1.5; } #dgModal table.lead td:nth-child(3) { white-space:nowrap; } /* v53 */
   #dgModal .dgmsg { font-size:16px; font-weight:700; padding:10px 2px; }
   #dgModal svg text { font-family:inherit; }
@@ -1663,6 +1666,12 @@ var DG = (function () {
     var nIn = '리드', nOut = T === 'Y' ? '콤봉' : '리드'; // v51: 스타는 1·2·3 리드, 4·5·6 콤봉(중성점 묶음)
     // v54: 델타는 1·6 = 리드1, 2·4 = 리드2, 3·5 = 리드3으로 묶여 나감 (스타델타는 운전(델타) 때 그렇게 묶임)
     var DL = { 1: 1, 6: 1, 2: 2, 4: 2, 3: 3, 5: 3 };
+    // v55: 리드 묶음은 중요 → 표 위에 크게, 색 상자로 (스타·델타·스타델타 모두)
+    function lbi(a, b) { return '<span class="lbi">' + a + ' = <b>' + b + '</b></span>'; }
+    var Ystr = '<div class="lbrow"><span class="lbn">스타</span>' + lbi('1·2·3', '리드') + lbi('4·5·6', '콤봉') + '</div>';
+    var Dstr = '<div class="lbrow"><span class="lbn">델타</span>' + lbi('1+6', '리드1') + lbi('2+4', '리드2') + lbi('3+5', '리드3') + '</div>';
+    var leadBox = '<div class="leadbox">' + (T === 'Y' ? Ystr : T === 'D' ? Dstr :
+      '<div class="lbt">스타델타: 리드 6개(1~6) 모두 뺌</div>' + Ystr.replace('>스타<', '>기동(스타)<') + Dstr.replace('>델타<', '>운전(델타)<')) + '</div>';
     function tag(n) { return T === 'D' ? '<br><span style="white-space:nowrap">→ 리드' + DL[n] + '</span>' : T === 'YD' ? '<br><small style="white-space:nowrap;font-weight:400">델타 때 리드' + DL[n] + '</small>' : ''; }
     // v53: 현장용 — 각 군 왼쪽 = 시작, 오른쪽 = 끝. 리드가 어느 군 시작/끝에서 나오고, 군끼리 어디를 잇는지 말로 보여 줌
     //      (이극결선이면 끝-끝, 시작-시작으로 이어짐 / 동극결선이면 끝-시작)
@@ -1673,8 +1682,7 @@ var DG = (function () {
       for (var j = 0; j + 1 < seq.length; j++) jn.push('군' + (seq[j].g + 1) + ' ' + SD[seq[j].exit] + ' ― 군' + (seq[j + 1].g + 1) + ' ' + SD[seq[j + 1].enter]);
       t += '<tr><td><b>' + PH[ph] + (N > 1 ? '-' + (ci + 1) : '') + '</b></td><td><b>' + (ph + 1) + '번' + tag(ph + 1) + '</b><br>군' + (a.g + 1) + ' ' + SD[a.enter] + '</td><td>' + (jn.length ? jn.join('<br>') : '(군 하나)') + '</td><td><b>' + (ph + 4) + '번' + tag(ph + 4) + '</b><br>군' + (b.g + 1) + ' ' + SD[b.exit] + '</td></tr>';
     }
-    h += '<div class="dglbl">회로별 리드 연결 (권선반 표기법)</div><p class="dghint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p><div class="dgscroll">' + t + '</tbody></table></div>' +
-      (T === 'D' ? '<p class="dgcap"><b>델타 리드:</b> 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>' : T === 'YD' ? '<p class="dgcap"><b>스타델타:</b> 리드 6개(1~6)를 모두 뺌. 기동(스타) 땐 4·5·6을 묶고, 운전(델타) 땐 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>' : '');
+    h += '<div class="dglbl">회로별 리드 연결 (권선반 표기법)</div>' + leadBox + '<p class="dghint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p><div class="dgscroll">' + t + '</tbody></table></div>';
     var sc, cp;
     if (T === 'Y') { sc = '<div><h3>스타 (Y)</h3>' + schemY() + '</div>'; cp = '4·5·6은 콤봉(중성점)으로 한데 묶고, 1·2·3 리드를 전원 L1·L2·L3에 연결합니다.'; }
     else if (T === 'D') { sc = '<div><h3>델타 (Δ)</h3>' + schemD() + '</div>'; cp = '4→2, 5→3, 6→1로 이어 삼각형을 만들고, 접속점 1·6 / 2·4 / 3·5를 L1·L2·L3에 연결합니다.'; }
