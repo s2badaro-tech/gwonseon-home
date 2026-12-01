@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>권선 자료실</title>
+<!-- v3 (2026-12-01): 계산기 칸에 '6가닥 리드선 식별' 설명 (경선 님 설명서 + 고칠 점 2~5번, 맨 아래 참고사항) -->
 <!-- v1 (2026-11-29): 대문의 '작업 중' 칸 하나를 권선 자료실로. 첫 내용 = 결선 배열도 (경선 님 계산기). 앞으로 전압변경 재권선 계산기·공부 자료를 여기에 추가 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#2e7d32">
@@ -76,9 +77,27 @@ header b{font-size:19px;flex:1}
 .it.soon:active{transform:none}
 .sec{font-size:14px;font-weight:700;color:var(--mute);margin:6px 2px -4px}
 .note{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
-#calc{display:none;position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
-#calc.on{display:block}
-#calc .inner{padding:16px 16px 40px}
+#calc,.panel{display:none;position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#calc.on,.panel.on{display:block}
+#calc .inner,.panel .inner{padding:16px 16px 40px}
+.doc{max-width:720px;margin:0 auto;font-size:16px;line-height:1.65}
+.doc h2{font-size:18px;margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.doc h2:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.doc p{margin:6px 0}
+.doc ol,.doc ul{margin:6px 0;padding-left:22px}
+.doc li{margin:4px 0}
+.doc .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.doc .warn{background:#fff4e5;border-color:#f0b46a}
+.doc .tip{background:#e8f5e9;border-color:#9ccc9f}
+.doc .pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:10px 0}
+.doc .pairs div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-size:14px;color:var(--mute)}
+.doc .pairs b{display:block;font-size:18px;color:var(--fg)}
+.doc .eq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.doc .eq figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;font-size:13px;color:var(--mute)}
+.doc .eq img{width:100%;height:150px;object-fit:contain;display:block;margin-bottom:4px}
+.doc table{min-width:0;font-size:14px}
+.doc td,.doc th{white-space:normal;vertical-align:top}
+.doc .note{font-size:14px;color:var(--mute);text-align:left}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:12px 20px;border-radius:10px;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:9}
 .toast.on{opacity:1}
 </style>
@@ -88,6 +107,7 @@ header b{font-size:19px;flex:1}
 <div id="list">
   <div class="sec">🧮 계산기</div>
   <button class="it" id="goCalc"><span class="ic">🔀</span><span><div class="t">결선 배열도</div><div class="d">극수·이극/동극·병렬·Y/Δ를 고르면<br>군 배열도와 리드 연결표가 나옵니다</div></span></button>
+  <button class="it" id="goLead"><span class="ic">🔌</span><span><div class="t">6가닥 리드선 식별</div><div class="d">번호 없는 리드선 6가닥에서 코일 3쌍 찾기,<br>시작·끝 확인 방법과 주의사항</div></span></button>
   <button class="it soon" data-soon="1"><span class="ic">⚡</span><span><div class="t">전압변경 계산기</div><div class="d">준비 중 · 새 전압에 맞는 턴수·선경·가닥·전류밀도</div></span></button>
   <div class="sec">📘 권선 방법</div>
   <button class="it soon" data-soon="1"><span class="ic">🛠</span><span><div class="t">재권선 방법</div><div class="d">준비 중 · 해체 → 데이터 기록 → 권선 → 결선 → 시험 순서와 점검표</div></span></button>
@@ -130,6 +150,81 @@ header b{font-size:19px;flex:1}
   </div>
 </div>
 </div>
+</div>
+<div id="lead" class="panel">
+  <header><button id="leadClose" title="목록으로">◀</button><b>🔌 6가닥 리드선 식별</b></header>
+  <div class="inner"><div class="doc">
+    <p class="sub" style="margin:0 0 8px">3상 유도전동기 · 번호 없는 리드선 6가닥에서 코일 3쌍을 찾고, 시작점·끝점을 확인할 때 알아야 할 것</p>
+
+    <h2>1. 모터 안에는 코일이 3개 있습니다</h2>
+    <p>3상 모터 안에는 전기를 받아 자기장을 만드는 코일이 3개 있습니다. 코일 하나에는 양쪽 끝에 선이 하나씩 있으므로, 코일 3개라면 선은 모두 6가닥입니다.</p>
+    <div class="pairs"><div>첫 번째 코일<b>A — B</b></div><div>두 번째 코일<b>C — D</b></div><div>세 번째 코일<b>E — F</b></div></div>
+    <p class="note">A~F는 설명을 위한 임시 이름입니다. 실제 U1·U2·V1·V2·W1·W2라는 뜻은 아닙니다.</p>
+
+    <h2>2. 테스터기로 코일 두 가닥씩 짝짓기</h2>
+    <ol>
+      <li>모터 전원을 완전히 차단하고, 전기가 없는지 확인합니다.</li>
+      <li>인버터·전원선 등 외부 회로와 모터의 6개 리드선을 분리합니다.</li>
+      <li>선 6가닥에 A, B, C, D, E, F라고 임시 표시를 합니다.</li>
+      <li>멀티미터 검정 리드는 <b>COM</b>, 빨간 리드는 <b>VΩ</b> 단자에 연결합니다.</li>
+      <li>다이얼을 Ω(저항) 또는 도통(부저)에 놓고 두 선씩 측정합니다.</li>
+      <li>저항이 측정되는 두 선을 한 코일로 표시합니다. 예: A-B, C-D, E-F.</li>
+    </ol>
+    <div class="box tip">쉽게 말해, 테스터기는 서로 연결된 두 선이 어느 것인지 찾아 주는 도구입니다. 세 쌍을 찾으면 코일 3개를 구분한 것입니다.</div>
+
+    <h2>3. 저항 측정만으로는 시작점과 끝점을 모릅니다</h2>
+    <p>저항이 측정되면 두 선이 같은 코일에 연결되어 있다는 뜻입니다. 하지만 어느 쪽이 코일의 시작이고 어느 쪽이 끝인지는 저항값만으로 구분할 수 없습니다.</p>
+    <p>예를 들어 A-B에서 저항이 나왔다고 해서 A가 시작점, B가 끝점이라고 정하면 안 됩니다. 반대일 수도 있습니다.</p>
+
+    <h2>4. DC 킥 시험은 무엇인가요?</h2>
+    <p>코일 하나에 직류를 아주 짧게 연결하거나 끊으면 자기장이 변합니다. 이 변화 때문에 다른 코일에 순간적으로 작은 전압이 생깁니다. 이 현상으로 코일 사이의 상대적인 자기장 방향(극성)을 살펴보는 시험이 DC 킥 시험입니다.</p>
+    <p>쉽게 말하면, 한 코일에 전기를 순간적으로 넣었다 뺐을 때 옆 코일에 아주 잠깐 전기가 생기는지, 그 방향이 어느 쪽인지 보는 원리입니다.</p>
+    <div class="box tip"><b>현장에서 흔히 쓰는 방법</b><br>1.5V 건전지를 한 코일 양 끝에 <b>잠깐 댔다 떼면서</b>, 다른 코일에 연결한 테스터의 <b>DC mV 범위</b> 숫자나 <b>아날로그 테스터 바늘이 튀는 방향</b>(+쪽인지 −쪽인지)을 봅니다. 디지털 테스터는 순간 전압을 놓칠 수 있으니 <b>아날로그 테스터나 mV 범위</b>를 권합니다. 몇 번 반복해서 같은 방향이 나오는지 확인하세요.</div>
+    <p>표시가 안 보이거나 애매하면, 그것만 보고 극성이 같다·다르다고 판단하지 말고 다시 하거나 결선도로 확인합니다.</p>
+
+    <h2>5. 시험할 때 꼭 지켜야 할 안전사항</h2>
+    <ul>
+      <li>건전지는 권선에 <b>1~2초만 댔다 떼고, 오래 대 두지 마십시오.</b> (9V 사각 건전지도 마찬가지)</li>
+      <li>1.5V 건전지도 무조건 안전한 것은 아닙니다. 권선 저항이 낮으면 큰 전류가 흐를 수 있습니다.</li>
+      <li>필요하면 시험전류를 먼저 계산하고, 알맞은 전류 제한 저항과 순간 스위치를 쓰는 것이 좋습니다.</li>
+      <li>보유한 SH-2000M 메거는 절연저항 측정용입니다. 시작점·끝점 극성 시험에 사용하지 마십시오.</li>
+      <li>메거는 정해진 절차에 따라 권선-프레임, 권선 간 절연 상태를 확인하는 장비입니다.</li>
+      <li>확인되지 않은 결선으로 정격전압을 넣지 마십시오.</li>
+    </ul>
+
+    <h2>6. 가지고 있는 계측기로 할 수 있는 일</h2>
+    <div class="eq">
+      <figure><img src="meter_tk4002.jpg" alt="TK-4002 멀티미터" loading="lazy">TK-4002 멀티미터</figure>
+      <figure><img src="meter_sh2000m.jpg" alt="SH-2000M 메거" loading="lazy">SH-2000M 메거 (1,000V 출력)</figure>
+    </div>
+    <table><thead><tr><th>장비</th><th>할 수 있는 일</th><th>주의할 점</th></tr></thead><tbody>
+      <tr><td><b>TK-4002 멀티미터</b></td><td>저항·도통 측정, DC 전압(mV) 관찰</td><td>짧은 전압 펄스를 놓칠 수 있으니 mV 범위로 여러 번 확인</td></tr>
+      <tr><td><b>SH-2000M 메거</b></td><td>절연저항 측정</td><td>1,000V 출력. 극성 시험에 사용하지 않음</td></tr>
+    </tbody></table>
+
+    <h2>7. 현장 작업 순서</h2>
+    <ol>
+      <li>전원을 차단하고 무전압을 확인합니다.</li>
+      <li>6개 리드선을 외부 회로에서 분리하고 A~F로 표시합니다.</li>
+      <li>멀티미터로 코일 3쌍을 찾고 저항값을 기록합니다.</li>
+      <li>권선 배치도, 극수, 코일 피치와 슬롯 위치를 확인합니다.</li>
+      <li>DC 킥 시험(또는 알맞은 극성 시험 장비)으로 상대 극성을 확인합니다.</li>
+      <li>최종 단자표와 제조사 결선도를 대조한 뒤, 정해진 절차에 따라 저전압 시험과 상전류 균형을 확인합니다.</li>
+    </ol>
+    <div class="box"><b>가장 중요한 세 가지</b>
+      <ul style="margin-bottom:0"><li><b>저항 측정</b>: 어떤 두 선이 한 코일인지 찾는 작업</li><li><b>극성 시험</b>: 코일 사이의 상대적인 자기장 방향을 확인하는 작업</li><li><b>최종 결선</b>: 시작점과 끝점을 확인하고 결선도를 대조하는 작업</li></ul></div>
+    <div class="box warn">킥 시험 결과가 애매하면 U1·U2·V1·V2·W1·W2를 그대로 확정하지 말고, 결선도 대조와 저전압 시험(상전류 균형)으로 한 번 더 확인하십시오.</div>
+    <p class="note">※ 이 자료는 기초 이해를 위한 현장 참고자료입니다. 실제 시험과 결선은 모터 형식, 권선 방식, 극수, 제조사 결선도 및 사업장 안전 절차를 우선하십시오.</p>
+
+    <h2>참고사항 · 리드선이 6가닥이라도 3쌍이 아닐 수 있습니다</h2>
+    <p>테스터로 한 가닥(A)에 고정하고 나머지 5가닥을 재 봅니다.</p>
+    <ul>
+      <li><b>1개만 통하면</b> → 보통 6가닥(Y-Δ) 모터입니다. 이중층 권선도 같습니다. 3쌍을 찾으면 됩니다.</li>
+      <li><b>2개가 통하면</b> → 3가닥씩 2묶음인 <b>독립 2권선</b>(2속도) 모터입니다. 안에서 Y로 묶여 있어 시작·끝을 찾을 필요가 없습니다. 저항이 큰 쪽이 보통 저속입니다. 명판을 확인하세요.</li>
+      <li><b>5개 다 통하면</b> → <b>다란더</b>(극수 변환) 모터입니다. 이 자료의 방법이 맞지 않습니다. 저항 패턴과 결선도로 1U·1V·1W / 2U·2V·2W를 구분합니다.</li>
+    </ul>
+    <div class="box warn">3쌍이 아니면 명판·결선도부터 확인하십시오.</div>
+  </div></div>
 </div>
 <div class="toast" id="toast">아직 만드는 중입니다</div>
 <script src="../auth.js"></script>
@@ -303,10 +398,13 @@ render();
   var c=document.getElementById('calc'),t=document.getElementById('toast'),tm;
   document.getElementById('goCalc').addEventListener('click',function(){ c.classList.add('on'); c.scrollTop=0; });
   document.getElementById('calcClose').addEventListener('click',function(){ c.classList.remove('on'); });
+  var ld=document.getElementById('lead');
+  document.getElementById('goLead').addEventListener('click',function(){ ld.classList.add('on'); ld.scrollTop=0; });
+  document.getElementById('leadClose').addEventListener('click',function(){ ld.classList.remove('on'); });
   document.querySelectorAll('[data-soon]').forEach(function(b){ b.addEventListener('click',function(){
     t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on');},1500); }); });
   // 휴대폰 뒤로가기: 배열도가 열려 있으면 목록으로, 아니면 대문으로
-  if(window.GW&&GW.backGuard) GW.backGuard([['#calc','#calcClose']]);
+  if(window.GW&&GW.backGuard) GW.backGuard([['#calc','#calcClose'],['#lead','#leadClose']]);
 })();
 </script>
 </body>
