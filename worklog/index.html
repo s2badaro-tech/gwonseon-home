@@ -134,6 +134,7 @@
   #dgModal .dgsch { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; }
   #dgModal .dgsch svg { width:100%; max-width:300px; height:auto; margin:0 auto; display:block; }
   #dgModal .dgsch h3 { font-size:13px; margin:0; text-align:center; color:#5A6678; }
+  #dgModal table.lead { min-width:0; } #dgModal table.lead td { white-space:normal; vertical-align:top; line-height:1.5; } #dgModal table.lead td:nth-child(3) { white-space:nowrap; } /* v53 */
   #dgModal .dgmsg { font-size:16px; font-weight:700; padding:10px 2px; }
   #dgModal svg text { font-family:inherit; }
   #dgModal .f0, #dgModal .f0b { fill:#CECBF6; background:#CECBF6; } #dgModal .f1, #dgModal .f1b { fill:#9FE1CB; background:#9FE1CB; } #dgModal .f2, #dgModal .f2b { fill:#FAC775; background:#FAC775; }
@@ -1549,7 +1550,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ───── v47: 결선 배열도 (경선 님 '결선 배열도 재권선' 파일 그대로 옮김) ─────
 // 극수·결선 방식(이극/동극)·결선(병렬 수 + Y/Δ/Y-Δ)을 보고 군 배열도·회로별 리드 연결·결선도를 그림
 var DG = (function () {
-  var PH = ['A', 'B', 'C'], NAME = { Y: '스타', D: '델타', YD: '스타델타' }, SD = { L: '왼쪽', R: '오른쪽' };
+  var PH = ['A', 'B', 'C'], NAME = { Y: '스타', D: '델타', YD: '스타델타' }, SD = { L: '시작', R: '끝' }; // v53: 현장 말 — 군 왼쪽 = 시작, 오른쪽 = 끝 (회로별 리드 연결 표에만)
   function dir(i, con) { return con ? 1 : (i % 2 === 0 ? 1 : -1); }
   function lab(i, side, ph, con) { var d = dir(i, con), left = d > 0 ? ph + 1 : ph + 4, right = d > 0 ? ph + 4 : ph + 1; return side === 'L' ? left : right; }
   function build(P, con, N) {
@@ -1627,7 +1628,7 @@ var DG = (function () {
       s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#D93B3A"/>';
       s += '<text x="' + lx + '" y="' + (ly + (i === 0 ? -2 : 6)) + '" text-anchor="' + an + '" font-size="13" font-weight="700" fill="#16202E">L' + (i + 1) + '(' + (i + 1) + ')</text>';
     });
-    return s + '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#16202E"/><text x="' + cx + '" y="' + (cy + 64) + '" text-anchor="middle" font-size="12" fill="#5A6678">중성점 4·5·6</text></svg>';
+    return s + '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#16202E"/><text x="' + cx + '" y="' + (cy + 64) + '" text-anchor="middle" font-size="12" fill="#5A6678">콤봉(중성점) 4·5·6</text></svg>';
   }
   function schemD() {
     var J = [[150, 52], [232, 178], [68, 178]], s = '<svg viewBox="0 0 300 250" role="img" aria-label="델타 결선도">';
@@ -1657,19 +1658,24 @@ var DG = (function () {
     h += '<div class="dgsum"><b>' + P + '극 ' + (con ? '동극' : '이극') + '결선 · ' + N + NAME[T] + '</b>' + (mode ? '' : ' <span class="lhint">(결선 방식이 비어 있어 이극으로 그렸어요)</span>') +
       '<div class="chips"><span>총 ' + B.cnt + '군</span><span>1상당 ' + B.k + '군</span><span>' + N + '회로 · 회로당 ' + B.seg + '군</span><span>60Hz 동기 ' + (7200 / P) + 'rpm</span></div></div>';
     h += '<div class="dglbl">군 배열도 (붉은 점 = 인출 리드)</div><div class="dgscroll">' + diagram(B) + '</div><p class="dghint">좌우로 밀어서 전체를 볼 수 있어요. 점선 = 병렬로 끊은 연결</p>';
-    h += '<div class="dglg"><span><i class="f0b"></i>A상 (1-4)</span><span><i class="f1b"></i>B상 (2-5)</span><span><i class="f2b"></i>C상 (3-6)</span></div>';
-    var t = '<table><thead><tr><th>회로</th><th>군 순서</th><th>입력 리드</th><th>출력 리드</th></tr></thead><tbody>';
+    // v51: 상별 (시작-끝) 번호 = 각 상 첫 군 그대로 (이극: A 1-4, B 5-2, C 3-6 / 동극: 1-4, 2-5, 3-6)
+    h += '<div class="dglg">' + [0, 1, 2].map(function (p) { return '<span><i class="f' + p + 'b"></i>' + PH[p] + '상 ' + lab(p, 'L', p, con) + '-' + lab(p, 'R', p, con) + '</span>'; }).join('') + '</div>';
+    var nIn = '리드', nOut = T === 'Y' ? '콤봉' : '리드'; // v51: 스타는 1·2·3 리드, 4·5·6 콤봉(중성점 묶음)
+    // v53: 현장용 — 각 군 왼쪽 = 시작, 오른쪽 = 끝. 리드가 어느 군 시작/끝에서 나오고, 군끼리 어디를 잇는지 말로 보여 줌
+    //      (이극결선이면 끝-끝, 시작-시작으로 이어짐 / 동극결선이면 끝-시작)
+    var t = '<table class="lead"><thead><tr><th>회로</th><th>' + nIn + '</th><th>군끼리 잇기</th><th>' + nOut + '</th></tr></thead><tbody>';
     for (var ph = 0; ph < 3; ph++) for (var ci = 0; ci < N; ci++) {
       var seq = B.chain[ph].slice(ci * B.seg, (ci + 1) * B.seg); if (!seq.length) continue;
-      var a = seq[0], b = seq[seq.length - 1];
-      t += '<tr><td><b>' + PH[ph] + (N > 1 ? '-' + (ci + 1) : '') + '</b></td><td>' + seq.map(function (q) { return '군' + (q.g + 1); }).join(' → ') + '</td><td>' + (ph + 1) + '번 · 군' + (a.g + 1) + ' ' + SD[a.enter] + '</td><td>' + (ph + 4) + '번 · 군' + (b.g + 1) + ' ' + SD[b.exit] + '</td></tr>';
+      var a = seq[0], b = seq[seq.length - 1], jn = [];
+      for (var j = 0; j + 1 < seq.length; j++) jn.push('군' + (seq[j].g + 1) + ' ' + SD[seq[j].exit] + ' ― 군' + (seq[j + 1].g + 1) + ' ' + SD[seq[j + 1].enter]);
+      t += '<tr><td><b>' + PH[ph] + (N > 1 ? '-' + (ci + 1) : '') + '</b></td><td><b>' + (ph + 1) + '번</b><br>군' + (a.g + 1) + ' ' + SD[a.enter] + '</td><td>' + (jn.length ? jn.join('<br>') : '(군 하나)') + '</td><td><b>' + (ph + 4) + '번</b><br>군' + (b.g + 1) + ' ' + SD[b.exit] + '</td></tr>';
     }
-    h += '<div class="dglbl">회로별 리드 연결</div><div class="dgscroll">' + t + '</tbody></table></div>';
+    h += '<div class="dglbl">회로별 리드 연결 (권선반 표기법)</div><p class="dghint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p><div class="dgscroll">' + t + '</tbody></table></div>';
     var sc, cp;
-    if (T === 'Y') { sc = '<div><h3>스타 (Y)</h3>' + schemY() + '</div>'; cp = '4·5·6을 한 점(중성점)에 묶고, 1·2·3을 전원 L1·L2·L3에 연결합니다.'; }
+    if (T === 'Y') { sc = '<div><h3>스타 (Y)</h3>' + schemY() + '</div>'; cp = '4·5·6은 콤봉(중성점)으로 한데 묶고, 1·2·3 리드를 전원 L1·L2·L3에 연결합니다.'; }
     else if (T === 'D') { sc = '<div><h3>델타 (Δ)</h3>' + schemD() + '</div>'; cp = '4→2, 5→3, 6→1로 이어 삼각형을 만들고, 접속점 1·6 / 2·4 / 3·5를 L1·L2·L3에 연결합니다.'; }
     else { sc = '<div><h3>기동 · 스타 (Y)</h3>' + schemY() + '</div><div><h3>운전 · 델타 (Δ)</h3>' + schemD() + '</div>'; cp = '리드 6개(1~6)를 모두 인출합니다. 기동할 때 스타, 정상 속도에서 델타로 바꿉니다.'; }
-    if (N > 1) cp += ' ' + N + '병렬은 각 상의 ' + N + '개 회로에서 입력 리드끼리(1끼리, 2끼리, 3끼리), 출력 리드끼리(4끼리, 5끼리, 6끼리) 묶습니다.';
+    if (N > 1) cp += ' ' + N + '병렬은 각 상의 ' + N + '개 회로에서 입력 리드끼리(1끼리, 2끼리, 3끼리), 출력끼리(4끼리, 5끼리, 6끼리) 묶습니다.';
     return h + '<div class="dglbl">결선도</div><div class="dgsch">' + sc + '</div><p class="dgcap">' + cp + '</p>';
   }
   return { html: html, parse: parse };
