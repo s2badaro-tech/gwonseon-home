@@ -144,10 +144,15 @@
     <p class="help" style="margin:0 0 8px">운영자 메뉴 · 운영자만 보입니다. 제목을 누르면 펼쳐집니다.</p>
 
     <details class="sec" id="secPeople"><summary>사람 명단<span class="n" id="pplN"></span></summary><div class="in">
-      <p class="help">이름을 누르면 권한·PIN을 바꿀 수 있습니다.</p>
+      <p class="help">이름을 누르면 운영자 지정·PIN을 바꿀 수 있습니다. 방 관리자는 아래 '방별 관리자'에서.</p>
       <div class="row" style="margin-bottom:8px"><input id="newName" placeholder="새 사람 이름" style="font-size:17px;padding:8px"><button id="addBtn" class="tb" style="background:var(--ink);color:#fff">등록</button></div>
       <p class="help">등록하면 임시 PIN <b id="tp"></b>. 처음 들어갈 때 자기 PIN으로 바꿉니다.</p>
       <div id="list"></div>
+    </div></details>
+
+    <details class="sec"><summary>방별 관리자<span class="n" id="amN"></span></summary><div class="in">
+      <p class="help">방을 누르고, 관리자로 할 사람만 ✓ 켠 뒤 저장. 운영자는 모든 방 관리자입니다.</p>
+      <div id="amList"></div>
     </div></details>
 
     <details class="sec"><summary>들어갈 수 있는 방<span class="n" id="raN"></span></summary><div class="in">
@@ -239,14 +244,12 @@ var showLeft=false, openP={};
 var RM=['coil','worklog','info','board','bbs'];for(var _j=1;_j<=10;_j++)RM.push('wip'+_j);
 var RMN={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판',bbs:'게시판'};for(var _j=1;_j<=10;_j++)RMN['wip'+_j]='공사중'+_j;
 var draft={};
-function tags(u){var t=[];if(u.sup)t.push('운영자');if(u.wl)t.push('작업기록 관리자');if(u.coil)t.push('코일 관리자');if(u.temp&&!u.off)t.push('임시 PIN');if(u.pause)t.push('중지');if(u.off)t.push('탈퇴');
+function tags(u){var t=[];if(u.sup)t.push('운영자');else (u.adm||[]).forEach(function(k){t.push((AMN[k]||k)+' 관리자')});if(u.temp&&!u.off)t.push('임시 PIN');if(u.pause)t.push('중지');if(u.off)t.push('탈퇴');
   if(!u.sup&&!u.off&&u.deny&&u.deny.length)t.push('못 들어가는 방 '+u.deny.length);return t.join(' · ')}
 function pCard(u,i){
   var body='';
   if(!u.off){
-    body+='<div class="lab">권한</div><div class="tbs">'+
-      '<button class="tb'+(u.wl?' on':'')+'" data-i="'+i+'" data-a="setWorklogAdmin">작업기록 관리자</button>'+
-      '<button class="tb'+(u.coil?' on':'')+'" data-i="'+i+'" data-a="setCoilAdmin">코일 관리자</button>'+
+    body+='<div class="lab">운영자</div><div class="tbs">'+
       '<button class="tb'+(u.sup?' on':'')+'" data-i="'+i+'" data-a="setSuper">운영자</button></div>';
     body+='<div class="lab">관리</div><div class="tbs">'+(u.pause?'<button class="tb" data-i="'+i+'" data-a="unpause">다시 사용</button>':'<button class="tb" data-i="'+i+'" data-a="resetPin">PIN 초기화</button><button class="tb" data-i="'+i+'" data-a="pause">중지</button>')+
       '<button class="tb red" data-i="'+i+'" data-a="off">탈퇴</button></div>';
@@ -261,8 +264,33 @@ function render(){
     if(showLeft) users.forEach(function(u,i){ if(u.off) h+=pCard(u,i); }); }
   $('list').innerHTML=h||'<p class="help">명단이 비어 있습니다.</p>';
   $('pplN').textContent=nOn+'명';
-  raRender();
+  raRender();amRender();
 }
+// v17 (2026-12-01): 방별 관리자 — 방을 펼치면 사람 이름 (✓ = 관리자). 방 목록은 서버가 줌(새 방이 생기면 저절로)
+var AM=[{k:'worklog',name:'작업기록',note:''},{k:'coil',name:'코일 관리',note:''},{k:'bbs',name:'게시판',note:''}], AMN={worklog:'작업기록',coil:'코일 관리',bbs:'게시판'}, amOpen={}, amDraft={};
+function amSet(list){if(list&&list.length){AM=list;AMN={};AM.forEach(function(r){AMN[r.k]=r.name})}}
+function amPeople(){return users.filter(function(u){return !u.off&&!u.sup});}
+function amRender(){
+  var P=amPeople(), nSet=0;
+  $('amList').innerHTML=AM.map(function(r){var k=r.k;
+    var on=amDraft[k]||P.filter(function(u){return (u.adm||[]).indexOf(k)>=0}).map(function(u){return u.name});
+    if(on.length)nSet++;
+    return '<details class="pp" data-k="'+k+'"'+(amOpen[k]?' open':'')+'><summary><b>'+esc(r.name)+'</b><span class="t">'+(on.length?esc(on.join(', ')):'운영자만')+'</span></summary><div class="body">'+
+      (r.note?'<p class="help" style="margin:0 0 6px">'+esc(r.note)+'</p>':'')+
+      (P.length?'<div class="tbs rg" style="display:grid">'+P.map(function(u){var y=on.indexOf(u.name)>=0;return '<button class="tb'+(y?' on':'')+'" data-k="'+k+'" data-nm="'+esc(u.name)+'">'+(y?'✓ ':'')+esc(u.name)+'</button>'}).join('')+'</div>'+
+        (amDraft[k]?'<button class="tb on save" data-k="'+k+'" data-save="1" style="background:var(--blue);border-color:var(--blue)">저장</button>':''):'<p class="help">운영자 말고 다른 사람이 없습니다.</p>')+
+      '</div></details>'}).join('');
+  $('amN').textContent=nSet+'/'+AM.length+'개 방';
+}
+$('amList').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('pp'))amOpen[d.getAttribute('data-k')]=d.open;},true);
+$('amList').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var k=b.getAttribute('data-k');
+  if(b.getAttribute('data-save')){var L=amDraft[k];
+    call('act',[token,'setRoomAdmins',{room:k,names:L}],function(r){delete amDraft[k];users=r.users;render();toast(r.msg)});return;}
+  var nm=b.getAttribute('data-nm');if(!nm)return;
+  var cur=(amDraft[k]||amPeople().filter(function(u){return (u.adm||[]).indexOf(k)>=0}).map(function(u){return u.name})).slice(),x=cur.indexOf(nm);
+  if(x>=0)cur.splice(x,1);else cur.push(nm);amDraft[k]=cur;amRender();
+});
 // v13 (2026-11-30): 들어갈 수 있는 방 — 사람 명단 밖 따로. 방을 펼치면 사람 이름 (✓ = 들어감)
 var raOpen={}, raDraft={};
 function raPeople(){return users.filter(function(u){return !u.off&&!u.sup});}
@@ -303,14 +331,14 @@ $('list').addEventListener('click',function(e){
   if(a==='resetPin'){if(!confirm(u.name+' 님 PIN을 임시 PIN으로 초기화할까요?'))return;return doAct('resetPin',{name:u.name})}
   if(a==='off'){if(!confirm(u.name+' 님을 탈퇴 처리할까요?\n로그인이 막히고 명단 아래로 접힙니다.\n그동안의 작업기록·코일 기록은 이름 그대로 남습니다.'))return;return doAct('setOff',{name:u.name,off:true})}
   if(a==='on'){if(!confirm(u.name+' 님을 다시 가입시킬까요? (임시 PIN으로 시작)'))return;return doAct('setOff',{name:u.name,off:false})}
-  var key={setWorklogAdmin:'wl',setCoilAdmin:'coil',setSuper:'sup'}[a];
-  var on=!u[key],nm={wl:'작업기록 관리자',coil:'코일 관리자',sup:'운영자'}[key];
+  if(a!=='setSuper')return;
+  var key='sup',on=!u.sup,nm='운영자';
   if(!confirm(u.name+' 님을 '+nm+(on?'로 정할까요?':'에서 뺄까요?')))return;
   doAct(a,{name:u.name,on:on});
 });
 function doAct(a,args){call('act',[token,a,args],function(r){users=r.users;render();toast(r.msg||('바꿨습니다.'+(r.note?' '+r.note:'')))})}
 function load(){call('getAll',[token],function(r){
-  mustChange=r.me.mustChange;users=r.users;isSup=!!r.me.sup;
+  mustChange=r.me.mustChange;users=r.users;isSup=!!r.me.sup;amSet(r.adminRooms);
   $('adminOnly').className=isSup?'':'hide';$('userOnly').className='card'+(isSup?' hide':'');$('who').textContent=r.me.name+' 님';$('tp').textContent=r.tempPin;$('ver').textContent='('+r.version+')';
   var L=function(u,t){return '<a href="'+u+'">'+t+'</a>'};
   $('links').innerHTML=L(r.sites.home,'대문')+L(r.sites.worklog,'작업기록')+L(r.sites.coil,'코일 관리');
@@ -363,6 +391,7 @@ $('locks').addEventListener('click',function(e){var b=e.target.closest('button')
   var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=lkRooms[k]||k;
   if(!confirm(on?nm+' 방을 잠글까요?\n운영자만 들어가고, 다른 사람에겐 \'업데이트 중\' 안내가 나옵니다.':nm+' 방을 다시 열까요?'))return;
   call('act',[token,'setLock',{room:k,on:on}],function(r){users=r.users;render();lkShow(r.locks);toast(r.msg)})});
+// v17 (2026-12-01): '방별 관리자' 칸 — 사람 명단의 작업기록·코일 관리자 버튼을 밖으로 빼서 방마다 정함. 게시판 관리자도 여기서. 새 방은 서버 ADMIN_ROOMS에 더하면 저절로 나옴
 // v16 (2026-12-01): 방 목록에 게시판(bbs) — 잠금·사람별 막기·이름 바꾸기에 같이 나옴
 // v15 (2026-12-01): 홈 화면 이름·방 이름 바꾸기 (운영자만, 서버 gate.names)
 var NMDEF=null;

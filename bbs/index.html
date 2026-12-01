@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>게시판</title>
+<!-- v2 (2026-12-01): 게시판 관리자(운영자방 '방별 관리자')만 ⚙ 관리 — 공지 고정 글·최근 수정기록·글쓴이별 글 수 (운영자방처럼 접는 글자 모양) -->
 <!-- v1 (2026-12-01): 직장 공통 게시판 첫 버전 — 글 목록(공지 고정 먼저, 최신순)·글쓰기(제목·내용·사진 1장)·댓글·공지 고정(운영자·관리자).
      영구 보존: 지우기 버튼 없음. 고치면 '수정기록'에 고치기 전 내용이 남음. 글쓴이 = 로그인한 이름. 서버 app 'bb' (서버 v84) -->
 <link rel="icon" href="../icon-192.png">
@@ -59,6 +60,16 @@ textarea{min-height:180px;resize:vertical}
 .hi{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
 .hi:first-child{border-top:0}
 .hi .o{white-space:pre-wrap;word-break:break-all;background:var(--soft);border-radius:8px;padding:6px 8px;margin-top:4px;color:var(--sub)}
+.sec{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px}
+.sec summary{list-style:none;cursor:pointer;padding:14px;font-size:17px;font-weight:700;display:flex;gap:8px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::after{content:'펼치기';margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
+.sec[open] summary::after{content:'접기'}
+.sec .n{font-size:14px;font-weight:400;color:var(--sub)}
+.sec .in{padding:0 14px 12px}
+.ar{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:15px}
+.ar .tt{flex:1;min-width:0;word-break:break-all}
+.ar .btn{height:36px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center}
 .toast.on{opacity:.95}
 </style>
@@ -67,6 +78,7 @@ textarea{min-height:180px;resize:vertical}
 <header>
   <a href="../" onclick="return GW.home()" title="처음 화면(대문)으로" aria-label="처음 화면으로">🏠</a>
   <b data-gw-name="bbs">게시판</b>
+  <button type="button" id="admBtn" style="display:none" aria-label="게시판 관리">⚙</button>
   <button type="button" class="wbtn" id="newBtn">✏️ 글쓰기</button>
 </header>
 <main>
@@ -132,6 +144,17 @@ textarea{min-height:180px;resize:vertical}
   <main><div class="box" id="hsBox"></div></main>
 </div>
 
+<!-- 게시판 관리 (게시판 관리자) -->
+<div class="pg" id="ad">
+  <header><button type="button" id="adClose" aria-label="닫기">←</button><b>게시판 관리</b></header>
+  <main>
+    <p class="rm" style="margin:0 0 8px">게시판 관리자만 보입니다. 제목을 누르면 펼쳐집니다.</p>
+    <details class="sec"><summary>공지 고정 글<span class="n" id="adPinN"></span></summary><div class="in" id="adPins"></div></details>
+    <details class="sec"><summary>최근 수정기록<span class="n" id="adEdN"></span></summary><div class="in" id="adEdits"></div></details>
+    <details class="sec"><summary>글쓴이별 글 수<span class="n" id="adCntN"></span></summary><div class="in" id="adCnt"></div></details>
+  </main>
+</div>
+
 <div class="toast" id="toast"></div>
 <script src="../auth.js"></script>
 <script>
@@ -165,7 +188,7 @@ textarea{min-height:180px;resize:vertical}
     if(!tok()){ needLogin(); return; }
     var pg=more?page+1:0;
     return call('list',[tok(),pg]).then(function(r){
-      page=r.page; canPin=!!r.canPin; posts=more?posts.concat(r.posts):r.posts;
+      page=r.page; canPin=!!r.canPin; $('admBtn').style.display=canPin?'':'none'; posts=more?posts.concat(r.posts):r.posts;
       if(!more) ls('bbs_list',JSON.stringify(r.posts));
       drawList(); $('moreBtn').style.display=r.more?'':'none';
     },function(e){ if(!posts.length) $('list').innerHTML='<div class="note">'+esc(e.message)+'</div>'; else toast(e.message,3500); });
@@ -229,6 +252,25 @@ textarea{min-height:180px;resize:vertical}
   }
   $('hsClose').addEventListener('click',function(){ $('hs').classList.remove('on'); });
 
+  // ── 게시판 관리 (게시판 관리자) ──
+  function hisText(h){ var o=h.old||{}, n=h.new||{}; if(h.what==='pin') return n.pinned?'공지로 고정함':'공지 고정을 풂';
+    if(h.what==='post') return (o.title!==n.title?'제목 전: '+o.title+'\n':'')+(o.body!==n.body?'내용 전: '+String(o.body||'').slice(0,100):''); return '댓글 전: '+o.body; }
+  function openAdm(){ $('ad').classList.add('on'); ['adPins','adEdits','adCnt'].forEach(function(i){ $(i).innerHTML='<div class="rm">불러오는 중…</div>'; });
+    call('admin',[tok()]).then(function(r){
+      $('adPinN').textContent=r.pins.length+'개';
+      $('adPins').innerHTML=r.pins.length?r.pins.map(function(p){ return '<div class="ar"><span class="tt">'+esc(p.title)+' <span class="rm">'+esc(p.author)+' · '+esc(when(p.at))+'</span></span><button type="button" class="btn" data-open="'+p.id+'">보기</button><button type="button" class="btn" data-unpin="'+p.id+'">고정 풀기</button></div>'; }).join(''):'<div class="rm">고정한 공지가 없어요. 글 보기에서 [📌 공지로 고정]을 누르면 생겨요.</div>';
+      $('adEdN').textContent=r.edits.length+'건';
+      $('adEdits').innerHTML=r.edits.length?r.edits.map(function(h){ return '<div class="hi"><b>'+esc(WHAT[h.what]||h.what)+'</b> · '+esc(h.who)+' · '+esc(h.at)+'<br><button type="button" class="ed" style="margin:0" data-open="'+h.postId+'">'+esc(h.title||('글 '+h.postId))+'</button><div class="o">'+esc(hisText(h))+'</div></div>'; }).join(''):'<div class="rm">아직 고친 글이 없어요.</div>';
+      $('adCntN').textContent='전체 '+r.total+'개';
+      $('adCnt').innerHTML=r.byAuthor.length?r.byAuthor.map(function(a){ return '<div class="ar"><span class="tt">'+esc(a.name)+'</span><b>'+a.n+'개</b></div>'; }).join(''):'<div class="rm">아직 글이 없어요.</div>';
+    },function(e){ $('adPins').innerHTML='<div class="note">'+esc(e.message)+'</div>'; }); }
+  $('admBtn').addEventListener('click',openAdm);
+  $('adClose').addEventListener('click',function(){ $('ad').classList.remove('on'); });
+  $('ad').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
+    var o=b.getAttribute('data-open'), u=b.getAttribute('data-unpin');
+    if(o){ openPost(+o); return; }
+    if(u){ b.disabled=true; call('pin',[tok(),+u,false]).then(function(r){ toast(r.msg); openAdm(); load(); },function(e){ toast(e.message,3500); b.disabled=false; }); } });
+
   // ── 글쓰기·고치기 ── (적던 내용은 휴대폰에 잠시 보관: 닫았다 열어도 그대로)
   function cnt(){ $('wCnt').textContent=$('wBody').value.length+' / 3000'; }
   function keepDraft(){ if(editId) return; ls('bbs_draft',JSON.stringify({t:$('wTitle').value,b:$('wBody').value,p:$('wPin').checked})); }
@@ -270,7 +312,7 @@ textarea{min-height:180px;resize:vertical}
     },function(e){ er.textContent=e.message+' — 적은 내용은 그대로 있어요. 다시 [올리기]를 눌러 주세요.'; }).then(function(){ b.disabled=false; });
   });
 
-  if(window.GW&&GW.backGuard) GW.backGuard([['#rd','#rdClose'],['#wr','#wrClose'],['#ce','#ceClose'],['#hs','#hsClose']]);
+  if(window.GW&&GW.backGuard) GW.backGuard([['#ad','#adClose'],['#rd','#rdClose'],['#wr','#wrClose'],['#ce','#ceClose'],['#hs','#hsClose']]);
   load();
 })();
 </script>

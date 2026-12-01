@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs'
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄)
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -1466,13 +1466,32 @@ async function coAdmin(token: any, action: string, args: any) {
 
 // ═════════════════ ⚙ 설정방 (st) ═════════════════
 const SITES = { worklog: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', coil: 'https://s2badaro-tech.github.io/gwonseon-home/coil/', home: 'https://s2badaro-tech.github.io/gwonseon-home/' };
-function stView(P: Person[], pz: any = {}, dn: any = {}) {
-  return P.map((u) => { const R = roles(P, u); return { name: u.name, wl: u.wl_admin, coil: R.coilAdmin, sup: R.owner, off: u.off, pause: !u.off && !!pz[u.id], temp: u.temp, reg: u.reg_at, last: u.last_seen, deny: Array.isArray(dn[u.id]) ? dn[u.id] : [] }; })
+// v85 (2026-12-01): 방별 관리자. 작업기록·코일은 예전처럼 people 표 칸(wl_admin·coil_admin), 그 밖의 방은 app_settings 'room.admins' { 방: [person id] }.
+// 새 방에 관리자가 필요하면 여기 ADMIN_ROOMS에 한 줄만 더하면 운영자방 '방별 관리자' 칸에 저절로 나옴. 운영자는 늘 모든 방 관리자.
+const ADMIN_ROOMS: any = { worklog: '작업기록', coil: '코일 관리', bbs: '게시판' };
+const ADMIN_NOTE: any = { worklog: '기록 현황 보기, 남이 쓴 기록 고치기', coil: '입고·재고조사·라벨, 상황판 관리', bbs: '공지 고정, 게시판 관리 메뉴' };
+async function roomAdmins(): Promise<any> { const v = await getSetting('room.admins', {}); return v && typeof v === 'object' ? v : {}; }
+function admRooms(P: Person[], u: Person, ra: any) {
+  const R = roles(P, u), a: string[] = [];
+  for (const k of Object.keys(ADMIN_ROOMS)) {
+    if (k === 'worklog' ? u.wl_admin : k === 'coil' ? R.coilAdmin && !R.owner : Array.isArray(ra[k]) && ra[k].indexOf(u.id) >= 0) a.push(k);
+  }
+  return a;
+}
+async function isRoomAdmin(m: Me, room: string) {
+  if (m.owner) return true;
+  if (room === 'worklog') return m.wlAdmin;
+  if (room === 'coil') return m.coilAdmin;
+  const a = (await roomAdmins())[room]; return Array.isArray(a) && a.indexOf(m.id) >= 0;
+}
+async function adminRoomList() { const n = await nameSet(); return Object.keys(ADMIN_ROOMS).map((k) => ({ k, name: n[k] || ADMIN_ROOMS[k], note: ADMIN_NOTE[k] || '' })); }
+function stView(P: Person[], pz: any = {}, dn: any = {}, ra: any = {}) {
+  return P.map((u) => { const R = roles(P, u); return { name: u.name, wl: u.wl_admin, coil: R.coilAdmin, sup: R.owner, adm: admRooms(P, u, ra), off: u.off, pause: !u.off && !!pz[u.id], temp: u.temp, reg: u.reg_at, last: u.last_seen, deny: Array.isArray(dn[u.id]) ? dn[u.id] : [] }; })
     .sort((a, b) => (Number(a.off) - Number(b.off)) || a.name.localeCompare(b.name, 'ko'));
 }
 async function stGetAll(token: any) {
   const m = await me(token, 'st');
-  return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P, await pauses(), await denies()) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
+  return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P, await pauses(), await denies(), await roomAdmins()) : [], adminRooms: await adminRoomList(), coilMail: m.owner ? String((await coSet()).mail || '') : '',
     editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: await roomNames(), names: await nameSet(), nameDef: NAME_DEF };
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
@@ -1619,6 +1638,20 @@ const ST_ACT: any = {
     await stLog(m.name, '코일 관리자', u.name, cur.join(', '), next.join(', '));
     return { note: '코일 앱에 바로 반영됩니다.' };
   },
+  // v85: 방별 관리자 한 번에 저장 { room, names:[...] } — 운영자는 늘 관리자라 목록에서 빠짐
+  setRoomAdmins: async (m: Me, a: any) => {
+    const room = String(a.room || ''); if (!ADMIN_ROOMS[room]) err('관리자를 둘 수 없는 방입니다: ' + room);
+    const want: Person[] = []; for (const n of (Array.isArray(a.names) ? a.names : [])) { const u = findP(m.P, n); if (!u) err('명단에 없는 사람입니다: ' + n); if (!u.off && want.indexOf(u) < 0) want.push(u); }
+    const ra = await roomAdmins(), before = m.P.filter((u) => !roles(m.P, u).owner && admRooms(m.P, u, ra).indexOf(room) >= 0).map((u) => u.name);
+    if (room === 'worklog') {
+      for (const x of m.P) { const on = want.indexOf(x) >= 0 || (x.owner && x.wl_admin); if (!!x.wl_admin !== on) await q(db.from('people').update({ wl_admin: on }).eq('id', x.id)); }
+    } else if (room === 'coil') {
+      for (const x of m.P) { const on = want.indexOf(x) >= 0; if (!!x.coil_admin !== on) await q(db.from('people').update({ coil_admin: on }).eq('id', x.id)); }
+    } else { ra[room] = want.map((u) => u.id); await putSetting('room.admins', ra); }
+    const after = want.map((u) => u.name);
+    await stLog(m.name, ADMIN_ROOMS[room] + ' 관리자', '', before.join(', '), after.join(', '));
+    return { msg: ADMIN_ROOMS[room] + ' 관리자를 저장했습니다.' + (after.length ? '' : ' (지금은 운영자만 관리)') };
+  },
   setSuper: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
     if (!a.on && u.id === m.id) err('나 자신은 운영자에서 뺄 수 없습니다.');
@@ -1634,7 +1667,7 @@ async function stAct(token: any, action: string, a: any) {
   if (m.mustChange) err('먼저 내 PIN을 바꿔 주세요.');
   const fn = ST_ACT[action]; if (!fn) err('없는 기능입니다: ' + action);
   const out = (await fn(m, a || {})) || {};
-  out.users = stView(await people(), await pauses(), await denies());
+  out.users = stView(await people(), await pauses(), await denies(), await roomAdmins());
   return out;
 }
 
@@ -1937,7 +1970,7 @@ async function testCount(key: any) {
 // ═════════════════ v84 (2026-12-01): 게시판 (직장 공통) ═════════════════
 // 글 목록(공지 고정 먼저, 그다음 최신순)·글쓰기(제목·내용·사진 1장)·댓글·공지 고정.
 // 영구 보존: 글·댓글을 지우는 기능은 없음. 고치면 bbs_edits에 고치기 전·후가 남음. 표는 bbs_posts·bbs_comments·bbs_edits (게시판_표만들기 SQL).
-// 고치기 = 쓴 사람 또는 운영자. 공지 고정 = 운영자·관리자(작업기록·코일 관리자).
+// 고치기 = 쓴 사람 또는 운영자. 공지 고정 = 게시판 관리자(v85, 운영자방 '방별 관리자') + 운영자.
 const BB_TITLE = 60, BB_BODY = 3000, BB_COMM = 1000, BB_PAGE = 30;
 function bbTxt(v: any, max: number, what: string, need = true) {
   const s = String(v ?? '').replace(/\r\n?/g, '\n').trim();
@@ -1945,7 +1978,7 @@ function bbTxt(v: any, max: number, what: string, need = true) {
   if (s.length > max) err(what + '은(는) ' + max + '자까지 적을 수 있어요. (지금 ' + s.length + '자)');
   return s;
 }
-function bbCanPin(m: Me) { return m.owner || m.wlAdmin || m.coilAdmin; }
+async function bbCanPin(m: Me) { return isRoomAdmin(m, 'bbs'); } // v85: 게시판 관리자(운영자방 '방별 관리자')
 async function bbMe(token: any) {
   const m = await me(token, 'st');
   if (!m.owner) { const d = (await denies())[m.id]; if (Array.isArray(d) && d.indexOf('bbs') >= 0) err('🚫 게시판은 들어갈 수 없어요. 필요하면 운영자에게 말해 주세요.'); }
@@ -1966,13 +1999,13 @@ async function bbList(token: any, page: any) {
   if (error) err('저장소 오류: ' + error.message);
   const rows = pins.concat(data || []), ids = rows.map((r) => r.id), nc: any = {};
   if (ids.length) for (const c of (await q(db.from('bbs_comments').select('post_id').in('post_id', ids))) as any[]) nc[c.post_id] = (nc[c.post_id] || 0) + 1;
-  return { posts: rows.map((r) => { const o: any = bbOut(r, m, nc[r.id]); o.body = String(r.body || '').slice(0, 80); return o; }), more: (count || 0) > (pg + 1) * BB_PAGE, page: pg, canPin: bbCanPin(m), me: m.name };
+  return { posts: rows.map((r) => { const o: any = bbOut(r, m, nc[r.id]); o.body = String(r.body || '').slice(0, 80); return o; }), more: (count || 0) > (pg + 1) * BB_PAGE, page: pg, canPin: await bbCanPin(m), me: m.name };
 }
 async function bbGet(token: any, id: any) {
   const m = await bbMe(token), p = await bbPost(id);
   const cs: any[] = await q(db.from('bbs_comments').select('*').eq('post_id', p.id).order('id'));
   const ed: any[] = await q(db.from('bbs_edits').select('target_id').eq('post_id', p.id));
-  return Object.assign(bbOut(p, m, cs.length), { canEdit: p.author_id === m.id || m.owner, canPin: bbCanPin(m), edits: ed.length,
+  return Object.assign(bbOut(p, m, cs.length), { canEdit: p.author_id === m.id || m.owner, canPin: await bbCanPin(m), edits: ed.length,
     list: cs.map((c) => ({ id: c.id, at: c.at, author: c.author, body: c.body, edited: c.edited_at || '', mine: c.author_id === m.id, canEdit: c.author_id === m.id || m.owner })) });
 }
 async function bbWrite(token: any, a: any) {
@@ -1980,7 +2013,7 @@ async function bbWrite(token: any, a: any) {
   const title = bbTxt(a && a.title, BB_TITLE, '제목'), body = bbTxt(a && a.body, BB_BODY, '내용');
   let photo = '';
   if (a && a.photo && a.photo.data) photo = await google('uploadPhoto', { name: 'bbs_' + today() + '_' + randHex(4) + '.jpg', type: a.photo.type || 'image/jpeg', data: a.photo.data });
-  const pin = !!(a && a.pinned) && bbCanPin(m);
+  const pin = !!(a && a.pinned) && await bbCanPin(m);
   const r: any = await q(db.from('bbs_posts').insert({ at: nowStr(), author: m.name, author_id: m.id, title, body, photo, pinned: pin }).select('id').single());
   return { id: r.id, msg: '✅ 글을 올렸어요' };
 }
@@ -2014,11 +2047,22 @@ async function bbEditComment(token: any, cid: any, body: any) {
 }
 async function bbPin(token: any, id: any, on: any) {
   const m = await bbMe(token), p = await bbPost(id);
-  if (!bbCanPin(m)) err('공지 고정은 운영자·관리자만 할 수 있어요.');
+  if (!(await bbCanPin(m))) err('공지 고정은 게시판 관리자만 할 수 있어요.');
   const v = !!on; if (v === !!p.pinned) return { id: p.id, msg: '그대로예요' };
   await q(db.from('bbs_edits').insert({ at: nowStr(), who: m.name, what: 'pin', post_id: p.id, target_id: p.id, old: { pinned: !!p.pinned }, new: { pinned: v } }));
   await q(db.from('bbs_posts').update({ pinned: v }).eq('id', p.id));
   return { id: p.id, msg: v ? '📌 공지로 고정했어요' : '공지 고정을 풀었어요' };
+}
+// v85: 게시판 관리 메뉴 (게시판 관리자) — 공지 고정 글 목록, 최근 수정기록 전체, 글쓴이별 글 수
+async function bbAdmin(token: any) {
+  const m = await bbMe(token); if (!(await bbCanPin(m))) err('게시판 관리자만 볼 수 있어요.');
+  const pins: any[] = await q(db.from('bbs_posts').select('id,at,author,title').eq('pinned', true).order('id', { ascending: false }));
+  const eds: any[] = await q(db.from('bbs_edits').select('*').order('id', { ascending: false }).limit(50));
+  const tt: any = {}; if (eds.length) for (const p of (await q(db.from('bbs_posts').select('id,title').in('id', [...new Set(eds.map((e) => e.post_id))]))) as any[]) tt[p.id] = p.title;
+  const all: any[] = await q(db.from('bbs_posts').select('author'));
+  const cnt: any = {}; for (const r of all) cnt[r.author] = (cnt[r.author] || 0) + 1;
+  return { pins, edits: eds.map((e) => ({ at: e.at, who: e.who, what: e.what, postId: e.post_id, title: tt[e.post_id] || '', old: e.old, new: e.new })), total: all.length,
+    byAuthor: Object.keys(cnt).map((k) => ({ name: k, n: cnt[k] })).sort((a, b) => b.n - a.n) };
 }
 async function bbHistory(token: any, id: any) {
   await bbMe(token); const p = await bbPost(id);
@@ -2047,7 +2091,7 @@ const API: any = {
   },
   // v84: 게시판 (출입증은 세 방이 같이 쓰는 것). 지우기 기능 없음
   bb: {
-    list: bbList, get: bbGet, edit: bbEdit, editComment: bbEditComment, pin: bbPin, history: bbHistory,
+    list: bbList, get: bbGet, admin: bbAdmin, edit: bbEdit, editComment: bbEditComment, pin: bbPin, history: bbHistory,
     write: (t: any, a: any) => onceReq(a && a.reqId, () => bbWrite(t, a)),
     comment: (t: any, a: any) => onceReq(a && a.reqId, () => bbComment(t, a)),
   },
