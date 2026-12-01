@@ -1661,6 +1661,9 @@ var DG = (function () {
     // v51: 상별 (시작-끝) 번호 = 각 상 첫 군 그대로 (이극: A 1-4, B 5-2, C 3-6 / 동극: 1-4, 2-5, 3-6)
     h += '<div class="dglg">' + [0, 1, 2].map(function (p) { return '<span><i class="f' + p + 'b"></i>' + PH[p] + '상 ' + lab(p, 'L', p, con) + '-' + lab(p, 'R', p, con) + '</span>'; }).join('') + '</div>';
     var nIn = '리드', nOut = T === 'Y' ? '콤봉' : '리드'; // v51: 스타는 1·2·3 리드, 4·5·6 콤봉(중성점 묶음)
+    // v54: 델타는 1·6 = 리드1, 2·4 = 리드2, 3·5 = 리드3으로 묶여 나감 (스타델타는 운전(델타) 때 그렇게 묶임)
+    var DL = { 1: 1, 6: 1, 2: 2, 4: 2, 3: 3, 5: 3 };
+    function tag(n) { return T === 'D' ? '<br><span style="white-space:nowrap">→ 리드' + DL[n] + '</span>' : T === 'YD' ? '<br><small style="white-space:nowrap;font-weight:400">델타 때 리드' + DL[n] + '</small>' : ''; }
     // v53: 현장용 — 각 군 왼쪽 = 시작, 오른쪽 = 끝. 리드가 어느 군 시작/끝에서 나오고, 군끼리 어디를 잇는지 말로 보여 줌
     //      (이극결선이면 끝-끝, 시작-시작으로 이어짐 / 동극결선이면 끝-시작)
     var t = '<table class="lead"><thead><tr><th>회로</th><th>' + nIn + '</th><th>군끼리 잇기</th><th>' + nOut + '</th></tr></thead><tbody>';
@@ -1668,9 +1671,10 @@ var DG = (function () {
       var seq = B.chain[ph].slice(ci * B.seg, (ci + 1) * B.seg); if (!seq.length) continue;
       var a = seq[0], b = seq[seq.length - 1], jn = [];
       for (var j = 0; j + 1 < seq.length; j++) jn.push('군' + (seq[j].g + 1) + ' ' + SD[seq[j].exit] + ' ― 군' + (seq[j + 1].g + 1) + ' ' + SD[seq[j + 1].enter]);
-      t += '<tr><td><b>' + PH[ph] + (N > 1 ? '-' + (ci + 1) : '') + '</b></td><td><b>' + (ph + 1) + '번</b><br>군' + (a.g + 1) + ' ' + SD[a.enter] + '</td><td>' + (jn.length ? jn.join('<br>') : '(군 하나)') + '</td><td><b>' + (ph + 4) + '번</b><br>군' + (b.g + 1) + ' ' + SD[b.exit] + '</td></tr>';
+      t += '<tr><td><b>' + PH[ph] + (N > 1 ? '-' + (ci + 1) : '') + '</b></td><td><b>' + (ph + 1) + '번' + tag(ph + 1) + '</b><br>군' + (a.g + 1) + ' ' + SD[a.enter] + '</td><td>' + (jn.length ? jn.join('<br>') : '(군 하나)') + '</td><td><b>' + (ph + 4) + '번' + tag(ph + 4) + '</b><br>군' + (b.g + 1) + ' ' + SD[b.exit] + '</td></tr>';
     }
-    h += '<div class="dglbl">회로별 리드 연결 (권선반 표기법)</div><p class="dghint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p><div class="dgscroll">' + t + '</tbody></table></div>';
+    h += '<div class="dglbl">회로별 리드 연결 (권선반 표기법)</div><p class="dghint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p><div class="dgscroll">' + t + '</tbody></table></div>' +
+      (T === 'D' ? '<p class="dgcap"><b>델타 리드:</b> 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>' : T === 'YD' ? '<p class="dgcap"><b>스타델타:</b> 리드 6개(1~6)를 모두 뺌. 기동(스타) 땐 4·5·6을 묶고, 운전(델타) 땐 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>' : '');
     var sc, cp;
     if (T === 'Y') { sc = '<div><h3>스타 (Y)</h3>' + schemY() + '</div>'; cp = '4·5·6은 콤봉(중성점)으로 한데 묶고, 1·2·3 리드를 전원 L1·L2·L3에 연결합니다.'; }
     else if (T === 'D') { sc = '<div><h3>델타 (Δ)</h3>' + schemD() + '</div>'; cp = '4→2, 5→3, 6→1로 이어 삼각형을 만들고, 접속점 1·6 / 2·4 / 3·5를 L1·L2·L3에 연결합니다.'; }
