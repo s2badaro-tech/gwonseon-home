@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게시판</title>
+<!-- v1 (2026-12-01): 직장 공통 게시판 첫 버전 — 글 목록(공지 고정 먼저, 최신순)·글쓰기(제목·내용·사진 1장)·댓글·공지 고정(운영자·관리자).
+     영구 보존: 지우기 버튼 없음. 고치면 '수정기록'에 고치기 전 내용이 남음. 글쓴이 = 로그인한 이름. 서버 app 'bb' (서버 v84) -->
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#5b4bb7">
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#1d2430;--sub:#5b6677;--line:#d8dee7;--acc:#5b4bb7;--soft:#eef0f4;--pin:#fff6dc;--pinb:#e0a100;--red:#c62828;
+  --font:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--acc);color:#fff}
+header a,header button{display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:20px;text-decoration:none;cursor:pointer;padding:0 12px}
+header b{font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .wbtn{font-size:16px;font-weight:700;background:#fff;color:var(--acc)}
+main{max-width:720px;margin:0 auto;padding:12px 12px 80px}
+.it{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;font:inherit;color:var(--ink);cursor:pointer}
+.it:active{background:var(--soft)}
+.it.pin{background:var(--pin);border-color:var(--pinb)}
+.it .t{font-size:17px;font-weight:700;word-break:break-all}
+.it .pv{font-size:14px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .mt{font-size:13px;color:var(--sub);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:0 7px;border-radius:999px;background:var(--pinb);color:#fff;margin-right:6px;vertical-align:2px}
+.cm{color:var(--acc);font-weight:700}
+.note{color:var(--sub);font-size:14px;text-align:center;padding:24px 8px}
+.more{display:block;width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
+/* 창 (글 보기·글쓰기·수정기록) — 화면 전체 */
+.pg{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none}
+.pg.on{display:block}
+.pg header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.pg header button{background:var(--soft);color:var(--ink)}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.rt{font-size:20px;font-weight:700;word-break:break-all;margin:0 0 4px}
+.rm{font-size:13px;color:var(--sub)}
+.rb{white-space:pre-wrap;word-break:break-all;font-size:16px;margin-top:12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{height:42px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn:disabled{opacity:.5}
+.ph{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--acc);font-weight:700;text-decoration:none;border:1px solid var(--acc);border-radius:10px;padding:8px 12px}
+.ci{border-top:1px solid var(--line);padding:10px 0}
+.ci:first-child{border-top:0}
+.ci .w{font-size:13px;color:var(--sub)}
+.ci .b{white-space:pre-wrap;word-break:break-all}
+.ci .ed{font-size:13px;color:var(--acc);background:none;border:0;padding:0;margin-left:8px;font:inherit;cursor:pointer}
+label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:180px;resize:vertical}
+#cBody{min-height:70px}
+.cnt{font-size:12px;color:var(--sub);text-align:right}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:10px}
+.chk input{width:22px;height:22px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:6px}
+#wPrev{max-width:100%;max-height:200px;display:none;margin-top:8px;border-radius:8px}
+.hi{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.hi:first-child{border-top:0}
+.hi .o{white-space:pre-wrap;word-break:break-all;background:var(--soft);border-radius:8px;padding:6px 8px;margin-top:4px;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center}
+.toast.on{opacity:.95}
+</style>
+</head>
+<body>
+<header>
+  <a href="../" onclick="return GW.home()" title="처음 화면(대문)으로" aria-label="처음 화면으로">🏠</a>
+  <b data-gw-name="bbs">게시판</b>
+  <button type="button" class="wbtn" id="newBtn">✏️ 글쓰기</button>
+</header>
+<main>
+  <div id="list"><div class="note">불러오는 중…</div></div>
+  <button type="button" class="more" id="moreBtn" style="display:none">글 더 보기</button>
+</main>
+
+<!-- 글 보기 -->
+<div class="pg" id="rd">
+  <header><button type="button" id="rdClose" aria-label="닫기">←</button><b>글 보기</b></header>
+  <main>
+    <div class="box" id="rdBox"></div>
+    <div class="box">
+      <div style="font-weight:700" id="cTitle">댓글</div>
+      <div id="cList"></div>
+      <label for="cBody">댓글 쓰기</label>
+      <textarea id="cBody" maxlength="1000" placeholder="댓글을 적어 주세요"></textarea>
+      <div class="err" id="cErr"></div>
+      <div class="btns"><button type="button" class="btn main" id="cGo">댓글 달기</button></div>
+    </div>
+  </main>
+</div>
+
+<!-- 글쓰기·고치기 -->
+<div class="pg" id="wr">
+  <header><button type="button" id="wrClose" aria-label="닫기">←</button><b id="wrHead">글쓰기</b></header>
+  <main>
+    <div class="box">
+      <label for="wTitle">제목</label>
+      <input type="text" id="wTitle" maxlength="60" placeholder="예: 12월 안전교육 일정">
+      <label for="wBody">내용</label>
+      <textarea id="wBody" maxlength="3000" placeholder="내용을 적어 주세요"></textarea>
+      <div class="cnt" id="wCnt">0 / 3000</div>
+      <div id="wPhotoRow">
+        <label>사진 (1장, 고를 때만)</label>
+        <input type="file" id="wCam" accept="image/*" capture="environment" style="display:none">
+        <input type="file" id="wPick" accept="image/*" style="display:none">
+        <div class="btns" style="margin-top:0"><button type="button" class="btn" id="wCamBtn">📷 사진 촬영</button><button type="button" class="btn" id="wPickBtn">🖼 앨범에서</button><button type="button" class="btn" id="wNoPh" style="display:none">사진 빼기</button></div>
+        <img id="wPrev" alt="">
+      </div>
+      <label class="chk" id="wPinRow" style="display:none"><input type="checkbox" id="wPin"> 📌 공지로 맨 위에 고정</label>
+      <div class="err" id="wErr"></div>
+      <div class="btns"><button type="button" class="btn main" id="wGo">올리기</button></div>
+      <div class="rm" style="margin-top:8px">올린 글은 지워지지 않아요. 고치면 고치기 전 내용이 수정기록에 남아요.</div>
+    </div>
+  </main>
+</div>
+
+<!-- 댓글 고치기 -->
+<div class="pg" id="ce">
+  <header><button type="button" id="ceClose" aria-label="닫기">←</button><b>댓글 고치기</b></header>
+  <main><div class="box">
+    <textarea id="ceBody" maxlength="1000"></textarea>
+    <div class="err" id="ceErr"></div>
+    <div class="btns"><button type="button" class="btn main" id="ceGo">고치기</button></div>
+    <div class="rm" style="margin-top:8px">고치기 전 내용은 수정기록에 남아요.</div>
+  </div></main>
+</div>
+
+<!-- 수정기록 -->
+<div class="pg" id="hs">
+  <header><button type="button" id="hsClose" aria-label="닫기">←</button><b>수정기록</b></header>
+  <main><div class="box" id="hsBox"></div></main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="../auth.js"></script>
+<script>
+(function(){
+  var API='https://difrlthubqaoeqyprhhj.supabase.co/functions/v1/api';
+  var $=function(i){return document.getElementById(i);};
+  var page=0, posts=[], canPin=false, cur=null, editId=null, ceId=null, photo=null, tmT=null;
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } }
+  function tok(){ return (window.GW&&GW.stToken())||ls('wr_token')||''; }
+  function toast(m,ms){ var t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tmT); tmT=setTimeout(function(){t.classList.remove('on');},ms||2500); }
+  function call(fn,args){
+    return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'bb',fn:fn,args:args})})
+      .then(function(r){return r.json();},function(){ throw new Error('인터넷 연결을 확인해 주세요.'); })
+      .then(function(j){ if(j&&j.ok) return j.v; var e=String((j&&j.e)||'서버 응답이 이상합니다');
+        if(e.indexOf('[로그인]')>=0){ needLogin(e.replace('[로그인]','').trim()); }
+        throw new Error(e.replace('[로그인]','').trim()); });
+  }
+  function needLogin(msg){ $('list').innerHTML='<div class="note">'+esc(msg||'먼저 처음 화면에서 로그인해 주세요.')+'<br><br><button type="button" class="btn main" onclick="GW.home()">🏠 처음 화면으로</button></div>'; $('moreBtn').style.display='none'; $('newBtn').style.display='none'; }
+  function when(at){ var t=String(at||''); var d=new Date(Date.now()+9*3600000).toISOString().slice(0,10); return t.slice(0,10)===d? t.slice(11,16) : t.slice(5,10).replace('-','/'); }
+
+  // ── 목록 ──
+  function drawList(){
+    if(!posts.length){ $('list').innerHTML='<div class="note">아직 글이 없어요.<br>위의 [✏️ 글쓰기]로 첫 글을 올려 보세요.</div>'; return; }
+    $('list').innerHTML=posts.map(function(p){
+      return '<button type="button" class="it'+(p.pinned?' pin':'')+'" data-id="'+p.id+'"><div class="t">'+(p.pinned?'<span class="tag">📌 공지</span>':'')+esc(p.title)+(p.photo?' 📷':'')+'</div>'+
+        '<div class="pv">'+esc(p.body)+'</div><div class="mt"><span>'+esc(p.author)+'</span><span>'+esc(when(p.at))+'</span>'+(p.comments?'<span class="cm">댓글 '+p.comments+'</span>':'')+(p.edited?'<span>(고침)</span>':'')+'</div></button>';
+    }).join('');
+  }
+  function load(more){
+    if(!tok()){ needLogin(); return; }
+    var pg=more?page+1:0;
+    return call('list',[tok(),pg]).then(function(r){
+      page=r.page; canPin=!!r.canPin; posts=more?posts.concat(r.posts):r.posts;
+      if(!more) ls('bbs_list',JSON.stringify(r.posts));
+      drawList(); $('moreBtn').style.display=r.more?'':'none';
+    },function(e){ if(!posts.length) $('list').innerHTML='<div class="note">'+esc(e.message)+'</div>'; else toast(e.message,3500); });
+  }
+  try{ var c0=JSON.parse(ls('bbs_list')||'null'); if(c0&&c0.length){ posts=c0; drawList(); } }catch(e){}
+  $('list').addEventListener('click',function(e){ var b=e.target.closest('.it[data-id]'); if(b) openPost(+b.getAttribute('data-id')); });
+  $('moreBtn').addEventListener('click',function(){ load(true); });
+
+  // ── 글 보기 ──
+  function openPost(id){
+    $('rdBox').innerHTML='<div class="note">불러오는 중…</div>'; $('cList').innerHTML=''; $('cErr').textContent=''; $('rd').classList.add('on');
+    return call('get',[tok(),id]).then(drawPost,function(e){ $('rdBox').innerHTML='<div class="note">'+esc(e.message)+'</div>'; });
+  }
+  function drawPost(p){
+    cur=p;
+    var h='<div class="rt">'+(p.pinned?'<span class="tag">📌 공지</span>':'')+esc(p.title)+'</div>'+
+      '<div class="rm">'+esc(p.author)+' · '+esc(p.at)+(p.edited?' · 고침 '+esc(p.edited)+(p.editor&&p.editor!==p.author?' ('+esc(p.editor)+')':''):'')+'</div>'+
+      '<div class="rb">'+esc(p.body)+'</div>'+
+      (p.photo?String(p.photo).split('\n').map(function(u){ return /^https:\/\//.test(u)?'<a class="ph" href="'+esc(u)+'" target="_blank" rel="noopener">📷 사진 보기</a>':''; }).join(' '):'')+
+      '<div class="btns">'+(p.canEdit?'<button type="button" class="btn" id="pEdit">✏️ 고치기</button>':'')+
+      (p.canPin?'<button type="button" class="btn" id="pPin">'+(p.pinned?'공지 고정 풀기':'📌 공지로 고정')+'</button>':'')+
+      (p.edits?'<button type="button" class="btn" id="pHis">수정기록 '+p.edits+'</button>':'')+'</div>';
+    $('rdBox').innerHTML=h;
+    $('cTitle').textContent='댓글 '+p.list.length;
+    $('cList').innerHTML=p.list.length?p.list.map(function(c){
+      return '<div class="ci"><div class="w">'+esc(c.author)+' · '+esc(c.at)+(c.edited?' · 고침':'')+(c.canEdit?'<button type="button" class="ed" data-c="'+c.id+'">고치기</button>':'')+'</div><div class="b">'+esc(c.body)+'</div></div>';
+    }).join(''):'<div class="rm" style="padding:6px 0">아직 댓글이 없어요.</div>';
+    if($('pEdit')) $('pEdit').onclick=function(){ openWrite(p); };
+    if($('pPin')) $('pPin').onclick=function(){ var b=this; b.disabled=true; call('pin',[tok(),p.id,!p.pinned]).then(function(r){ toast(r.msg); openPost(p.id); load(); },function(e){ toast(e.message,3500); b.disabled=false; }); };
+    if($('pHis')) $('pHis').onclick=function(){ openHis(p.id); };
+  }
+  $('cList').addEventListener('click',function(e){ var b=e.target.closest('.ed[data-c]'); if(!b||!cur) return; var id=+b.getAttribute('data-c');
+    var c=cur.list.filter(function(x){return x.id===id;})[0]; if(!c) return; ceId=id; $('ceBody').value=c.body; $('ceErr').textContent=''; $('ce').classList.add('on'); });
+  $('rdClose').addEventListener('click',function(){ $('rd').classList.remove('on'); cur=null; });
+  function rid(){ return 'bb-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8); }
+  $('cGo').addEventListener('click',function(){
+    var b=this, v=$('cBody').value.trim(); if(!cur) return; if(!v){ $('cErr').textContent='댓글을 적어 주세요.'; return; }
+    b.disabled=true; $('cErr').textContent='';
+    var key='bbs_creq_'+cur.id, q=ls(key); if(!q){ q=rid(); ls(key,q); } // 신호가 끊겨 다시 눌러도 한 번만 저장
+    call('comment',[tok(),{reqId:q,postId:cur.id,body:v}]).then(function(r){ ls(key,null); $('cBody').value=''; toast(r.msg); openPost(cur.id); load(); },
+      function(e){ $('cErr').textContent=e.message; }).then(function(){ b.disabled=false; });
+  });
+  $('ceClose').addEventListener('click',function(){ $('ce').classList.remove('on'); });
+  $('ceGo').addEventListener('click',function(){
+    var b=this, v=$('ceBody').value.trim(); if(!v){ $('ceErr').textContent='댓글을 적어 주세요.'; return; }
+    b.disabled=true; call('editComment',[tok(),ceId,v]).then(function(r){ toast(r.msg); $('ce').classList.remove('on'); if(cur) openPost(cur.id); },
+      function(e){ $('ceErr').textContent=e.message; }).then(function(){ b.disabled=false; });
+  });
+
+  // ── 수정기록 ──
+  var WHAT={post:'글 고침',comment:'댓글 고침',pin:'공지 고정'};
+  function openHis(id){
+    $('hsBox').innerHTML='<div class="note">불러오는 중…</div>'; $('hs').classList.add('on');
+    call('history',[tok(),id]).then(function(a){
+      $('hsBox').innerHTML=a.length?a.map(function(h){ var o=h.old||{}, n=h.new||{}, d='';
+        if(h.what==='pin') d=n.pinned?'공지로 고정함':'공지 고정을 풂';
+        else if(h.what==='post') d=(o.title!==n.title?'제목 전: '+o.title+'\n':'')+(o.body!==n.body?'내용 전:\n'+o.body:'');
+        else d='댓글 전: '+o.body;
+        return '<div class="hi"><b>'+esc(WHAT[h.what]||h.what)+'</b> · '+esc(h.who)+' · '+esc(h.at)+'<div class="o">'+esc(d)+'</div></div>'; }).join(''):'<div class="rm">수정기록이 없어요.</div>';
+    },function(e){ $('hsBox').innerHTML='<div class="note">'+esc(e.message)+'</div>'; });
+  }
+  $('hsClose').addEventListener('click',function(){ $('hs').classList.remove('on'); });
+
+  // ── 글쓰기·고치기 ── (적던 내용은 휴대폰에 잠시 보관: 닫았다 열어도 그대로)
+  function cnt(){ $('wCnt').textContent=$('wBody').value.length+' / 3000'; }
+  function keepDraft(){ if(editId) return; ls('bbs_draft',JSON.stringify({t:$('wTitle').value,b:$('wBody').value,p:$('wPin').checked})); }
+  function setPhoto(p,url){ photo=p; var im=$('wPrev'); if(p){ im.src=url; im.style.display='block'; } else { im.removeAttribute('src'); im.style.display='none'; }
+    $('wNoPh').style.display=p?'':'none'; $('wCamBtn').textContent=p?'📷 다시 찍기':'📷 사진 촬영'; }
+  function openWrite(p){
+    editId=p?p.id:null; $('wrHead').textContent=p?'글 고치기':'글쓰기'; $('wGo').textContent=p?'고치기':'올리기'; $('wErr').textContent='';
+    $('wPhotoRow').style.display=p?'none':''; $('wPinRow').style.display=(!p&&canPin)?'':'none';
+    if(p){ $('wTitle').value=p.title; $('wBody').value=p.body; $('wPin').checked=false; }
+    else { var d=null; try{ d=JSON.parse(ls('bbs_draft')||'null'); }catch(e){} $('wTitle').value=d?d.t:''; $('wBody').value=d?d.b:''; $('wPin').checked=!!(d&&d.p); }
+    if(!p&&!photo) setPhoto(null); cnt(); $('wr').classList.add('on'); setTimeout(function(){ $('wTitle').focus(); },50);
+  }
+  $('newBtn').addEventListener('click',function(){ openWrite(null); });
+  $('wrClose').addEventListener('click',function(){ $('wr').classList.remove('on'); });
+  $('wBody').addEventListener('input',function(){ cnt(); keepDraft(); });
+  $('wTitle').addEventListener('input',keepDraft); $('wPin').addEventListener('change',keepDraft);
+  $('wCamBtn').addEventListener('click',function(){ $('wCam').click(); });
+  $('wPickBtn').addEventListener('click',function(){ $('wPick').click(); });
+  $('wNoPh').addEventListener('click',function(){ setPhoto(null); $('wCam').value=''; $('wPick').value=''; });
+  // 사진은 휴대폰에서 줄여서 보냄 (긴 쪽 1600px) — 작업기록과 같은 방식
+  function pick(inp){ var f=inp.files&&inp.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(){ var img=new Image(); img.onload=function(){ var max=1600,w=img.width,h=img.height,s=Math.min(1,max/Math.max(w,h));
+      var c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      var url=c.toDataURL('image/jpeg',0.82); setPhoto({name:'photo.jpg',type:'image/jpeg',data:url.split(',')[1]},url); };
+      img.onerror=function(){ toast('사진을 읽지 못했어요'); }; img.src=rd.result; };
+    rd.readAsDataURL(f); }
+  $('wCam').addEventListener('change',function(){ pick(this); }); $('wPick').addEventListener('change',function(){ pick(this); });
+  $('wGo').addEventListener('click',function(){
+    var b=this, t=$('wTitle').value.trim(), v=$('wBody').value.trim(), er=$('wErr');
+    if(!t){ er.textContent='제목을 적어 주세요.'; return; } if(!v){ er.textContent='내용을 적어 주세요.'; return; }
+    b.disabled=true; er.textContent=photo?'사진과 같이 올리는 중… (조금 걸려요)':'올리는 중…';
+    var pr;
+    if(editId) pr=call('edit',[tok(),editId,{title:t,body:v}]);
+    else { var q=ls('bbs_wreq'); if(!q){ q=rid(); ls('bbs_wreq',q); } // 신호가 끊겨 다시 눌러도 한 번만 올라감
+      pr=call('write',[tok(),{reqId:q,title:t,body:v,photo:photo,pinned:$('wPin').checked}]); }
+    pr.then(function(r){ er.textContent=''; toast(r.msg);
+      if(!editId){ ls('bbs_wreq',null); ls('bbs_draft',null); setPhoto(null); }
+      var id=r.id; $('wr').classList.remove('on'); load(); openPost(id);
+    },function(e){ er.textContent=e.message+' — 적은 내용은 그대로 있어요. 다시 [올리기]를 눌러 주세요.'; }).then(function(){ b.disabled=false; });
+  });
+
+  if(window.GW&&GW.backGuard) GW.backGuard([['#rd','#rdClose'],['#wr','#wrClose'],['#ce','#ceClose'],['#hs','#hsClose']]);
+  load();
+})();
+</script>
+</body>
+</html>

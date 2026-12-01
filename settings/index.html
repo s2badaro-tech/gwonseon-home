@@ -236,8 +236,8 @@ function show(w){
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var showLeft=false, openP={};
 // v12: 들어갈 수 있는 방 (운영자는 모든 방)
-var RM=['coil','worklog','info','board'];for(var _j=1;_j<=10;_j++)RM.push('wip'+_j);
-var RMN={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'};for(var _j=1;_j<=10;_j++)RMN['wip'+_j]='공사중'+_j;
+var RM=['coil','worklog','info','board','bbs'];for(var _j=1;_j<=10;_j++)RM.push('wip'+_j);
+var RMN={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판',bbs:'게시판'};for(var _j=1;_j<=10;_j++)RMN['wip'+_j]='공사중'+_j;
 var draft={};
 function tags(u){var t=[];if(u.sup)t.push('운영자');if(u.wl)t.push('작업기록 관리자');if(u.coil)t.push('코일 관리자');if(u.temp&&!u.off)t.push('임시 PIN');if(u.pause)t.push('중지');if(u.off)t.push('탈퇴');
   if(!u.sup&&!u.off&&u.deny&&u.deny.length)t.push('못 들어가는 방 '+u.deny.length);return t.join(' · ')}
@@ -353,7 +353,7 @@ $('mailBtn').onclick=function(){
   call('act',[token,'setCoilMail',{mail:v}],function(r){$('coilMail').value=r.coilMail||'';users=r.users;render();toast(r.msg)});
 };
 // v9: 방 잠금 — 버튼 하나로 잠금/열림
-var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 '};for(var _i=1;_i<=10;_i++){lkIcon['wip'+_i]='🚧 ';lkRooms['wip'+_i]='공사중'+_i;}
+var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판',bbs:'게시판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 ',bbs:'📋 '};for(var _i=1;_i<=10;_i++){lkIcon['wip'+_i]='🚧 ';lkRooms['wip'+_i]='공사중'+_i;}
 var lkLast=null;function lkShowLast(){if(lkLast)lkShow(lkLast);}
 function lkShow(L){if(!L)return;lkLast=L;var n=0;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k];if(on)n++;
   return '<button class="tb'+(on?' on':'')+'" data-room="'+k+'" data-on="'+(on?1:0)+'"><span>'+esc(lkRooms[k]||k)+'</span><span>'+(on?'잠김':'열림')+'</span></button>'}).join('');
@@ -363,6 +363,7 @@ $('locks').addEventListener('click',function(e){var b=e.target.closest('button')
   var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=lkRooms[k]||k;
   if(!confirm(on?nm+' 방을 잠글까요?\n운영자만 들어가고, 다른 사람에겐 \'업데이트 중\' 안내가 나옵니다.':nm+' 방을 다시 열까요?'))return;
   call('act',[token,'setLock',{room:k,on:on}],function(r){users=r.users;render();lkShow(r.locks);toast(r.msg)})});
+// v16 (2026-12-01): 방 목록에 게시판(bbs) — 잠금·사람별 막기·이름 바꾸기에 같이 나옴
 // v15 (2026-12-01): 홈 화면 이름·방 이름 바꾸기 (운영자만, 서버 gate.names)
 var NMDEF=null;
 function nmShow(n,def){ if(def)NMDEF=def; if(!NMDEF)return; var keys=Object.keys(NMDEF), c=0;

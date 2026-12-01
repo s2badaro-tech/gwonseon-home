@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs'
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -1477,10 +1477,10 @@ async function stGetAll(token: any) {
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
 // v81 (2026-11-30): 아직 내용 없는 자리용 방 '공사중1'~'공사중10' (wip1~wip10) — 잠금도 같이
-const LOCK_ROOMS: any = { coil: '코일 관리', worklog: '작업기록', info: '권선 자료실', board: '상황판' };
+const LOCK_ROOMS: any = { coil: '코일 관리', worklog: '작업기록', info: '권선 자료실', board: '상황판', bbs: '게시판' }; // v84: 게시판(bbs) 방 추가
 for (let i = 1; i <= 10; i++) LOCK_ROOMS['wip' + i] = '공사중' + i;
 // v81: 사람마다 홈 화면에 보일 방 고르기 (최대 8개). app_settings 'gate.home' { person id: ['coil','worklog',...] }
-const HOME_ROOMS = ['coil', 'worklog', 'info'].concat(Array.from({ length: 10 }, (_, i) => 'wip' + (i + 1)));
+const HOME_ROOMS = ['coil', 'worklog', 'info', 'bbs'].concat(Array.from({ length: 10 }, (_, i) => 'wip' + (i + 1)));
 const HOME_MAX = 8;
 // v83 (2026-12-01): 홈 화면 이름·방 이름을 운영자가 직접 정함. app_settings 'gate.names' { title:'…', coil:'…', wip1:'…' } — 비운 칸은 기본 이름
 const NAME_DEF: any = Object.assign({ title: '권선 작업실' }, LOCK_ROOMS);
@@ -1933,6 +1933,99 @@ async function testCount(key: any) {
   return { work_records: await c('work_records', 'record_id'), coils: await c('coils', 'no'), coil_moves: await c('coil_moves', 'no'), job_plans: await c('job_plans', 'job') };
 }
 
+
+// ═════════════════ v84 (2026-12-01): 게시판 (직장 공통) ═════════════════
+// 글 목록(공지 고정 먼저, 그다음 최신순)·글쓰기(제목·내용·사진 1장)·댓글·공지 고정.
+// 영구 보존: 글·댓글을 지우는 기능은 없음. 고치면 bbs_edits에 고치기 전·후가 남음. 표는 bbs_posts·bbs_comments·bbs_edits (게시판_표만들기 SQL).
+// 고치기 = 쓴 사람 또는 운영자. 공지 고정 = 운영자·관리자(작업기록·코일 관리자).
+const BB_TITLE = 60, BB_BODY = 3000, BB_COMM = 1000, BB_PAGE = 30;
+function bbTxt(v: any, max: number, what: string, need = true) {
+  const s = String(v ?? '').replace(/\r\n?/g, '\n').trim();
+  if (need && !s) err(what + '을(를) 적어 주세요.');
+  if (s.length > max) err(what + '은(는) ' + max + '자까지 적을 수 있어요. (지금 ' + s.length + '자)');
+  return s;
+}
+function bbCanPin(m: Me) { return m.owner || m.wlAdmin || m.coilAdmin; }
+async function bbMe(token: any) {
+  const m = await me(token, 'st');
+  if (!m.owner) { const d = (await denies())[m.id]; if (Array.isArray(d) && d.indexOf('bbs') >= 0) err('🚫 게시판은 들어갈 수 없어요. 필요하면 운영자에게 말해 주세요.'); }
+  return m;
+}
+async function bbPost(id: any) {
+  const p: any = await q(db.from('bbs_posts').select('*').eq('id', Number(id) || 0).maybeSingle());
+  if (!p) err('없는 글입니다.');
+  return p;
+}
+function bbOut(p: any, m: Me, nc?: number) {
+  return { id: p.id, at: p.at, author: p.author, title: p.title, body: p.body, photo: p.photo || '', pinned: !!p.pinned, edited: p.edited_at || '', editor: p.editor || '', comments: nc ?? 0, mine: p.author_id === m.id };
+}
+async function bbList(token: any, page: any) {
+  const m = await bbMe(token), pg = Math.max(0, Number(page) || 0);
+  const pins: any[] = pg ? [] : await q(db.from('bbs_posts').select('*').eq('pinned', true).order('id', { ascending: false }));
+  const { data, error, count } = await db.from('bbs_posts').select('*', { count: 'exact' }).eq('pinned', false).order('id', { ascending: false }).range(pg * BB_PAGE, pg * BB_PAGE + BB_PAGE - 1);
+  if (error) err('저장소 오류: ' + error.message);
+  const rows = pins.concat(data || []), ids = rows.map((r) => r.id), nc: any = {};
+  if (ids.length) for (const c of (await q(db.from('bbs_comments').select('post_id').in('post_id', ids))) as any[]) nc[c.post_id] = (nc[c.post_id] || 0) + 1;
+  return { posts: rows.map((r) => { const o: any = bbOut(r, m, nc[r.id]); o.body = String(r.body || '').slice(0, 80); return o; }), more: (count || 0) > (pg + 1) * BB_PAGE, page: pg, canPin: bbCanPin(m), me: m.name };
+}
+async function bbGet(token: any, id: any) {
+  const m = await bbMe(token), p = await bbPost(id);
+  const cs: any[] = await q(db.from('bbs_comments').select('*').eq('post_id', p.id).order('id'));
+  const ed: any[] = await q(db.from('bbs_edits').select('target_id').eq('post_id', p.id));
+  return Object.assign(bbOut(p, m, cs.length), { canEdit: p.author_id === m.id || m.owner, canPin: bbCanPin(m), edits: ed.length,
+    list: cs.map((c) => ({ id: c.id, at: c.at, author: c.author, body: c.body, edited: c.edited_at || '', mine: c.author_id === m.id, canEdit: c.author_id === m.id || m.owner })) });
+}
+async function bbWrite(token: any, a: any) {
+  const m = await bbMe(token);
+  const title = bbTxt(a && a.title, BB_TITLE, '제목'), body = bbTxt(a && a.body, BB_BODY, '내용');
+  let photo = '';
+  if (a && a.photo && a.photo.data) photo = await google('uploadPhoto', { name: 'bbs_' + today() + '_' + randHex(4) + '.jpg', type: a.photo.type || 'image/jpeg', data: a.photo.data });
+  const pin = !!(a && a.pinned) && bbCanPin(m);
+  const r: any = await q(db.from('bbs_posts').insert({ at: nowStr(), author: m.name, author_id: m.id, title, body, photo, pinned: pin }).select('id').single());
+  return { id: r.id, msg: '✅ 글을 올렸어요' };
+}
+async function bbEdit(token: any, id: any, a: any) {
+  const m = await bbMe(token), p = await bbPost(id);
+  if (p.author_id !== m.id && !m.owner) err('글은 쓴 사람만 고칠 수 있어요.');
+  const title = bbTxt(a && a.title, BB_TITLE, '제목'), body = bbTxt(a && a.body, BB_BODY, '내용');
+  if (title === p.title && body === p.body) return { id: p.id, msg: '바뀐 내용이 없어요' };
+  const at = nowStr();
+  await q(db.from('bbs_edits').insert({ at, who: m.name, what: 'post', post_id: p.id, target_id: p.id, old: { title: p.title, body: p.body }, new: { title, body } }));
+  await q(db.from('bbs_posts').update({ title, body, edited_at: at, editor: m.name }).eq('id', p.id));
+  return { id: p.id, msg: '✅ 고쳤어요 (고치기 전 내용은 수정기록에 남아요)' };
+}
+async function bbComment(token: any, a: any) {
+  const m = await bbMe(token), p = await bbPost(a && a.postId);
+  const body = bbTxt(a && a.body, BB_COMM, '댓글');
+  await q(db.from('bbs_comments').insert({ post_id: p.id, at: nowStr(), author: m.name, author_id: m.id, body }));
+  return { id: p.id, msg: '✅ 댓글을 달았어요' };
+}
+async function bbEditComment(token: any, cid: any, body: any) {
+  const m = await bbMe(token);
+  const c: any = await q(db.from('bbs_comments').select('*').eq('id', Number(cid) || 0).maybeSingle());
+  if (!c) err('없는 댓글입니다.');
+  if (c.author_id !== m.id && !m.owner) err('댓글은 쓴 사람만 고칠 수 있어요.');
+  const b = bbTxt(body, BB_COMM, '댓글');
+  if (b === c.body) return { id: c.post_id, msg: '바뀐 내용이 없어요' };
+  const at = nowStr();
+  await q(db.from('bbs_edits').insert({ at, who: m.name, what: 'comment', post_id: c.post_id, target_id: c.id, old: { body: c.body }, new: { body: b } }));
+  await q(db.from('bbs_comments').update({ body: b, edited_at: at, editor: m.name }).eq('id', c.id));
+  return { id: c.post_id, msg: '✅ 댓글을 고쳤어요' };
+}
+async function bbPin(token: any, id: any, on: any) {
+  const m = await bbMe(token), p = await bbPost(id);
+  if (!bbCanPin(m)) err('공지 고정은 운영자·관리자만 할 수 있어요.');
+  const v = !!on; if (v === !!p.pinned) return { id: p.id, msg: '그대로예요' };
+  await q(db.from('bbs_edits').insert({ at: nowStr(), who: m.name, what: 'pin', post_id: p.id, target_id: p.id, old: { pinned: !!p.pinned }, new: { pinned: v } }));
+  await q(db.from('bbs_posts').update({ pinned: v }).eq('id', p.id));
+  return { id: p.id, msg: v ? '📌 공지로 고정했어요' : '공지 고정을 풀었어요' };
+}
+async function bbHistory(token: any, id: any) {
+  await bbMe(token); const p = await bbPost(id);
+  const rows: any[] = await q(db.from('bbs_edits').select('*').eq('post_id', p.id).order('id', { ascending: false }));
+  return rows.map((r) => ({ at: r.at, who: r.who, what: r.what, old: r.old, new: r.new }));
+}
+
 // ═════════════════ 창구 ═════════════════
 const API: any = {
   wl: {
@@ -1951,6 +2044,12 @@ const API: any = {
   st: {
     login: async (n: any, p: any) => { const r = await login('st', n, p); return { token: r.token, name: r.name, mustChange: r.mustChange, sup: r.sup }; },
     logout, changePin: (t: any, o: any, n: any) => changePin('st', t, o, n), getAll: stGetAll, act: stAct, locks: gateLocks, homeSet,
+  },
+  // v84: 게시판 (출입증은 세 방이 같이 쓰는 것). 지우기 기능 없음
+  bb: {
+    list: bbList, get: bbGet, edit: bbEdit, editComment: bbEditComment, pin: bbPin, history: bbHistory,
+    write: (t: any, a: any) => onceReq(a && a.reqId, () => bbWrite(t, a)),
+    comment: (t: any, a: any) => onceReq(a && a.reqId, () => bbComment(t, a)),
   },
   sys: {
     ping: async () => { const { count } = await db.from('people').select('id', { count: 'exact', head: true }); return { ok: true, at: nowStr(), people: count }; },

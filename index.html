@@ -38,6 +38,7 @@
   .coil{background:#d9730d}
   .work{background:#1f6fb2}
   .info{background:#2e7d32}
+  .bbs{background:#5b4bb7}
   .wait{background:var(--wait);color:var(--waitink);box-shadow:none;border:.8vw dashed #c3c9d2}
   .wait .nm{font-size:6vw}
   /* v19: 빈칸 (고른 방이 6개보다 적을 때) / 7~8개면 한 줄 더 (칸을 낮게) */
@@ -109,6 +110,7 @@
   <button class="gear" id="gear" data-url="./settings/" aria-label="설정" title="운영자 메뉴" style="display:none">⚙</button>
   <div class="brand">POSCO GY솔루션</div>
   <h1>🔧 <span data-gw-name="title">권선 작업실</span></h1>
+  <!-- v28 (2026-12-01): 게시판 방(📋, ./bbs/) 추가 — 처음 화면 기본 칸에 넣고, 이미 고른 사람은 빈칸이 있으면 한 번만 자동으로 넣어 줌 -->
   <!-- v27 (2026-12-01): 이름표(👤)는 제목 아래 줄 오른쪽에 작게 — 긴 홈 이름과 안 겹치게 -->
   <div class="drow"><span></span><div class="date" id="d"></div><button class="me" id="meBtn">👤</button></div>
   <!-- v19 (2026-11-30): 방은 사람마다 골라서 (👤 → 🏠 홈 화면 방 고르기). 6개 이하 = 2×3, 7~8개 = 2×4 -->
@@ -177,10 +179,10 @@
   // 뒤로가기: 열린 창(내 정보·설치 안내·PIN 바꾸기)부터 닫고, 없으면 앱 나가기
   if(window.GW&&GW.backGuard) GW.backGuard([['#sheet','#sheetOk'],['#meSheet','#meClose'],['#pkSheet','#pkClose'],['#pnForm','#pnCancel']]);
   // ── v19: 방 목록. 공사중1~10은 아직 내용 없는 자리 (누르면 '아직 만드는 중')
-  var ROOMS={coil:{ic:'🧵',nm:'코일 관리',c:'coil',u:'./coil/'},worklog:{ic:'📒',nm:'작업기록',c:'work',u:'./worklog/'},info:{ic:'📚',nm:'권선 자료실',c:'info',u:'./info/'}};
-  var ORDER=['coil','worklog','info'];
+  var ROOMS={coil:{ic:'🧵',nm:'코일 관리',c:'coil',u:'./coil/'},worklog:{ic:'📒',nm:'작업기록',c:'work',u:'./worklog/'},info:{ic:'📚',nm:'권선 자료실',c:'info',u:'./info/'},bbs:{ic:'📋',nm:'게시판',c:'bbs',u:'./bbs/'}};
+  var ORDER=['coil','worklog','info','bbs'];
   for(var i=1;i<=10;i++){ ROOMS['wip'+i]={ic:'🚧',nm:'공사중'+i,c:'wait'}; ORDER.push('wip'+i); }
-  var DEF=['coil','worklog','info','wip1','wip2','wip3'], MAX=8;
+  var DEF=['coil','worklog','info','bbs','wip1','wip2'], MAX=8;
   function homeList(){ var h=null; try{ h=JSON.parse(localStorage.getItem('gw_home')||'null'); }catch(e){}
     if(!h||!h.list||h.name!==GW.name()) return DEF.slice();
     var a=h.list.filter(function(k){return ROOMS[k];}); return a.length?a.slice(0,MAX):DEF.slice(); }
@@ -262,8 +264,13 @@
   // v18: 방 잠금 표시 (운영자는 🔒 표시만 보고 들어갈 수 있음)
   function showLocks(st){ document.querySelectorAll('.room[data-room]').forEach(function(b){
     var on=!!(st&&st.locks&&st.locks[b.getAttribute('data-room')]); b.classList.toggle('locked',on); b.classList.toggle('sup',!!(st&&st.sup)); }); }
+  // v28: 게시판이 새로 생겨서, 홈 화면 방을 이미 골라 둔 사람도 빈칸이 있으면 한 번만 넣어 줌 (빼면 다시 안 넣음)
+  function addBbsOnce(st){ if(!GW.loggedIn()||pkOpen) return; var f='gw_bbs1_'+GW.name(); try{ if(localStorage.getItem(f)) return; localStorage.setItem(f,'1'); }catch(e){ return; }
+    if(!(st&&st.home&&st.home.length)) return; var L=homeList(); if(L.indexOf('bbs')>=0||L.length>=MAX||!okRoom('bbs')) return;
+    L.push('bbs'); L.sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b);}); homeKeep(L); GW.stPost('homeSet',[GW.stToken(),L]).catch(function(){}); }
   function refreshLocks(){ drawRooms(); if(GW.locks){ GW.locks().then(function(st){
     if(st&&st.home&&st.home.length&&GW.loggedIn()&&!pkOpen) homeKeep(st.home);
+    addBbsOnce(st);
     drawRooms();
     showLocks(st); if(GW.loggedIn()) showMe(); }); } }
   // ── v19: 🏠 홈 화면 방 고르기 (누구나, 자기 홈 화면만. 서버에 사람마다 저장 → 다른 휴대폰에서도 같음)
