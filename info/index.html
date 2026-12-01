@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>권선 자료실</title>
+<!-- v6 (2026-12-01): 리드 묶음 노란 상자(표 위, 크게) — 작업기록 v55와 같게, 표 아래 설명 줄은 상자로 옮김 -->
 <!-- v5 (2026-12-01): 델타 리드 묶음 — 델타 '→ 리드N', 스타델타 '델타 때 리드N' + 표 아래 설명 (작업기록 v54와 같게) -->
 <!-- v4 (2026-12-01): 결선 배열도 '회로별 리드 연결 (권선반 표기법)' — 작업기록 v53과 같게 (군 왼쪽=시작·오른쪽=끝, 군끼리 잇기, 스타는 4·5·6 콤봉, 상별 번호 A 1-4·B 5-2·C 3-6) -->
 <!-- v3 (2026-12-01): 계산기 칸에 '6가닥 리드선 식별' 설명 (경선 님 설명서 + 고칠 점 2~5번, 맨 아래 참고사항) -->
@@ -53,6 +54,7 @@ svg text{font-family:var(--font)}
 table{border-collapse:collapse;width:100%;font-size:13px;min-width:440px}
 th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mute);font-weight:600;font-size:12px}
+#calc .leadbox{background:#FFF4D6;border:2px solid #E0A100;border-radius:10px;padding:10px 12px;margin:2px 0 8px}#calc .leadbox .lbrow{font-size:18px;line-height:1.6;color:#16202E}#calc .leadbox .lbrow b{color:#B9501A}#calc .leadbox .lbn{display:block;font-weight:800;font-size:16px}#calc .leadbox .lbi{display:inline-block;white-space:nowrap;margin-right:18px}#calc .leadbox .lbt{font-size:15px;font-weight:700;margin-bottom:2px}
 #calc table.lead{min-width:0}#calc table.lead td{white-space:normal;vertical-align:top;line-height:1.5}#calc table.lead td:nth-child(3){white-space:nowrap}
 .f0{fill:var(--p0f)}.f1{fill:var(--p1f)}.f2{fill:var(--p2f)}
 .i0{fill:var(--p0i)}.i1{fill:var(--p1i)}.i2{fill:var(--p2i)}
@@ -144,6 +146,7 @@ header b{font-size:19px;flex:1}
   </div>
   <div class="card">
     <p class="lbl">회로별 리드 연결 (권선반 표기법)</p>
+    <div id="lbox"></div>
     <p class="hint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p>
     <div class="scroll" id="tb"></div>
   </div>
@@ -387,7 +390,12 @@ function render(){
       t+=`<tr><td><b>${PH[ph]}${N>1?'-'+(c+1):''}</b></td><td><b>${ph+1}번${tag(ph+1)}</b><br>군${a.g+1} ${SD[a.enter]}</td><td>${jn.length?jn.join('<br>'):'(군 하나)'}</td><td><b>${ph+4}번${tag(ph+4)}</b><br>군${b.g+1} ${SD[b.exit]}</td></tr>`;
     }
   }
-  $('tb').innerHTML=t+'</tbody></table>'+(T==='D'?'<p class="hint"><b>델타 리드:</b> 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>':T==='YD'?'<p class="hint"><b>스타델타:</b> 리드 6개(1~6)를 모두 뺌. 기동(스타) 땐 4·5·6을 묶고, 운전(델타) 땐 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>':'');
+  $('tb').innerHTML=t+'</tbody></table>';
+  // v6: 리드 묶음을 표 위 노란 상자로 크게 (작업기록 v55와 같음)
+  const lbi=(a,b)=>`<span class="lbi">${a} = <b>${b}</b></span>`;
+  const Ystr='<div class="lbrow"><span class="lbn">스타</span>'+lbi('1·2·3','리드')+lbi('4·5·6','콤봉')+'</div>';
+  const Dstr='<div class="lbrow"><span class="lbn">델타</span>'+lbi('1+6','리드1')+lbi('2+4','리드2')+lbi('3+5','리드3')+'</div>';
+  $('lbox').innerHTML='<div class="leadbox">'+(T==='Y'?Ystr:T==='D'?Dstr:'<div class="lbt">스타델타: 리드 6개(1~6) 모두 뺌</div>'+Ystr.replace('>스타<','>기동(스타)<')+Dstr.replace('>델타<','>운전(델타)<'))+'</div>';
   // schematics
   let sc='',cp='';
   if(T==='Y'){sc=`<div><h3>스타 (Y)</h3>${schemY('스타 결선도')}</div>`;cp='4·5·6은 콤봉(중성점)으로 한데 묶고, 1·2·3 리드를 전원 L1·L2·L3에 연결합니다.'}
