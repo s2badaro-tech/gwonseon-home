@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>권선 자료실</title>
+<!-- v4 (2026-12-01): 결선 배열도 '회로별 리드 연결 (권선반 표기법)' — 작업기록 v53과 같게 (군 왼쪽=시작·오른쪽=끝, 군끼리 잇기, 스타는 4·5·6 콤봉, 상별 번호 A 1-4·B 5-2·C 3-6) -->
 <!-- v3 (2026-12-01): 계산기 칸에 '6가닥 리드선 식별' 설명 (경선 님 설명서 + 고칠 점 2~5번, 맨 아래 참고사항) -->
 <!-- v1 (2026-11-29): 대문의 '작업 중' 칸 하나를 권선 자료실로. 첫 내용 = 결선 배열도 (경선 님 계산기). 앞으로 전압변경 재권선 계산기·공부 자료를 여기에 추가 -->
 <link rel="icon" href="../icon-192.png">
@@ -51,6 +52,7 @@ svg text{font-family:var(--font)}
 table{border-collapse:collapse;width:100%;font-size:13px;min-width:440px}
 th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mute);font-weight:600;font-size:12px}
+#calc table.lead{min-width:0}#calc table.lead td{white-space:normal;vertical-align:top;line-height:1.5}#calc table.lead td:nth-child(3){white-space:nowrap}
 .f0{fill:var(--p0f)}.f1{fill:var(--p1f)}.f2{fill:var(--p2f)}
 .i0{fill:var(--p0i)}.i1{fill:var(--p1i)}.i2{fill:var(--p2i)}
 .s0{stroke:var(--p0a)}.s1{stroke:var(--p1a)}.s2{stroke:var(--p2a)}
@@ -140,7 +142,8 @@ header b{font-size:19px;flex:1}
     <div class="lg" id="lg"></div>
   </div>
   <div class="card">
-    <p class="lbl">회로별 리드 연결</p>
+    <p class="lbl">회로별 리드 연결 (권선반 표기법)</p>
+    <p class="hint" style="margin:0 0 4px">현장 기준: 각 군 왼쪽 = 시작, 오른쪽 = 끝</p>
     <div class="scroll" id="tb"></div>
   </div>
   <div class="card">
@@ -236,7 +239,7 @@ const $=id=>document.getElementById(id);
 function cfg(){const con=M==='con',cnt=con?3*P/2:3*P,k=cnt/3;if(k%N)N=1;return{con,cnt,k,seg:k/N}}
 function dir(i,con){return con?1:(i%2===0?1:-1)}
 function lab(i,side,ph,con){const d=dir(i,con);const left=d>0?ph+1:ph+4,right=d>0?ph+4:ph+1;return side==='L'?left:right}
-const SD={L:'왼쪽',R:'오른쪽'};
+const SD={L:'시작',R:'끝'}; // v4: 현장 말 — 군 왼쪽 = 시작, 오른쪽 = 끝
 
 function build(){
   const {con,cnt,k,seg}=cfg();
@@ -252,7 +255,7 @@ function build(){
     let g0=-1,s0='';
     for(let g=ph;g<cnt;g+=3){for(const s of ['L','R']){if(!map[g+s]&&lab(g,s,ph,con)===ph+1){g0=g;s0=s}}}
     const order=[];let g=g0,s=s0,guard=0;
-    while(g>=0&&guard++<40){const out=s==='L'?'R':'L';order.push({g,enter:s,exit:out});const nx=map[g+out];if(!nx)break;g=nx[0];s=nx[1]}
+    while(g>=0&&guard++<80){const out=s==='L'?'R':'L';order.push({g,enter:s,exit:out});const nx=map[g+out];if(!nx)break;g=nx[0];s=nx[1]}
     chain.push(order);
     for(let j=0;j+1<order.length;j++)if((j+1)%seg===0){cut[order[j].g+order[j].exit]=1;cut[order[j+1].g+order[j+1].enter]=1}
     for(let c=0;c<N;c++){
@@ -329,7 +332,7 @@ function schemY(title){
     s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" class="red"/>`;
     s+=`<text x="${lx}" y="${ly+(i===0?-2:6)}" text-anchor="${an}" font-size="13" font-weight="700" class="txt">L${i+1}(${i+1})</text>`;
   });
-  s+=`<circle cx="${cx}" cy="${cy}" r="5" class="txt"/><text x="${cx}" y="${cy+64}" text-anchor="middle" font-size="12" class="mut">중성점 4·5·6</text>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="5" class="txt"/><text x="${cx}" y="${cy+64}" text-anchor="middle" font-size="12" class="mut">콤봉(중성점) 4·5·6</text>`;
   return s+`</svg>`;
 }
 function schemD(title){
@@ -365,24 +368,28 @@ function render(){
   $('sum').innerHTML=`<b>${P}극 ${con?'동극':'이극'}결선 · ${N}${NAME[T]}</b>
    <div class="chips"><span class="chip">총 ${cnt}군</span><span class="chip">1상당 ${k}군</span><span class="chip">${N}회로 · 회로당 ${seg}군</span><span class="chip">60Hz 동기 ${per}rpm</span></div>`;
   $('dg').innerHTML=drawDiagram(B);
-  $('lg').innerHTML=`<span><i style="background:var(--p0f)"></i>A상 (1-4)</span><span><i style="background:var(--p1f)"></i>B상 (2-5)</span><span><i style="background:var(--p2f)"></i>C상 (3-6)</span><span>점선 = 병렬로 끊은 연결</span>`;
+  // v4: 상별 (시작-끝) 번호 = 각 상 첫 군 그대로 (이극: A 1-4, B 5-2, C 3-6 / 동극: 1-4, 2-5, 3-6)
+  $('lg').innerHTML=[0,1,2].map(p=>`<span><i style="background:var(--p${p}f)"></i>${PH[p]}상 ${lab(p,'L',p,con)}-${lab(p,'R',p,con)}</span>`).join('')+`<span>점선 = 병렬로 끊은 연결</span>`;
   // table
-  let t=`<table><thead><tr><th>회로</th><th>군 순서</th><th>입력 리드</th><th>출력 리드</th></tr></thead><tbody>`;
+  // v4: 작업기록 v53과 같음 — 리드가 어느 군 시작/끝에서 나오고, 군끼리 어디를 잇는지 (스타는 4·5·6 콤봉)
+  const nIn='리드',nOut=T==='Y'?'콤봉':'리드';
+  let t=`<table class="lead"><thead><tr><th>회로</th><th>${nIn}</th><th>군끼리 잇기</th><th>${nOut}</th></tr></thead><tbody>`;
   for(let ph=0;ph<3;ph++){
     const o=B.chain[ph];
     for(let c=0;c<N;c++){
       const seq=o.slice(c*seg,(c+1)*seg);if(!seq.length)continue;
-      const a=seq[0],b=seq[seq.length-1];
-      t+=`<tr><td><b>${PH[ph]}${N>1?'-'+(c+1):''}</b></td><td>${seq.map(q=>'군'+(q.g+1)).join(' → ')}</td><td>${ph+1}번 · 군${a.g+1} ${SD[a.enter]}</td><td>${ph+4}번 · 군${b.g+1} ${SD[b.exit]}</td></tr>`;
+      const a=seq[0],b=seq[seq.length-1],jn=[];
+      for(let j=0;j+1<seq.length;j++)jn.push(`군${seq[j].g+1} ${SD[seq[j].exit]} ― 군${seq[j+1].g+1} ${SD[seq[j+1].enter]}`);
+      t+=`<tr><td><b>${PH[ph]}${N>1?'-'+(c+1):''}</b></td><td><b>${ph+1}번</b><br>군${a.g+1} ${SD[a.enter]}</td><td>${jn.length?jn.join('<br>'):'(군 하나)'}</td><td><b>${ph+4}번</b><br>군${b.g+1} ${SD[b.exit]}</td></tr>`;
     }
   }
   $('tb').innerHTML=t+'</tbody></table>';
   // schematics
   let sc='',cp='';
-  if(T==='Y'){sc=`<div><h3>스타 (Y)</h3>${schemY('스타 결선도')}</div>`;cp='4·5·6을 한 점(중성점)에 묶고, 1·2·3을 전원 L1·L2·L3에 연결합니다.'}
+  if(T==='Y'){sc=`<div><h3>스타 (Y)</h3>${schemY('스타 결선도')}</div>`;cp='4·5·6은 콤봉(중성점)으로 한데 묶고, 1·2·3 리드를 전원 L1·L2·L3에 연결합니다.'}
   else if(T==='D'){sc=`<div><h3>델타 (Δ)</h3>${schemD('델타 결선도')}</div>`;cp='4→2, 5→3, 6→1로 이어 삼각형을 만들고, 접속점 1·6 / 2·4 / 3·5를 L1·L2·L3에 연결합니다.'}
-  else{sc=`<div><h3>기동 · 스타 (Y)</h3>${schemY('스타 결선도')}</div><div><h3>운전 · 델타 (Δ)</h3>${schemD('델타 결선도')}</div>`;cp='리드 6개(1~6)를 모두 인출합니다. 기동할 때 스타, 정상 속도에서 델타로 전환합니다.'}
-  if(N>1)cp+=` ${N}병렬은 각 상의 ${N}개 회로에서 입력 리드끼리(1끼리, 2끼리, 3끼리), 출력 리드끼리(4끼리, 5끼리, 6끼리) 묶습니다.`;
+  else{sc=`<div><h3>기동 · 스타 (Y)</h3>${schemY('스타 결선도')}</div><div><h3>운전 · 델타 (Δ)</h3>${schemD('델타 결선도')}</div>`;cp='리드 6개(1~6)를 모두 인출합니다. 기동할 때 스타, 정상 속도에서 델타로 바꿉니다.'}
+  if(N>1)cp+=` ${N}병렬은 각 상의 ${N}개 회로에서 입력 리드끼리(1끼리, 2끼리, 3끼리), 출력끼리(4끼리, 5끼리, 6끼리) 묶습니다.`;
   $('sc').innerHTML=sc;$('cp').textContent=cp;
 }
 document.getElementById('calc').addEventListener('click',e=>{
