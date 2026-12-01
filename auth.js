@@ -1,4 +1,4 @@
-// 권선 작업실 공통 로그인 v7 (2026-11-30, 사람마다 못 들어가는 방) / v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
+// 권선 작업실 공통 로그인 v8 (2026-12-01, 운영자가 정한 홈·방 이름) / v7 (2026-11-30, 사람마다 못 들어가는 방) / v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
 // 이름 + PIN을 한 번 넣으면 Supabase 서버에서 출입증 하나를 받아, 세 방이 같은 출입증을 씀.
 // PIN 자체는 저장하지 않습니다.
 (function () {
@@ -117,8 +117,16 @@
   function lockCache() { try { return JSON.parse(ls('gw_locks') || 'null') || { locks: {}, sup: false }; } catch (e) { return { locks: {}, sup: false }; } }
   GW.locks = function () { // 대문·설정방에서도 씀 → { locks:{coil:true..}, sup }
     return post('st', 'locks', [ls(K.stTok) || ls(K.wlTok) || '']).then(function (r) {
-      ls('gw_locks', JSON.stringify(r)); ls(K.stSup, r.sup ? 'Y' : null); return r;
+      ls('gw_locks', JSON.stringify(r)); ls(K.stSup, r.sup ? 'Y' : null); GW.applyNames(r); return r;
     }, function () { return lockCache(); });
+  };
+  // v8: 운영자방에서 바꾼 이름 → data-gw-name="coil" 같은 글자를 바꿈 (안 바꾼 이름은 화면 그대로)
+  GW.names = function () { return lockCache().names || {}; };
+  GW.applyNames = function (st) {
+    var n = (st && st.names) || GW.names();
+    if (!document.body) return;
+    [].forEach.call(document.querySelectorAll('[data-gw-name]'), function (el) { var k = el.getAttribute('data-gw-name'); if (n[k]) el.textContent = n[k]; });
+    if (ROOM && n[ROOM]) document.title = n[ROOM];
   };
   GW.lockedNow = function (room) { var c = lockCache(); return !!(c.locks && c.locks[room]) && !c.sup; };
   function lockScreen(st) {
@@ -150,7 +158,7 @@
     } else if (tag) tag.parentNode.removeChild(tag);
   }
   if (ROOM) {
-    var runLock = function () { lockScreen(lockCache()); GW.locks().then(lockScreen); };
+    var runLock = function () { GW.applyNames(); lockScreen(lockCache()); GW.locks().then(lockScreen); };
     if (document.body) runLock(); else document.addEventListener('DOMContentLoaded', runLock);
     window.addEventListener('pageshow', function (e) { if (e.persisted) GW.locks().then(lockScreen); });
   }

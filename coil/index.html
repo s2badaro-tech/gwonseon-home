@@ -177,7 +177,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
 </head>
 <body>
 <div class="topbar">
-<header><a id="homeBtn" href="../" onclick="return GW.home()" title="권선 작업실 처음 화면">🏠</a><b>🧵 코일 관리</b><button id="meBtn" class="hide">👤 <span id="who"></span></button></header>
+<header><a id="homeBtn" href="../" onclick="return GW.home()" title="권선 작업실 처음 화면">🏠</a><b>🧵 <span data-gw-name="coil">코일 관리</span></b><button id="meBtn" class="hide">👤 <span id="who"></span></button></header>
 <nav id="nav" class="hide">
   <button data-tab="move" class="on"><i>📦</i>코일 사용</button>
   <button data-tab="stock"><i>📊</i>재고</button>
@@ -1706,7 +1706,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v80', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v81', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];

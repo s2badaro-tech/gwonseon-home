@@ -1473,7 +1473,7 @@ function stView(P: Person[], pz: any = {}, dn: any = {}) {
 async function stGetAll(token: any) {
   const m = await me(token, 'st');
   return { me: { name: m.name, mustChange: m.mustChange, token: m.token, sup: m.owner }, version: 'sb1', sites: SITES, tempPin: TEMP_PIN, users: m.owner ? stView(m.P, await pauses(), await denies()) : [], coilMail: m.owner ? String((await coSet()).mail || '') : '',
-    editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: LOCK_ROOMS };
+    editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true, backup: m.owner ? await backupInfo() : null, locks: await lockList(), lockRooms: await roomNames(), names: await nameSet(), nameDef: NAME_DEF };
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
 // v81 (2026-11-30): 아직 내용 없는 자리용 방 '공사중1'~'공사중10' (wip1~wip10) — 잠금도 같이
@@ -1482,6 +1482,10 @@ for (let i = 1; i <= 10; i++) LOCK_ROOMS['wip' + i] = '공사중' + i;
 // v81: 사람마다 홈 화면에 보일 방 고르기 (최대 8개). app_settings 'gate.home' { person id: ['coil','worklog',...] }
 const HOME_ROOMS = ['coil', 'worklog', 'info'].concat(Array.from({ length: 10 }, (_, i) => 'wip' + (i + 1)));
 const HOME_MAX = 8;
+// v83 (2026-12-01): 홈 화면 이름·방 이름을 운영자가 직접 정함. app_settings 'gate.names' { title:'…', coil:'…', wip1:'…' } — 비운 칸은 기본 이름
+const NAME_DEF: any = Object.assign({ title: '권선 작업실' }, LOCK_ROOMS);
+async function nameSet(): Promise<any> { const v = await getSetting('gate.names', {}); const o: any = {}; if (v && typeof v === 'object') for (const k of Object.keys(NAME_DEF)) { const t = String(v[k] ?? '').trim(); if (t) o[k] = t; } return o; }
+async function roomNames(): Promise<any> { const c = await nameSet(), o: any = {}; for (const k of Object.keys(LOCK_ROOMS)) o[k] = c[k] || LOCK_ROOMS[k]; return o; }
 // v82: 사람마다 못 들어가는 방 (운영자 메뉴 명단에서 고름). app_settings 'gate.deny' { person id: ['coil','wip3',...] } — 기본은 모두 들어감, 운영자는 막지 않음
 async function denies(): Promise<any> { const v = await getSetting('gate.deny', {}); return v && typeof v === 'object' ? v : {}; }
 async function homeOf(id: number) { const v = await getSetting('gate.home', {}); const a = v && v[id]; return Array.isArray(a) ? a.filter((k: any) => HOME_ROOMS.indexOf(k) >= 0) : null; }
@@ -1499,7 +1503,7 @@ async function gateLocks(token: any) {
   let sup = false, home: any = null;
   let deny: string[] = [];
   if (token) { try { const m = await me(token, 'st'); sup = !!m.owner; home = await homeOf(m.id); if (!sup) { const d = (await denies())[m.id]; if (Array.isArray(d)) deny = d; } } catch (e) { /* 출입증 없거나 끝남 = 운영자 아님 */ } }
-  return { locks: await lockList(), sup, home, rooms: LOCK_ROOMS, deny };
+  return { locks: await lockList(), sup, home, rooms: await roomNames(), deny, names: await nameSet() };
 }
 const ST_ACT: any = {
   setLock: async (m: Me, a: any) => {
@@ -1547,6 +1551,19 @@ const ST_ACT: any = {
     return { msg: u.name + ' 님 PIN을 ' + TEMP_PIN + '로 초기화했습니다. 휴대폰에서 다시 로그인하면 새 PIN을 정하게 됩니다.' };
   },
   // v82: 그 사람이 들어갈 수 있는 방 고르기 (못 들어가는 방 목록으로 저장)
+  // v83: 홈 화면 이름·방 이름 바꾸기 (비우면 기본 이름)
+  setNames: async (m: Me, a: any) => {
+    const old = await nameSet(), v: any = {}, ch: string[] = [];
+    for (const k of Object.keys(NAME_DEF)) {
+      const t = String((a.names || {})[k] ?? '').replace(/[<>]/g, '').trim();
+      if (t.length > 12) err((NAME_DEF[k]) + ' 이름은 12글자까지 쓸 수 있어요.');
+      if (t && t !== NAME_DEF[k]) v[k] = t;
+      if ((old[k] || NAME_DEF[k]) !== (v[k] || NAME_DEF[k])) ch.push((old[k] || NAME_DEF[k]) + '→' + (v[k] || NAME_DEF[k]));
+    }
+    await putSetting('gate.names', v);
+    if (ch.length) await stLog(m.name, '이름 바꾸기', '홈 화면·방 이름', '', ch.join(', '));
+    return { names: v, lockRooms: await roomNames(), msg: ch.length ? '이름을 바꿨습니다. 모든 휴대폰에 같이 보입니다.' : '바뀐 이름이 없습니다.' };
+  },
   setRooms: async (m: Me, a: any) => {
     const u = findP(m.P, a.name); if (!u) err('명단에 없는 사람입니다: ' + a.name);
     const d: string[] = []; for (const k of (Array.isArray(a.deny) ? a.deny : [])) if (LOCK_ROOMS[String(k)] && d.indexOf(String(k)) < 0) d.push(String(k));

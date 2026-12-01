@@ -97,6 +97,11 @@
   .rg .tb.on{background:#e8f0fa;color:var(--blue);border-color:var(--blue);font-weight:700}
   .pp .save{margin-top:6px;width:100%}
   .plain h1{font-size:22px}
+  /* v15: 이름 바꾸기 */
+  .nmr{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+  .nmr:first-child{border-top:0}
+  .nmr span{width:96px;flex:none;font-size:14px;color:var(--sub)}
+  .nmr input{font-size:17px;padding:7px 9px}
   .plain .sub{font-size:14px;margin-bottom:10px}
 </style>
 </head>
@@ -148,6 +153,12 @@
     <details class="sec"><summary>들어갈 수 있는 방<span class="n" id="raN"></span></summary><div class="in">
       <p class="help">방을 누르고, 들어갈 사람만 ✓ 켠 뒤 저장. 운영자는 모든 방에 들어갑니다.</p>
       <div id="raList"></div>
+    </div></details>
+
+    <details class="sec"><summary>이름 바꾸기<span class="n" id="nmN"></span></summary><div class="in">
+      <p class="help">홈 화면 이름과 방 이름. 비우면 기본 이름. 저장하면 모든 휴대폰에 같이 바뀝니다. (12글자까지)</p>
+      <div id="nmList"></div>
+      <button class="tb on save" id="nmSave" style="background:var(--blue);border-color:var(--blue);width:100%;margin-top:8px">이름 저장</button>
     </div></details>
 
     <details class="sec"><summary>방 잠금<span class="n" id="lkN"></span></summary><div class="in">
@@ -304,7 +315,7 @@ function load(){call('getAll',[token],function(r){
   var L=function(u,t){return '<a href="'+u+'">'+t+'</a>'};
   $('links').innerHTML=L(r.sites.home,'대문')+L(r.sites.worklog,'작업기록')+L(r.sites.coil,'코일 관리');
   $('coilMail').value=r.coilMail||'';
-  eoShow(r.editOwnOnly);bkShow(r.backup);lkRooms=r.lockRooms||lkRooms;lkShow(r.locks);
+  eoShow(r.editOwnOnly);bkShow(r.backup);lkRooms=r.lockRooms||lkRooms;for(var _k in lkRooms)RMN[_k]=lkRooms[_k];nmShow(r.names||{},r.nameDef);lkShow(r.locks);
   render();
   if(mustChange){$('pinTitle').textContent='임시 PIN이라 먼저 내 PIN을 정해 주세요';$('pCancel').style.display='none';$('pOld').value=pinTmp;show('pin')}else show('main');
 })}
@@ -343,14 +354,24 @@ $('mailBtn').onclick=function(){
 };
 // v9: 방 잠금 — 버튼 하나로 잠금/열림
 var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 '};for(var _i=1;_i<=10;_i++){lkIcon['wip'+_i]='🚧 ';lkRooms['wip'+_i]='공사중'+_i;}
-function lkShow(L){if(!L)return;var n=0;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k];if(on)n++;
+var lkLast=null;function lkShowLast(){if(lkLast)lkShow(lkLast);}
+function lkShow(L){if(!L)return;lkLast=L;var n=0;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k];if(on)n++;
   return '<button class="tb'+(on?' on':'')+'" data-room="'+k+'" data-on="'+(on?1:0)+'"><span>'+esc(lkRooms[k]||k)+'</span><span>'+(on?'잠김':'열림')+'</span></button>'}).join('');
   $('lkN').textContent=n?'잠긴 방 '+n+'개':'모두 열림';
-  try{localStorage.setItem('gw_locks',JSON.stringify({locks:L,sup:true}))}catch(e){}}
+  try{var c=JSON.parse(localStorage.getItem('gw_locks')||'{}')||{};c.locks=L;c.sup=true;localStorage.setItem('gw_locks',JSON.stringify(c))}catch(e){}}
 $('locks').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
   var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=lkRooms[k]||k;
   if(!confirm(on?nm+' 방을 잠글까요?\n운영자만 들어가고, 다른 사람에겐 \'업데이트 중\' 안내가 나옵니다.':nm+' 방을 다시 열까요?'))return;
   call('act',[token,'setLock',{room:k,on:on}],function(r){users=r.users;render();lkShow(r.locks);toast(r.msg)})});
+// v15 (2026-12-01): 홈 화면 이름·방 이름 바꾸기 (운영자만, 서버 gate.names)
+var NMDEF=null;
+function nmShow(n,def){ if(def)NMDEF=def; if(!NMDEF)return; var keys=Object.keys(NMDEF), c=0;
+  $('nmList').innerHTML=keys.map(function(k){ if(n[k])c++; return '<div class="nmr"><span>'+(k==='title'?'홈 화면 이름':'기본: '+esc(NMDEF[k]))+'</span><input data-nk="'+k+'" maxlength="12" value="'+esc(n[k]||'')+'" placeholder="'+esc(NMDEF[k])+'"></div>'; }).join('');
+  $('nmN').textContent=c?'바꾼 이름 '+c+'개':'기본 이름'; }
+$('nmSave').onclick=function(){ var o={}; [].forEach.call(document.querySelectorAll('[data-nk]'),function(el){o[el.getAttribute('data-nk')]=el.value.trim();});
+  if(!confirm('이름을 저장할까요? 모든 사람 화면에 같이 바뀝니다.'))return;
+  call('act',[token,'setNames',{names:o}],function(r){users=r.users;lkRooms=r.lockRooms||lkRooms;for(var _k in lkRooms)RMN[_k]=lkRooms[_k];nmShow(r.names||{});render();toast(r.msg);
+    try{var c=JSON.parse(localStorage.getItem('gw_locks')||'{}');c.names=r.names;localStorage.setItem('gw_locks',JSON.stringify(c));}catch(e){} lkShowLast();}); };
 function eoShow(on){$('eo0').className='tb'+(on?'':' on');$('eo1').className='tb'+(on?' on':'')}
 $('eo0').onclick=function(){if(confirm('누구나 남의 작업기록을 고칠 수 있게 할까요?'))call('act',[token,'setEditOwnOnly',{on:false}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};
 $('eo1').onclick=function(){if(confirm('남의 작업기록은 관리자만 고치게 할까요?'))call('act',[token,'setEditOwnOnly',{on:true}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};

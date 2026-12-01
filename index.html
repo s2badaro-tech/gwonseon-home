@@ -106,7 +106,7 @@
   <button class="gear" id="gear" data-url="./settings/" aria-label="설정" title="운영자 메뉴" style="display:none">⚙</button>
   <button class="me" id="meBtn">👤</button>
   <div class="brand">POSCO GY솔루션</div>
-  <h1>🔧 권선 작업실</h1>
+  <h1>🔧 <span data-gw-name="title">권선 작업실</span></h1>
   <div class="date" id="d"></div>
   <!-- v19 (2026-11-30): 방은 사람마다 골라서 (👤 → 🏠 홈 화면 방 고르기). 6개 이하 = 2×3, 7~8개 = 2×4 -->
   <div class="grid" id="grid"></div>
@@ -184,7 +184,10 @@
   // v21: 운영자가 못 들어가게 한 방은 홈 화면·방 고르기에서 뺌
   function okRoom(k){ return !(GW.deniedNow&&GW.deniedNow(k)); }
   function homeKeep(list){ try{ localStorage.setItem('gw_home',JSON.stringify({name:GW.name(),list:list})); }catch(e){} }
-  function drawRooms(){ var L=homeList().filter(okRoom), n=L.length<=6?6:8, g=$('grid'), h='';
+  // v26 (2026-12-01): 운영자방에서 정한 이름 (안 정한 방은 기본 이름)
+  var NM0={}; for(var k0 in ROOMS) NM0[k0]=ROOMS[k0].nm;
+  function nameRooms(){ var n=(GW.names&&GW.names())||{}; for(var k in ROOMS) ROOMS[k].nm=n[k]||NM0[k]; if(GW.applyNames) GW.applyNames(); }
+  function drawRooms(){ nameRooms(); var L=homeList().filter(okRoom), n=L.length<=6?6:8, g=$('grid'), h='';
     for(var j=0;j<n;j++){ var k=L[j], r=ROOMS[k];
       if(!r){ h+='<div class="room empty"></div>'; continue; }
       h+='<button class="room '+r.c+'" data-room="'+k+'"'+(r.u?' data-url="'+r.u+'"':'')+'><span class="ic">'+r.ic+'</span><span class="nm">'+r.nm+'</span><span class="lock">🔒 업데이트 중</span></button>'; }
