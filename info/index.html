@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>권선 자료실</title>
+<!-- v5 (2026-12-01): 델타 리드 묶음 — 델타 '→ 리드N', 스타델타 '델타 때 리드N' + 표 아래 설명 (작업기록 v54와 같게) -->
 <!-- v4 (2026-12-01): 결선 배열도 '회로별 리드 연결 (권선반 표기법)' — 작업기록 v53과 같게 (군 왼쪽=시작·오른쪽=끝, 군끼리 잇기, 스타는 4·5·6 콤봉, 상별 번호 A 1-4·B 5-2·C 3-6) -->
 <!-- v3 (2026-12-01): 계산기 칸에 '6가닥 리드선 식별' 설명 (경선 님 설명서 + 고칠 점 2~5번, 맨 아래 참고사항) -->
 <!-- v1 (2026-11-29): 대문의 '작업 중' 칸 하나를 권선 자료실로. 첫 내용 = 결선 배열도 (경선 님 계산기). 앞으로 전압변경 재권선 계산기·공부 자료를 여기에 추가 -->
@@ -373,6 +374,9 @@ function render(){
   // table
   // v4: 작업기록 v53과 같음 — 리드가 어느 군 시작/끝에서 나오고, 군끼리 어디를 잇는지 (스타는 4·5·6 콤봉)
   const nIn='리드',nOut=T==='Y'?'콤봉':'리드';
+  // v5: 델타 리드 묶음 1번+6번=리드1, 2번+4번=리드2, 3번+5번=리드3
+  const DL={1:1,6:1,2:2,4:2,3:3,5:3};
+  const tag=n=>T==='D'?`<br><span style="white-space:nowrap">→ 리드${DL[n]}</span>`:T==='YD'?`<br><small style="white-space:nowrap;font-weight:400">델타 때 리드${DL[n]}</small>`:'';
   let t=`<table class="lead"><thead><tr><th>회로</th><th>${nIn}</th><th>군끼리 잇기</th><th>${nOut}</th></tr></thead><tbody>`;
   for(let ph=0;ph<3;ph++){
     const o=B.chain[ph];
@@ -380,10 +384,10 @@ function render(){
       const seq=o.slice(c*seg,(c+1)*seg);if(!seq.length)continue;
       const a=seq[0],b=seq[seq.length-1],jn=[];
       for(let j=0;j+1<seq.length;j++)jn.push(`군${seq[j].g+1} ${SD[seq[j].exit]} ― 군${seq[j+1].g+1} ${SD[seq[j+1].enter]}`);
-      t+=`<tr><td><b>${PH[ph]}${N>1?'-'+(c+1):''}</b></td><td><b>${ph+1}번</b><br>군${a.g+1} ${SD[a.enter]}</td><td>${jn.length?jn.join('<br>'):'(군 하나)'}</td><td><b>${ph+4}번</b><br>군${b.g+1} ${SD[b.exit]}</td></tr>`;
+      t+=`<tr><td><b>${PH[ph]}${N>1?'-'+(c+1):''}</b></td><td><b>${ph+1}번${tag(ph+1)}</b><br>군${a.g+1} ${SD[a.enter]}</td><td>${jn.length?jn.join('<br>'):'(군 하나)'}</td><td><b>${ph+4}번${tag(ph+4)}</b><br>군${b.g+1} ${SD[b.exit]}</td></tr>`;
     }
   }
-  $('tb').innerHTML=t+'</tbody></table>';
+  $('tb').innerHTML=t+'</tbody></table>'+(T==='D'?'<p class="hint"><b>델타 리드:</b> 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>':T==='YD'?'<p class="hint"><b>스타델타:</b> 리드 6개(1~6)를 모두 뺌. 기동(스타) 땐 4·5·6을 묶고, 운전(델타) 땐 1번+6번 = 리드1, 2번+4번 = 리드2, 3번+5번 = 리드3</p>':'');
   // schematics
   let sc='',cp='';
   if(T==='Y'){sc=`<div><h3>스타 (Y)</h3>${schemY('스타 결선도')}</div>`;cp='4·5·6은 콤봉(중성점)으로 한데 묶고, 1·2·3 리드를 전원 L1·L2·L3에 연결합니다.'}
