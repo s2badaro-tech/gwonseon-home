@@ -397,7 +397,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <h3 style="margin-top:0">🏷️ ① QR 라벨 뽑기</h3>
       <label style="margin-top:4px">선반 위치</label>
       <div class="locrow" id="lpShelf"><select id="lpShelfSel"><option value="">선반 번호 고르기</option></select></div>
-      <div class="locrow slot" id="lpSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="작업대">작업대</button></div>
+      <div class="locrow slot" id="lpSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="D">D</button><button type="button" data-sl="작업대">작업대</button></div>
       <label>몇 장</label>
       <div style="display:flex;gap:8px;align-items:center"><input id="lpCnt" inputmode="numeric" value="21" style="max-width:110px;font-size:20px"><span class="muted">장 (A4 한 장 21칸, 1~63장)</span></div>
       <button class="btn" id="lpGo" style="margin-top:10px;font-size:19px;padding:14px">🖨️ 라벨 뽑기</button>
@@ -435,7 +435,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <div class="preview" id="aPrev" style="text-align:center">⚖️ 저울에 달면 <b>—</b></div>
       <label>보관위치 (선반) <span style="color:var(--red)">*</span></label>
       <div class="locrow" id="aShelf"><button type="button" data-sh="1">1번</button><button type="button" data-sh="2">2번</button><button type="button" data-sh="3">3번</button><select id="aShelfSel"><option value="">1~30 선택</option></select></div>
-      <div class="locrow slot" id="aSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="작업대">작업대</button></div>
+      <div class="locrow slot" id="aSlot"><span>Slot</span><button type="button" data-sl="A">A</button><button type="button" data-sl="B">B</button><button type="button" data-sl="C">C</button><button type="button" data-sl="D">D</button><button type="button" data-sl="작업대">작업대</button></div>
       <div class="muted" id="aLocNow" style="margin-top:6px"></div>
       <input id="aLoc" type="hidden">
       <div style="height:12px"></div>
@@ -651,10 +651,11 @@ $('locSave').onclick = function () {
   admin('setLocs', { text: $('locTxt').value }).then(function (r) { INIT.locs = r.locs; renderLocs(); $('locList').innerHTML = r.locs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join(''); toast('선반 버튼을 저장했습니다'); }, function () {});
 };
 // ── 보관위치 (v51, 4-1): 선반 버튼으로 고름, 꼭 넣어야 함. 직전에 고른 선반이 기본 ──
-// v63: 선반 번호(1·2·3 버튼 + 1~30 고르기) + Slot(A·B·C) 또는 작업대 → "2번 선반 B" / "작업대". 직전에 고른 곳이 기본
+// v82 (2026-12-03): Slot D 추가 (A·B·C·D)
+// v63: 선반 번호(1·2·3 버튼 + 1~30 고르기) + Slot(A·B·C·D) 또는 작업대 → "2번 선반 B" / "작업대". 직전에 고른 곳이 기본
 var A_SH = '', A_SL = '', LOC_INIT = false;
 function locStr() { return A_SL === '작업대' ? '작업대' : A_SH ? A_SH + '번 선반' + (A_SL ? ' ' + A_SL : '') : ''; }
-function locParse(s) { var m = /^(\d+)\s*번\s*선반\s*([ABC])?$/.exec(String(s || '').trim()); if (m) { A_SH = m[1]; A_SL = m[2] || ''; } else if (String(s).trim() === '작업대') { A_SH = ''; A_SL = '작업대'; } }
+function locParse(s) { var m = /^(\d+)\s*번\s*선반\s*([ABCD])?$/.exec(String(s || '').trim()); if (m) { A_SH = m[1]; A_SL = m[2] || ''; } else if (String(s).trim() === '작업대') { A_SH = ''; A_SL = '작업대'; } }
 function locPaint() {
   [].forEach.call($('aShelf').querySelectorAll('[data-sh]'), function (b) { b.classList.toggle('on', b.dataset.sh === A_SH); });
   var big = A_SH && ['1', '2', '3'].indexOf(A_SH) < 0; $('aShelfSel').value = big ? A_SH : ''; $('aShelfSel').classList.toggle('on', !!big);
@@ -1706,7 +1707,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v81', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v82', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
