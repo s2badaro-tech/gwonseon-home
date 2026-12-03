@@ -204,7 +204,7 @@ tr.sub td{background:#fafbfd;font-size:14px}
     <div id="lowBanner" class="warn hide"></div>
     <a href="#" id="reqBanner" class="warn hide" style="display:block;text-decoration:none;font-weight:700"></a>
     <div class="card">
-      <div class="seg" id="useMode" style="margin-bottom:10px"><button data-v="many" class="on">📦 코일 사용</button><button data-v="one" id="oneModeBtn" class="hide">🔎 타래 보기</button></div>
+      <div class="seg hide" id="useMode" style="margin-bottom:10px"><button data-v="many" class="on">📦 코일 사용</button><button data-v="one" id="oneModeBtn" class="hide">🔎 타래 보기</button></div>
       <div id="scanBox" class="hide">
         <video id="scanVid" playsinline muted autoplay></video>
         <div class="aim"></div>
@@ -763,6 +763,7 @@ $('typeSave').onclick = function () {
   }
   admin('setTypes', { rows: rows }).then(function (l) { INIT.types = l; A_TYPE = '일반 환선'; renderTypes(); toast('알림 기준을 저장했습니다'); refreshStock(); }, function () {});
 };
+// v86 (2026-12-03): 코일 사용 화면 'QR 찍기' 위 [코일 사용]/[타래 보기] 줄은 평소엔 숨김 — 타래 하나를 열었을 때만 보임 (돌아가기용)
 // v85 (2026-12-03): 관리 탭에 '타래별 사용 기록' 칸 — 타래 번호로 누가·언제·몇 kg 썼는지(처음 등록 빼고, 마지막 사용 먼저)·고친 내역. 읽기만
 // v84 (2026-12-03): 코일 등록 화면의 '코일 등록 순서' 설명을 접이식으로 (기본 접힘)
 // v83 (2026-12-03): 일반 환선 규격별 부족 알림 — 규격마다 기준 무게(빈칸 = 공통 기준, 0 = 알림 안 함), 규격 추가, 쉼(비활성)/다시 사용. 지우는 것 없음
@@ -1233,7 +1234,7 @@ function setUse(v) {
   var b = (v === 'one' && BATCH) ? '' : modeBusy();
   if (b && !confirm(b + '을(를) 저장하지 않고 지울까요?')) { segSet('useMode', USE_MODE); return; }
   USE_MODE = v; segSet('useMode', v); $('oneModeBtn').classList.toggle('hide', v !== 'one');
-  $('useMode').classList.toggle('hide', v === 'stk'); swPaint();
+  $('useMode').classList.toggle('hide', v !== 'one'); swPaint(); // v86: 평소엔 숨기고, 타래 하나를 열었을 때만 [코일 사용]/[타래 보기]
   if (BATCH && v === 'one') { B_STASH = BATCH; $('uJob').value = $('bJob').value; $('uKw').value = $('bKw').value; }
   BATCH = null; STK = null;
   $('batchBox').classList.add('hide'); $('stkBox').classList.add('hide');
@@ -1761,7 +1762,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v85', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v86', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
