@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성)
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로)
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -508,7 +508,8 @@ const WL_ADMIN: any = {
     list.sort((a, b) => (a.when < b.when ? 1 : a.when > b.when ? -1 : 0));
     return list.slice(0, 30);
   },
-  links: async () => ({ sheet: '', photos: await getSetting('wl.photoFolder', ''), site: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', excel: true }),
+  // v87: 드라이브 사진 폴더 주소는 운영자(폴더 주인)에게만. 관리자는 찾아보기에서 기록별 사진을 봄
+  links: async (m: Me) => ({ sheet: '', photos: m.owner ? await getSetting('wl.photoFolder', '') : '', site: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', excel: true }),
   exportAll: async () => wlExport(),
   refreshCache: async () => ({ ok: true }),
   getOpts: async () => ({ editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }),
@@ -2144,11 +2145,40 @@ async function bbHistory(token: any, id: any) {
   return rows.map((r) => ({ at: r.at, who: r.who, what: r.what, old: r.old, new: r.new }));
 }
 
+// ═════════════════ v87: 사진 보기 (드라이브는 비공개 그대로) ═════════════════
+// 화면은 드라이브 주소를 직접 열지 않고, 로그인한 사람이 '기록 번호 + 몇 번째 사진'을 물으면
+// 서버가 그 기록에 붙은 사진인지 확인한 뒤 구글 도우미에게 사진을 받아 그대로 내려줌.
+function driveFileId(u: any) {
+  const s = String(u || ''), m = s.match(/\/d\/([A-Za-z0-9_-]{20,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+  return m ? m[1] : '';
+}
+async function photoOf(list: any, n: any) {
+  const urls = String(list || '').split('\n').map((x) => x.trim()).filter(String);
+  const u = urls[Math.max(0, parseInt(n, 10) || 0)];
+  if (!u) err('사진이 없습니다.');
+  const id = driveFileId(u);
+  if (!id) err('사진 주소를 알 수 없습니다.');
+  const r: any = await google('getPhoto', { id });
+  if (!r || !r.data) err('사진을 못 받았습니다.');
+  return { type: String(r.type || 'image/jpeg'), data: String(r.data) };
+}
+async function wlPhoto(token: any, recId: any, n: any) {
+  const m = await me(token, 'wl');
+  if (!m.owner) { const d = (await denies())[m.id]; if (Array.isArray(d) && d.indexOf('worklog') >= 0) err('🚫 작업기록은 들어갈 수 없어요.'); }
+  const r: any = await q(db.from('work_records').select('photo').eq('record_id', String(recId || '')).maybeSingle());
+  if (!r) err('기록이 없습니다.');
+  return photoOf(r.photo, n);
+}
+async function bbPhoto(token: any, postId: any, n: any) {
+  await bbMe(token); const p = await bbPost(postId);
+  return photoOf(p.photo, n);
+}
+
 // ═════════════════ 창구 ═════════════════
 const API: any = {
   wl: {
     login: (n: any, p: any) => login('wl', n, p), changePin: (t: any, o: any, n: any) => changePin('wl', t, o, n), logout, adminCall: wlAdmin,
-    recordHistory, getConfig, findSame, saveRecord: (rec: any, t: any) => onceReq(rec && rec.qid, () => saveRecord(rec, t)), getGuide, editRequest, recentRecords, listRecords, listRecordsPage,
+    recordHistory, getConfig, findSame, saveRecord: (rec: any, t: any) => onceReq(rec && rec.qid, () => saveRecord(rec, t)), getGuide, editRequest, recentRecords, listRecords, listRecordsPage, photo: wlPhoto,
     // 구글 도우미가 사진 저장 전에 출입증을 확인할 때
   },
   co: {
@@ -2165,7 +2195,7 @@ const API: any = {
   },
   // v84: 게시판 (출입증은 세 방이 같이 쓰는 것). 지우기 기능 없음
   bb: {
-    list: bbList, get: bbGet, admin: bbAdmin, edit: bbEdit, editComment: bbEditComment, pin: bbPin, history: bbHistory,
+    list: bbList, get: bbGet, admin: bbAdmin, edit: bbEdit, editComment: bbEditComment, pin: bbPin, history: bbHistory, photo: bbPhoto,
     write: (t: any, a: any) => onceReq(a && a.reqId, () => bbWrite(t, a)),
     comment: (t: any, a: any) => onceReq(a && a.reqId, () => bbComment(t, a)),
   },

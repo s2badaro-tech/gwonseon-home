@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>게시판</title>
 <!-- v2 (2026-12-01): 게시판 관리자(운영자방 '방별 관리자')만 ⚙ 관리 — 공지 고정 글·최근 수정기록·글쓴이별 글 수 (운영자방처럼 접는 글자 모양) -->
+<!-- v3 (2026-12-03): 사진은 로그인 확인 뒤 서버(bb.photo)가 내려준 것을 글 안에 바로 보여 줌. 드라이브 주소는 열지 않음 (드라이브 비공개 그대로) -->
 <!-- v1 (2026-12-01): 직장 공통 게시판 첫 버전 — 글 목록(공지 고정 먼저, 최신순)·글쓰기(제목·내용·사진 1장)·댓글·공지 고정(운영자·관리자).
      영구 보존: 지우기 버튼 없음. 고치면 '수정기록'에 고치기 전 내용이 남음. 글쓴이 = 로그인한 이름. 서버 app 'bb' (서버 v84) -->
 <link rel="icon" href="../icon-192.png">
@@ -42,6 +43,7 @@ main{max-width:720px;margin:0 auto;padding:12px 12px 80px}
 .btn{height:42px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
 .btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .btn:disabled{opacity:.5}
+.phw{margin-top:12px;padding:10px;border:1px dashed var(--line,#ccc);border-radius:10px;color:var(--sub,#666);font-size:15px}.phw img{display:block;width:100%;height:auto;border-radius:8px}
 .ph{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--acc);font-weight:700;text-decoration:none;border:1px solid var(--acc);border-radius:10px;padding:8px 12px}
 .ci{border-top:1px solid var(--line);padding:10px 0}
 .ci:first-child{border-top:0}
@@ -207,11 +209,15 @@ textarea{min-height:180px;resize:vertical}
     var h='<div class="rt">'+(p.pinned?'<span class="tag">📌 공지</span>':'')+esc(p.title)+'</div>'+
       '<div class="rm">'+esc(p.author)+' · '+esc(p.at)+(p.edited?' · 고침 '+esc(p.edited)+(p.editor&&p.editor!==p.author?' ('+esc(p.editor)+')':''):'')+'</div>'+
       '<div class="rb">'+esc(p.body)+'</div>'+
-      (p.photo?String(p.photo).split('\n').map(function(u){ return /^https:\/\//.test(u)?'<a class="ph" href="'+esc(u)+'" target="_blank" rel="noopener">📷 사진 보기</a>':''; }).join(' '):'')+
+      (p.photo?String(p.photo).split('\n').filter(String).map(function(u,i){ return '<div class="phw" data-i="'+i+'">📷 사진 불러오는 중…</div>'; }).join(''):'')+
       '<div class="btns">'+(p.canEdit?'<button type="button" class="btn" id="pEdit">✏️ 고치기</button>':'')+
       (p.canPin?'<button type="button" class="btn" id="pPin">'+(p.pinned?'공지 고정 풀기':'📌 공지로 고정')+'</button>':'')+
       (p.edits?'<button type="button" class="btn" id="pHis">수정기록 '+p.edits+'</button>':'')+'</div>';
     $('rdBox').innerHTML=h;
+    // v3 (12-03): 사진은 드라이브 주소를 열지 않고, 로그인 확인 뒤 서버가 내려준 사진을 글 안에 바로 보여 줌 (드라이브는 비공개 그대로)
+    Array.prototype.forEach.call($('rdBox').querySelectorAll('.phw'),function(el){ var i=+el.getAttribute('data-i'), id=p.id;
+      call('photo',[tok(),id,i]).then(function(r){ if(!cur||cur.id!==id) return; el.innerHTML='<img alt="사진'+(i+1)+'" src="data:'+esc(r.type)+';base64,'+r.data+'">'; },
+        function(e){ el.textContent='📷 사진을 못 불러왔습니다: '+e.message; }); });
     $('cTitle').textContent='댓글 '+p.list.length;
     $('cList').innerHTML=p.list.length?p.list.map(function(c){
       return '<div class="ci"><div class="w">'+esc(c.author)+' · '+esc(c.at)+(c.edited?' · 고침':'')+(c.canEdit?'<button type="button" class="ed" data-c="'+c.id+'">고치기</button>':'')+'</div><div class="b">'+esc(c.body)+'</div></div>';

@@ -86,6 +86,8 @@
   #zoomView.hide { display:none; }
   #zoomWrap { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
   #zoomImg { display:block; width:100%; max-width:none; margin:auto; }
+  #zoomImg:not([src]) { color:#fff; padding:40px 16px; text-align:center; font-size:17px; } /* v56: 사진 불러오는 중 글자 */
+  .phbtn { font-size:15px; padding:6px 10px; margin:2px 4px 2px 0; border:1px solid var(--line); border-radius:8px; background:#fff; } /* v56 */
   #zoomBar { display:flex; gap:8px; padding:8px; background:#111; }
   #zoomBar button { flex:1; font-size:18px; padding:12px 0; border:0; border-radius:10px; background:#333; color:#fff; }
   #zoomBar button.x { background:#c62828; }
@@ -1149,7 +1151,8 @@ function card(r) {
   }
   var skip = FIND_SKIP[K] || [];
   var rowsH = CFG.kinds[K].fields.map(function (f) { return v[f[0]] && (f[0] === 'memo' || skip.indexOf(f[0]) < 0) ? '<tr><td>' + esc(f[1]) + '</td><td>' + esc(v[f[0]]) + '</td></tr>' : ''; }).join('');
-  if (r.photo) rowsH += '<tr><td>사진</td><td>' + r.photo.split('\n').map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank">사진' + (i + 1) + '</a>'; }).join(' ') + '</td></tr>';
+  // v56: 사진은 드라이브 주소를 열지 않고, 로그인 확인 뒤 서버가 내려준 사진을 앱 안에서 크게 보여 줌 (드라이브는 비공개 그대로)
+  if (r.photo) rowsH += '<tr><td>사진</td><td>' + r.photo.split('\n').filter(String).map(function (u, i) { return '<button type="button" class="phbtn" onclick="event.stopPropagation();showPhoto(\'' + esc(r.id) + '\',' + i + ')">📷 사진' + (i + 1) + '</button>'; }).join(' ') + '</td></tr>';
   var canEdit = !CFG.opts || !CFG.opts.editOwnOnly || (ME && (ME.admin || r.author === ME.name));
   return '<div class="card" onclick="toggleCard(this)">' + (canEdit ? '<button class="ebtn" onclick="event.stopPropagation();useRec(\'' + esc(r.id) + '\',true)">✏️ 수정</button>' : '') + '<div class="t">' + esc(t || '(제목 없음)') + '</div><div class="s">' + esc(s) + '</div>' +
     '<div class="m">' + (findKind === 'all' ? '<span class="tag g">' + KNAME[K] + '</span> ' : '') + esc(r.author) + ' · ' + esc(r.date) + (r.edited ? ' (수정 ' + esc(r.edited) + ')' : '') + (r.photo ? ' · 📷' : '') + '</div>' +
@@ -1223,7 +1226,20 @@ function zoomGuide() {
   ZOOM = 1; document.getElementById('zoomImg').style.width = '100%';
   setTimeout(function () { zoomSet(2); }, 30);
 }
-function zoomClose() { document.getElementById('zoomView').classList.add('hide'); }
+function zoomClose() { document.getElementById('zoomView').classList.add('hide'); PH_SHOW = ''; }
+// ───── v56: 기록 사진 보기 (로그인한 사람만, 서버가 확인 뒤 내려줌. 한 번 본 사진은 이 화면에 잠깐 보관) ─────
+var PH_CACHE = {}, PH_SHOW = '';
+function showPhoto(id, i) {
+  var key = id + '#' + i, im = document.getElementById('zoomImg');
+  PH_SHOW = key; im.removeAttribute('src'); im.alt = '사진 불러오는 중… (조금 걸려요)';
+  ZOOM = 1; im.style.width = '100%';
+  document.getElementById('zoomView').classList.remove('hide');
+  if (PH_CACHE[key]) { im.src = PH_CACHE[key]; return; }
+  call('photo', tok(), id, i).then(function (p) {
+    var u = 'data:' + p.type + ';base64,' + p.data;
+    PH_CACHE[key] = u; if (PH_SHOW === key) im.src = u;
+  }).catch(function (e) { if (PH_SHOW === key) im.alt = '사진을 못 불러왔습니다: ' + e; });
+}
 (function () {
   var w = document.getElementById('zoomWrap'), d0 = 0, z0 = 1, lastTap = 0;
   function dist(t) { var x = t[0].clientX - t[1].clientX, y = t[0].clientY - t[1].clientY; return Math.sqrt(x * x + y * y); }
@@ -1511,7 +1527,8 @@ function admRefresh() {
 function admLinks(el) {
   adm('links').then(function (l) {
     el.innerHTML = '<button class="btn sub" id="xlBtn" onclick="wlExcel()">📊 기록 엑셀로 내려받기</button>' +
-      (l.photos ? '<a class="linkbtn" target="_blank" rel="noopener" href="' + esc(l.photos) + '">🖼️ 사진 폴더 열기 (구글 드라이브)</a>' : '');
+      (l.photos ? '<a class="linkbtn" target="_blank" rel="noopener" href="' + esc(l.photos) + '">🖼️ 사진 폴더 열기 (구글 드라이브, 운영자만)</a>' : '') +
+      '<div class="note">기록 사진은 [찾아보기]에서 그 기록을 펼치고 📷 사진 버튼을 누르면 앱 안에서 보입니다. (로그인 확인 뒤 서버가 보여 줌, 드라이브는 비공개)</div>'; // v56
   }).catch(admErr(el));
 }
 function admListsBox(el) {
