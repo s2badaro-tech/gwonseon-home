@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄)
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성)
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -568,9 +568,10 @@ const SPECS_DEF: any = {
   AIW: ['0.1', '0.12', '0.15', '0.18', '0.2', '0.23', '0.25', '0.28', '0.3', '0.32', '0.35', '0.37', '0.4', '0.45', '0.5', '0.55', '0.6', '0.65', '0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.05', '1.1', '1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.45', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.1', '2.2', '2.3', '2.4'],
   '인버터': ['0.8', '0.9', '1.1', '1.2', '1.3', '1.4'],
 };
-const CO_VERSION = 'v80';
+const CO_VERSION = 'v81';
 const QR_APP_URL = 'https://s2badaro-tech.github.io/gwonseon-home/coil/';
-const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
+// v81 (2026-12-03): specsOff = 선종별 '쉼'(비활성) 규격 — 등록 버튼·부족 알림에서 빠지지만 타래·이력은 그대로. specBlank = 규격 기준을 안 적었을 때 'common'(일반 환선 공통 기준) | 'none'(알림 없음)
+const COIL_DEF = { safety: 50, mail: '', kinds: KIND_DEF, specsBy: SPECS_DEF, specsOff: {}, specBlank: 'common', locs: [], specs: [], prefix: 'C-', emptyKg: 0.2, defTare: 1, bobbinTxt: '' };
 async function coSet() {
   const s = Object.assign({}, COIL_DEF, await getSetting('coil.settings', {}));
   return Object.assign(s, { bobbins: [] as any[] });
@@ -630,8 +631,18 @@ async function readSpecs() {
   const m: any = {}; r.forEach((x) => { m[x.key] = { safety: x.safety === null ? NaN : Number(x.safety), order: x.order_state, orderAt: x.order_at, orderMemo: x.order_memo }; });
   return m;
 }
+// v81: 일반 환선 규격 목록 (선종별 등록 규격·쉼 규격). 인롤·시험은 빼고. 규격은 specTxt 모양('1.0'→'1')
+function regSpecs(S: any) {
+  const on: any = {}, off: any = {};
+  (S.kinds || []).forEach((k: string) => {
+    if (k === '인롤' || String(k).toUpperCase() === TEST_KIND) return;
+    ((S.specsBy || {})[k] || []).forEach((sp: string) => { on[specKey(specTxt(sp), k, '')] = { kind: k, spec: specTxt(sp) }; });
+  });
+  Object.keys(S.specsOff || {}).forEach((k) => (S.specsOff[k] || []).forEach((sp: string) => { const kk = specKey(specTxt(sp), k, ''); if (!on[kk]) off[kk] = { kind: k, spec: specTxt(sp) }; }));
+  return { on, off };
+}
 async function stockCalc(kind?: string) {
-  const T = await coTypes(), C = await readCoils(T, kind), P = await readSpecs(), g: any = {};
+  const T = await coTypes(), C = await readCoils(T, kind), P = await readSpecs(), S = await coSet(), R = regSpecs(S), g: any = {};
   C.forEach((c) => {
     const k = specKey(c.spec, c.kind, c.type);
     if (!g[k]) g[k] = { spec: c.spec, kind: c.kind, type: c.type, total: 0, count: 0, coils: [] };
@@ -639,10 +650,18 @@ async function stockCalc(kind?: string) {
     g[k].coils.push(coilOut(c));
   });
   Object.keys(P).forEach((k) => { if (!kind && !g[k] && P[k].order) { const p = k.split('|'); g[k] = { spec: p[0], kind: p[1], type: p[2] || TYPE_DEF, total: 0, count: 0, coils: [] }; } });
+  // v81: 등록된 규격은 타래가 없어도(다 써도) 재고 0으로 늘 보임 → 기준 아래면 부족
+  Object.keys(R.on).forEach((k) => { const r = R.on[k]; if (!g[k] && (!kind || String(kind).toUpperCase() === String(r.kind).toUpperCase())) g[k] = { spec: r.spec, kind: r.kind, type: TYPE_DEF, total: 0, count: 0, coils: [] }; });
   return Object.keys(g).map((k) => {
     const x = g[k], p = P[k] || {};
     x.total = r2(x.total);
     const tt = typeOf(T, x.type); x.safety = tt.alert; x.unit = tt.unit || null;
+    // v81: 일반 환선은 규격마다 기준(coil_specs.safety)이 있으면 그 값(0 = 알림 없음), 없으면 공통 기준 또는 알림 없음(specBlank). 쉼 규격은 알림 없음
+    if (tt.name === TYPE_DEF) {
+      const own = p.safety, has = typeof own === 'number' && isFinite(own);
+      x.reg = !!R.on[k]; x.off = !!R.off[k]; x.own = has ? own : null;
+      x.safety = x.off ? null : has ? (own > 0 ? own : null) : (S.specBlank === 'none' && x.reg ? null : tt.alert);
+    }
     if (x.unit) x.units = Math.floor(x.total / x.unit + 1e-9);
     x.order = p.order || ''; x.orderAt = p.orderAt || ''; x.orderMemo = p.orderMemo || '';
     x.low = x.safety != null && x.total < x.safety;
@@ -1219,11 +1238,20 @@ async function setSafety(token: any, spec: any, kind: any, kg: any) {
   const m = await me(token, 'co');
   if (!m.admin) err('안전재고는 관리자만 바꿀 수 있습니다.');
   const n = num(kg); if (!isFinite(n) || n < 0) err('kg를 숫자로 넣어주세요.');
-  const k = specKey(spec, kind, '');
+  const k = specKey(specTxt(spec), kind, ''); // v81: 규격 모양 맞춤 ('1.0' → '1')
   const ex: any = await q(db.from('coil_specs').select('key').eq('key', k).maybeSingle());
   if (ex) await q(db.from('coil_specs').update({ safety: n }).eq('key', k));
-  else await q(db.from('coil_specs').insert({ key: k, spec: String(spec), kind: String(kind || ''), safety: n }));
+  else await q(db.from('coil_specs').insert({ key: k, spec: specTxt(spec), kind: String(kind || ''), safety: n }));
   return { ok: true };
+}
+// v81: 관리 화면용 규격별 알림 목록 { common, blank, rows:[{kind,spec,own,off,total,low}] }
+async function specAlertList() {
+  const S = await coSet(), R = regSpecs(S), P = await readSpecs(), T = await coTypes(), st = await stockCalc(), tot: any = {};
+  st.forEach((x) => { if (x.type === TYPE_DEF) tot[specKey(x.spec, x.kind, '')] = x; });
+  const rows: any[] = [];
+  const add = (k: string, r: any, off: boolean) => { const p = P[k] || {}, x = tot[k] || {}; rows.push({ kind: r.kind, spec: r.spec, own: typeof p.safety === 'number' && isFinite(p.safety) ? p.safety : null, off, total: x.total || 0, low: !!x.low }); };
+  Object.keys(R.on).forEach((k) => add(k, R.on[k], false)); Object.keys(R.off).forEach((k) => add(k, R.off[k], true));
+  return { common: typeOf(T, TYPE_DEF).alert, blank: S.specBlank === 'none' ? 'none' : 'common', kinds: (S.kinds || []).filter((k: string) => k !== '인롤'), specsBy: S.specsBy, rows };
 }
 async function labelData(token: any, nos: any) {
   await me(token, 'co');
@@ -1396,7 +1424,7 @@ const CO_ADMIN: any = {
         const cs: any[] = await q(db.from('coils').select('no,spec').eq('ctype', old.name));
         await q(db.from('coils').update({ ctype: name, changed_at: now }).eq('ctype', old.name));
         const sp: any[] = await q(db.from('coil_specs').select('*').eq('ctype', old.name));
-        for (const x of sp) { await q(db.from('coil_specs').delete().eq('key', x.key)); await q(db.from('coil_specs').upsert(Object.assign({}, x, { ctype: name, key: specKey(x.spec, x.kind, name) }))); }
+        for (const x of sp) await q(db.from('coil_specs').update({ ctype: name, key: specKey(x.spec, x.kind, name) }).eq('key', x.key)); // v81: 지우지 않고 열쇠만 바꿈
         cs.forEach((c) => logs.push({ at: now, who: m.name, no: c.no, field: '코일종류', before: old.name, after: name }));
       }
       logs.push({ at: now, who: m.name, no: '(코일종류)', field: name, before: (old.name !== name ? old.name + ' / ' : '') + desc(old), after: desc(nv) });
@@ -1417,15 +1445,61 @@ const CO_ADMIN: any = {
         const cs: any[] = await q(db.from('coils').select('no').eq('kind', r.old));
         if (cs.length) await q(db.from('coils').update({ kind: r.name, changed_at: now }).eq('kind', r.old));
         const sp: any[] = await q(db.from('coil_specs').select('*').eq('kind', r.old));
-        for (const x of sp) { await q(db.from('coil_specs').delete().eq('key', x.key)); await q(db.from('coil_specs').upsert(Object.assign({}, x, { kind: r.name, key: specKey(x.spec, r.name, x.ctype) }))); }
+        for (const x of sp) await q(db.from('coil_specs').update({ kind: r.name, key: specKey(x.spec, r.name, x.ctype) }).eq('key', x.key)); // v81: 지우지 않고 열쇠만 바꿈
         logs.push({ at: now, who: m.name, no: '(선종)', field: '이름', before: r.old, after: r.name + ' (타래 ' + cs.length + '개)' });
       }
     }
     const beforeTxt = (S.kinds || []).map((k: string) => k + ':' + ((S.specsBy || {})[k] || []).length).join(', '), afterTxt = names.map((k: string) => k + ':' + specsBy[k].length).join(', ');
     if (beforeTxt !== afterTxt) logs.push({ at: now, who: m.name, no: '(선종)', field: '선종·규격 목록', before: beforeTxt, after: afterTxt });
-    s.kinds = names; s.specsBy = specsBy; await putSetting('coil.settings', s);
+    // v81: 목록에서 뺀 규격은 지우지 않고 '쉼'으로, 다시 넣으면 쉼에서 뺌
+    const off: any = Object.assign({}, S.specsOff || {});
+    for (const r of rows) {
+      const was = ((S.specsBy || {})[r.old || r.name] || []).map((x: string) => specTxt(x)), now2 = specsBy[r.name].map((x: string) => specTxt(x));
+      const o2 = ((off[r.old || r.name] || []) as string[]).concat(was.filter((x: string) => now2.indexOf(x) < 0)).filter((x: string, i: number, a: string[]) => now2.indexOf(x) < 0 && a.indexOf(x) === i);
+      if (r.old && r.old !== r.name) delete off[r.old];
+      off[r.name] = o2;
+    }
+    s.kinds = names; s.specsBy = specsBy; s.specsOff = off; await putSetting('coil.settings', s);
     if (logs.length) await q(db.from('coil_edits').insert(logs));
     return { kinds: names, specsBy };
+  },
+  // v81 (2026-12-03): 일반 환선 규격별 부족 알림 — 규격 추가, 기준 무게(빈칸 = 공통 기준, 0 = 알림 없음), 쉼(비활성)/다시 사용. 지우는 것 없음
+  specAlerts: async () => specAlertList(),
+  setSpecAlerts: async (m: Me, a: any) => {
+    const s = await getSetting('coil.settings', {}), S = await coSet(), now = nowStr(), logs: any[] = [];
+    const by: any = JSON.parse(JSON.stringify(S.specsBy || {})), off: any = JSON.parse(JSON.stringify(S.specsOff || {})), P = await readSpecs();
+    const kinds = (S.kinds || []).filter((k: string) => k !== '인롤');
+    const sortS = (l: string[]) => l.sort((x, y) => (num(x) - num(y)) || (x < y ? -1 : 1));
+    const fmt = (sp: string) => (/^\d+$/.test(sp) ? sp + '.0' : sp);
+    const has = (l: string[], sp: string) => (l || []).some((x) => specTxt(x) === sp);
+    for (const r of (a.rows || [])) {
+      const kind = kinds.find((k: string) => k.toUpperCase() === String(r.kind || '').trim().toUpperCase()); if (!kind) err(String(r.kind || '') + ' 은(는) 없는 선종입니다.');
+      const spec = specTxt(r.spec); if (!/^\d*\.?\d+$/.test(spec) || !(Number(spec) > 0) || Number(spec) > 20) err(kind + ' ' + (r.spec || '') + ': 규격은 0.45 처럼 숫자(mm)로 넣어 주세요.');
+      const key = specKey(spec, kind, ''), label = kind + ' ' + spec + 'mm';
+      by[kind] = by[kind] || []; off[kind] = off[kind] || [];
+      const wasOn = has(by[kind], spec), wasOff = has(off[kind], spec), wantOff = !!r.off;
+      if (!wasOn && !wasOff) logs.push({ at: now, who: m.name, no: '(규격 알림)', field: label, before: '(없음)', after: '새로 등록' });
+      if (wantOff && wasOn) { by[kind] = by[kind].filter((x: string) => specTxt(x) !== spec); logs.push({ at: now, who: m.name, no: '(규격 알림)', field: label, before: '사용', after: '쉼' }); }
+      if (!wantOff && (wasOff || !wasOn)) { if (wasOff) logs.push({ at: now, who: m.name, no: '(규격 알림)', field: label, before: '쉼', after: '다시 사용' }); }
+      if (wantOff) { if (!has(off[kind], spec)) off[kind].push(spec); }
+      else { off[kind] = off[kind].filter((x: string) => specTxt(x) !== spec); if (!has(by[kind], spec)) by[kind].push(fmt(spec)); }
+      if (r.alert !== undefined) {
+        const t = String(r.alert ?? '').trim(), v = t === '' ? null : num(t);
+        if (v !== null && (!isFinite(v) || v < 0 || v > 5000)) err(label + ': 기준 무게는 0~5000 kg 숫자로 넣거나 비워 두세요.');
+        const old = P[key] && isFinite(P[key].safety) ? P[key].safety : null;
+        if (String(old ?? '') !== String(v ?? '')) {
+          const ex: any = await q(db.from('coil_specs').select('key').eq('key', key).maybeSingle());
+          if (ex) await q(db.from('coil_specs').update({ safety: v }).eq('key', key));
+          else await q(db.from('coil_specs').insert({ key, spec, kind, ctype: '', safety: v }));
+          const d = (x: any) => (x === null ? '공통 기준' : x === 0 ? '알림 없음' : x + 'kg');
+          logs.push({ at: now, who: m.name, no: '(규격 알림)', field: label, before: d(old), after: d(v) });
+        }
+      }
+    }
+    Object.keys(by).forEach((k) => sortS(by[k])); Object.keys(off).forEach((k) => { sortS(off[k]); if (!off[k].length) delete off[k]; });
+    s.specsBy = by; s.specsOff = off; await putSetting('coil.settings', s);
+    if (logs.length) await q(db.from('coil_edits').insert(logs));
+    return specAlertList();
   },
   // v4 (4-1): 보관위치(선반) 버튼 목록
   setLocs: async (m: Me, a: any) => {

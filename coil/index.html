@@ -469,6 +469,15 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <div style="height:8px"></div>
       <button class="btn" id="typeSave">알림 기준 저장</button>
     </div></details>
+    <details class="asec" id="spaCard"><summary>일반 환선 규격별 부족 알림</summary><div class="in">
+      <div class="muted" id="spaNote">규격마다 기준 무게. 다 써도 규격은 남고 0kg으로 부족 표시됩니다.</div>
+      <div class="chips" id="spaKinds"></div>
+      <div id="spaRows" style="margin-top:8px"><div class="muted">불러오는 중…</div></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><input id="spaNew" inputmode="decimal" placeholder="새 규격 (예: 0.47)"><button class="btn gray sm" id="spaAdd">＋ 규격 추가</button></div>
+      <div class="muted" style="margin-top:4px">규격이 바뀌면: 새 규격을 추가하고 옛 규격은 ‘쉼’으로. 옛 타래·기록은 그대로 남습니다.</div>
+      <div style="height:8px"></div>
+      <button class="btn" id="spaSave">규격별 기준 저장</button>
+    </div></details>
     <details class="asec"><summary>선종과 규격 버튼</summary><div class="in">
       <div class="muted">코일 등록 화면의 선종·규격 버튼. 이름을 바꾸면 그 타래도 같이 바뀝니다.</div>
       <div id="kindRows" style="margin-top:6px"></div>
@@ -693,7 +702,7 @@ function renderTypes() {
       '<label style="margin-top:0">이름</label><input class="tName" value="' + esc(t.name) + '">' +
       '<div style="display:flex;gap:10px"><div style="flex:1"><label>규격</label><input class="tSpec" value="' + esc(t.spec || '') + '"></div>' +
       '<div style="flex:1"><label>1대당 무게 (kg)</label><input class="tUnit" inputmode="decimal" value="' + (t.unit == null ? '' : t.unit) + '"></div></div>' +
-      '<div class="muted tDae" style="margin-top:4px">' + daeTxt(t.alert, t.unit) + '</div>' : '<b>' + esc(t.name) + '</b> <span class="muted">(AIW·인버터 등 보빈에 감긴 코일)</span>') +
+      '<div class="muted tDae" style="margin-top:4px">' + daeTxt(t.alert, t.unit) + '</div>' : '<b>' + esc(t.name) + ' 공통 기준</b> <span class="muted">(규격별 기준을 안 적은 규격 · 아래 칸에서 규격마다)</span>') +
       '<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><input class="tAlert" style="width:110px" inputmode="decimal" value="' + (t.alert == null ? '' : t.alert) + '"' + (t.alert == null ? ' disabled placeholder="알림 없음"' : '') + '><span>kg 아래면 알림</span>' +
       '<label style="display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap"><input type="checkbox" class="tNone" style="width:auto"' + (t.alert == null ? ' checked' : '') + '> 알림 없음</label></div></div>';
   }).join('');
@@ -746,6 +755,42 @@ $('typeSave').onclick = function () {
     if (rows[i].alert !== '' && !(n(rows[i].alert) > 0)) return toast(rows[i].name + ': 알림 무게를 숫자로 넣거나 ‘알림 없음’을 켜 주세요.');
   }
   admin('setTypes', { rows: rows }).then(function (l) { INIT.types = l; A_TYPE = '일반 환선'; renderTypes(); toast('알림 기준을 저장했습니다'); refreshStock(); }, function () {});
+};
+// v83 (2026-12-03): 일반 환선 규격별 부족 알림 — 규격마다 기준 무게(빈칸 = 공통 기준, 0 = 알림 안 함), 규격 추가, 쉼(비활성)/다시 사용. 지우는 것 없음
+var SPA = null, SPA_K = '';
+function spaLoad() { admin('specAlerts').then(function (r) { SPA = r; spaDraw(); }, function () { $('spaRows').innerHTML = '<div class="muted">불러오지 못했습니다.</div>'; }); }
+$('spaCard').addEventListener('toggle', function () { if (this.open) spaLoad(); });
+function spaBase() { return !SPA || SPA.blank === 'none' || SPA.common == null ? '알림 없음' : SPA.common + 'kg'; }
+function spaDraw() {
+  var r = SPA; if (!r) return; if (r.kinds.indexOf(SPA_K) < 0) SPA_K = r.kinds[0] || '';
+  $('spaNote').textContent = '이 무게보다 적으면 빨간색·메일. 빈칸 = 공통 기준(' + spaBase() + '), 0 = 알림 안 함. 다 써도 규격은 남고 0kg으로 부족 표시.';
+  $('spaKinds').innerHTML = r.kinds.map(function (k) { var c = r.rows.filter(function (x) { return x.kind === k && x.low; }).length; return '<button type="button" data-k="' + esc(k) + '"' + (k === SPA_K ? ' class="on"' : '') + '>' + esc(k) + (c ? ' <span style="color:var(--red)">●' + c + '</span>' : '') + '</button>'; }).join('');
+  var L = r.rows.filter(function (x) { return x.kind === SPA_K; }).sort(function (a, b) { return n(a.spec) - n(b.spec); });
+  var on = L.filter(function (x) { return !x.off; }), off = L.filter(function (x) { return x.off; });
+  $('spaRows').innerHTML = (on.length ? '<table style="width:100%;border-collapse:collapse"><tr class="muted"><td>규격</td><td>지금 재고</td><td>기준 (kg)</td><td></td></tr>' + on.map(function (x) {
+    return '<tr' + (x.low ? ' class="low"' : '') + ' style="border-top:1px solid var(--line)"><td><b>' + esc(x.spec) + '</b> mm</td><td>' + r2(x.total) + 'kg' + (x.low ? ' <b style="color:var(--red)">부족</b>' : '') + '</td>' +
+      '<td><input data-sp="' + esc(x.spec) + '" data-own="' + (x.own == null ? '' : x.own) + '" inputmode="decimal" style="width:80px;padding:6px" value="' + (x.own == null ? '' : x.own) + '" placeholder="' + esc(spaBase().replace('kg', '')) + '"></td>' +
+      '<td><button type="button" class="btn gray sm" data-off="' + esc(x.spec) + '">쉼</button></td></tr>';
+  }).join('') + '</table>' : '<div class="muted">등록된 규격이 없습니다.</div>') +
+    (off.length ? '<div class="muted" style="margin-top:10px">쉬는 규격 (등록 버튼·알림에서 빠짐, 기록은 그대로)</div><div class="chips">' + off.map(function (x) { return '<button type="button" data-on="' + esc(x.spec) + '">' + esc(x.spec) + (x.total ? ' · ' + r2(x.total) + 'kg' : '') + ' ↩ 다시 사용</button>'; }).join('') + '</div>' : '');
+}
+function spaSend(rows, m) { return admin('setSpecAlerts', { rows: rows }).then(function (r) { SPA = r; INIT.specsBy = r.specsBy; renderKinds(); spaDraw(); toast(m); refreshStock(); }, function () {}); }
+$('spaKinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { SPA_K = b.dataset.k; spaDraw(); } };
+$('spaRows').onclick = function (e) {
+  var b = e.target.closest('[data-off]'), c = e.target.closest('[data-on]');
+  if (b && confirm(SPA_K + ' ' + b.dataset.off + 'mm 를 ‘쉼’으로 바꿀까요?\n등록 버튼과 부족 알림에서 빠지고, 타래·기록은 그대로 남습니다. 언제든 다시 사용할 수 있어요.')) spaSend([{ kind: SPA_K, spec: b.dataset.off, off: true }], b.dataset.off + 'mm 쉼');
+  if (c) spaSend([{ kind: SPA_K, spec: c.dataset.on, off: false }], c.dataset.on + 'mm 다시 사용');
+};
+$('spaAdd').onclick = function () {
+  var v = $('spaNew').value.trim(); if (!(n(v) > 0)) return toast('규격을 0.47 처럼 숫자로 넣어 주세요.');
+  spaSend([{ kind: SPA_K, spec: v, off: false }], SPA_K + ' ' + v + 'mm 추가').then(function () { $('spaNew').value = ''; });
+};
+$('spaSave').onclick = function () {
+  var rows = [], bad = '';
+  [].forEach.call($('spaRows').querySelectorAll('[data-sp]'), function (el) { var v = el.value.trim(); if (v !== '' && !(n(v) >= 0)) bad = el.dataset.sp; if (v !== el.dataset.own) rows.push({ kind: SPA_K, spec: el.dataset.sp, alert: v }); });
+  if (bad) return toast(bad + 'mm: 기준을 숫자로 넣거나 비워 두세요.');
+  if (!rows.length) return toast('바뀐 것이 없습니다.');
+  spaSend(rows, '규격별 기준 ' + rows.length + '개 저장');
 };
 function renderBobbins() { bobChips('aBob', 'aTare', function () { aPrev(); }); bobChips('tbBob', 'tbKg', function () { uPrev(); updPrev(); }); bobChips('tmBob', 'tmKg'); $('bobTxt').value = INIT.bobbinTxt || ''; }
 
@@ -1707,7 +1752,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v82', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v83', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];

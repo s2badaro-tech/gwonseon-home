@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v30 (2026-11-30, ⚙ 관리를 칸마다 접기·글자 위주로) · v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v31 (2026-12-03, ⚙ 관리에 '일반 환선 규격별 부족 알림': 규격마다 기준 무게·규격 추가·쉼/다시 사용, 코일 앱과 같은 값) · v30 (2026-11-30, ⚙ 관리를 칸마다 접기·글자 위주로) · v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -553,8 +553,32 @@ function setFs(b) { var k = b.getAttribute('data-v'); optPick(b); fsApply(k); tr
 fsApply(fsGet());
 // v30 (2026-11-30): 관리 화면을 운영자방처럼 — 칸마다 제목 한 줄로 접고, 누르면 펼침, 글자 위주 (접혀 있어도 저장은 모두 됨)
 function asec(t, note, body) { return '<details class="asec"><summary>' + t + '</summary><div class="in">' + (note ? '<p class="anote">' + note + '</p>' : '') + body + '</div></details>'; }
+// v31 (2026-12-03): 일반 환선 규격별 부족 알림 (코일 앱 관리 탭과 같은 값). 빈칸 = 공통 기준, 0 = 알림 안 함, 쉼 = 등록 버튼·알림에서 빠짐(기록 그대로)
+var SPA = null, SPA_K = '';
+function spaBase() { return !SPA || SPA.blank === 'none' || SPA.common == null ? '알림 없음' : SPA.common + 'kg'; }
+function spaHtml() {
+  var r = SPA; if (!r) return '<div style="color:var(--sub)">불러오지 못했습니다.</div>'; if (r.kinds.indexOf(SPA_K) < 0) SPA_K = r.kinds[0] || '';
+  var L = r.rows.filter(function (x) { return x.kind === SPA_K; }).sort(function (a, b) { return specNum(a.spec) - specNum(b.spec); });
+  var on = L.filter(function (x) { return !x.off; }), off = L.filter(function (x) { return x.off; });
+  return '<div class="opts">' + r.kinds.map(function (k) { var c = r.rows.filter(function (x) { return x.kind === k && x.low; }).length; return '<button type="button"' + (k === SPA_K ? ' class="on"' : '') + ' onclick="spaKind(this)" data-k="' + esc(k) + '">' + esc(k) + (c ? ' ⚠' + c : '') + '</button>'; }).join('') + '</div>' +
+    (on.length ? '<table style="margin-top:.4rem"><tr><th>규격</th><th>지금 재고</th><th>기준 (kg)</th><th></th></tr>' + on.map(function (x) {
+      return '<tr><td><b>' + esc(x.spec) + '</b> mm</td><td' + (x.low ? ' style="color:var(--red);font-weight:700"' : '') + '>' + nf(x.total) + 'kg' + (x.low ? ' 부족' : '') + '</td>' +
+        '<td><input type="number" min="0" step="1" style="width:7rem" data-bsp="' + esc(x.spec) + '" data-own="' + (x.own == null ? '' : x.own) + '" value="' + (x.own == null ? '' : x.own) + '" placeholder="' + esc(spaBase().replace('kg', '')) + '"></td>' +
+        '<td><button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="spaOff(\'' + esc(x.spec) + '\')">쉼</button></td></tr>';
+    }).join('') + '</table>' : '<div style="color:var(--sub)">등록된 규격이 없습니다.</div>') +
+    (off.length ? '<p class="anote" style="margin-top:.6rem">쉬는 규격 (등록 버튼·알림에서 빠짐, 기록은 그대로)</p><div class="opts">' + off.map(function (x) { return '<button type="button" onclick="spaOn(\'' + esc(x.spec) + '\')">' + esc(x.spec) + (x.total ? ' · ' + nf(x.total) + 'kg' : '') + ' ↩ 다시 사용</button>'; }).join('') + '</div>' : '') +
+    '<div style="margin-top:.6rem"><input type="text" id="spaNew" inputmode="decimal" style="width:9rem" placeholder="예: 0.47"> <button type="button" style="background:#eef1f5;padding:.3rem .8rem" onclick="spaAdd()">＋ 규격 추가</button></div>' +
+    '<p class="anote">규격이 바뀌면: 새 규격을 추가하고 옛 규격은 ‘쉼’으로. 옛 타래·기록은 그대로 남습니다.</p>';
+}
+function spaDraw() { var b = $('bSpa'); if (b) b.innerHTML = spaHtml(); }
+function spaKind(b) { SPA_K = b.getAttribute('data-k'); spaDraw(); }
+function spaSend(rows, t) { return call('adminCall', [tok(), 'setSpecAlerts', { rows: rows }]).then(function (r) { SPA = r; spaDraw(); msg(t); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); }); }
+function spaOff(sp) { if (confirm(SPA_K + ' ' + sp + 'mm 를 ‘쉼’으로 바꿀까요?\n등록 버튼과 부족 알림에서 빠지고, 타래·기록은 그대로 남습니다. 언제든 다시 사용할 수 있어요.')) spaSend([{ kind: SPA_K, spec: sp, off: true }], sp + 'mm 쉼'); }
+function spaOn(sp) { spaSend([{ kind: SPA_K, spec: sp, off: false }], sp + 'mm 다시 사용'); }
+function spaAdd() { var v = ($('spaNew').value || '').trim(); if (!(parseFloat(v) > 0)) return msg('규격을 0.47 처럼 숫자로 넣어 주세요.'); spaSend([{ kind: SPA_K, spec: v, off: false }], SPA_K + ' ' + v + 'mm 추가'); }
 function openAdmin() {
   if (!(D.me.admin || D.me.owner)) return;
+  if (!openAdmin.busy) { openAdmin.busy = 1; call('adminCall', [tok(), 'specAlerts', {}]).then(function (r) { SPA = r; }, function () { SPA = null; }).then(function () { openAdmin(); openAdmin.busy = 0; }); return; }
   var c = C(), sh = c.show || {}, T = D.types || [];
   var h = '<h3>상황판 관리 <small style="font-size:1rem;color:var(--sub);font-weight:400">코일 관리자·운영자만 · 제목을 누르면 펼쳐집니다</small></h3>';
   h += asec('글씨 크기', '누르면 바로 바뀜 · 이 컴퓨터에만 기억', '<div class="opts">' + [['S', '작게'], ['M', '보통'], ['L', '크게']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (o[0] === fsGet() ? ' class="on"' : '') + ' onclick="setFs(this)">' + o[1] + '</button>'; }).join('') + '</div>');
@@ -562,8 +586,9 @@ function openAdmin() {
     '<div style="margin-top:.4rem">이 날까지 보이기 (비우면 계속) <input type="date" id="aUntil" value="' + esc(c.noticeUntil || '') + '"> <button type="button" style="background:#eef1f5;padding:.3rem .8rem" onclick="clearNotice()">알림 글 지우기</button></div>');
   h += asec('상황판에 보일 것', '파란색 = 보임', '<div class="opts" id="aShow">' + [['stock', '규격별 재고'], ['monthly', '월별 사용량'], ['recent', '작업 진행'], ['stk', '재고조사'], ['soon', '언제 다 쓸지']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (sh[o[0]] !== false ? ' class="on"' : '') + ' onclick="this.classList.toggle(\'on\')">' + o[1] + '</button>'; }).join('') + '</div>');
   h += asec('부족 알림 무게 (kg)', '이보다 적으면 빨간색 · 코일 앱과 같은 값 · 비우면 알림 없음', '<table>' + T.map(function (t, i) {
-    return '<tr><td>' + esc(t.name === '일반 환선' ? '일반 환선 (AIW·인버터 모든 규격)' : t.name) + (t.unit ? ' <small style="color:var(--sub)">1대 ' + t.unit + 'kg</small>' : '') + '</td><td><input type="number" min="0" step="1" style="width:8rem" data-al="' + i + '" value="' + (t.alert == null ? '' : t.alert) + '" placeholder="알림 없음"> kg</td></tr>';
+    return '<tr><td>' + esc(t.name === '일반 환선' ? '일반 환선 공통 기준 (규격별 기준이 없는 규격)' : t.name) + (t.unit ? ' <small style="color:var(--sub)">1대 ' + t.unit + 'kg</small>' : '') + '</td><td><input type="number" min="0" step="1" style="width:8rem" data-al="' + i + '" value="' + (t.alert == null ? '' : t.alert) + '" placeholder="알림 없음"> kg</td></tr>';
   }).join('') + '</table>');
+  h += asec('일반 환선 규격별 부족 알림', '규격마다 이 무게보다 적으면 빨간색·메일 · 빈칸 = 공통 기준(' + spaBase() + ') · 0 = 알림 안 함 · 다 써도 규격은 남고 0kg으로 부족 표시', '<div id="bSpa">' + spaHtml() + '</div>');
   if (D.mail != null) h += asec('부족 알림 메일', '대문 운영자 메뉴와 같은 값 · 여러 명은 쉼표(,)로', '<input type="text" id="aMail" inputmode="email" style="width:100%" placeholder="예: order@회사.com" value="' + esc(D.mail) + '">');
   h += asec('발주서 주문량', '알림 무게보다 모자란 만큼 채움', opt('mode', [['month', '모자란 만큼 + 한 달 쓸 양 더'], ['base', '모자란 만큼만']], c.orderMode || 'month') +
     '<p class="anote" style="margin-top:.6rem">끝자리 맞추기 (모자란 양 23kg → 1kg: 23 · 5kg: 25 · 10kg: 30)</p>' + opt('round', [[1, '1kg 단위'], [5, '5kg 단위'], [10, '10kg 단위']], c.orderRound || 5));
@@ -590,7 +615,10 @@ function saveAdmin() {
   var rows = [], T = D.types || [];
   [].forEach.call(document.querySelectorAll('[data-al]'), function (el) { var i = Number(el.getAttribute('data-al')), v = el.value.trim(), o = T[i].alert == null ? '' : String(T[i].alert); if (v !== o) rows.push({ old: T[i].name, name: T[i].name, alert: v }); });
   var mailEl = $('aMail'), mail = mailEl ? mailEl.value.trim() : null;
+  var sp = [], bad = ''; [].forEach.call(document.querySelectorAll('[data-bsp]'), function (el) { var v = el.value.trim(); if (v !== '' && !(parseFloat(v) >= 0)) bad = el.getAttribute('data-bsp'); if (v !== el.getAttribute('data-own')) sp.push({ kind: SPA_K, spec: el.getAttribute('data-bsp'), alert: v }); });
+  if (bad) return msg(bad + 'mm: 기준을 숫자로 넣거나 비워 두세요.', 5000);
   call('boardSet', [tok(), cfg]).then(function () { return rows.length ? call('adminCall', [tok(), 'setTypes', { rows: rows }]) : null; })
+    .then(function () { return sp.length ? call('adminCall', [tok(), 'setSpecAlerts', { rows: sp }]) : null; })
     .then(function () { return mail != null && mail !== (D.mail || '') ? call('adminCall', [tok(), 'setMail', { mail: mail }]) : null; })
     .then(function () { closeOv(); msg('저장했어요'); load(); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); });
 }
