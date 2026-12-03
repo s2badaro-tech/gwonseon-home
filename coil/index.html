@@ -383,16 +383,17 @@ tr.sub td{background:#fafbfd;font-size:14px}
   <!-- 코일 등록 -->
   <section id="tab-add" class="hide">
     <!-- v77: 라벨 먼저 — 선반 위치 정하고 QR 라벨 뽑기 → 붙이기 → QR 찍으면 등록 화면 → 선종·선경·보빈 고르고 적힌 무게 → 등록 -->
-    <div class="card" id="aGuide" style="border:2px solid var(--pri)">
-      <div style="font-size:19px;font-weight:900">📋 코일 등록 순서</div>
-      <ol class="steps" style="margin:8px 0 0;padding-left:22px;line-height:1.7;font-size:16px">
+    <!-- v84: 등록 순서 설명은 접어 둠 (제목 한 줄, 누르면 펼침) -->
+    <details class="asec" id="aGuide">
+      <summary>코일 등록 순서</summary>
+      <div class="in"><ol class="steps" style="margin:0;padding-left:22px;line-height:1.7;font-size:16px">
         <li><b>선반 위치</b>를 정하고 <b>QR 라벨 뽑기</b> (바로 아래 🏷️)</li>
         <li>라벨을 <b>보빈 위</b>에 붙이기 (선반에서 안 꺼내도 돼요)</li>
         <li>아래 <b>[📷 라벨 QR 찍어 등록]</b> → 등록 화면이 열려요</li>
         <li><b>선종 · 선경 · 보빈 종류</b> 버튼 고르기 (앞 타래 값이 그대로 남아요)</li>
         <li><b>보빈에 적힌 무게</b> 넣고 [등록] → 다음 라벨 찍기</li>
-      </ol>
-    </div>
+      </ol></div>
+    </details>
     <div class="card" id="aLbl">
       <h3 style="margin-top:0">🏷️ ① QR 라벨 뽑기</h3>
       <label style="margin-top:4px">선반 위치</label>
@@ -756,6 +757,7 @@ $('typeSave').onclick = function () {
   }
   admin('setTypes', { rows: rows }).then(function (l) { INIT.types = l; A_TYPE = '일반 환선'; renderTypes(); toast('알림 기준을 저장했습니다'); refreshStock(); }, function () {});
 };
+// v84 (2026-12-03): 코일 등록 화면의 '코일 등록 순서' 설명을 접이식으로 (기본 접힘)
 // v83 (2026-12-03): 일반 환선 규격별 부족 알림 — 규격마다 기준 무게(빈칸 = 공통 기준, 0 = 알림 안 함), 규격 추가, 쉼(비활성)/다시 사용. 지우는 것 없음
 var SPA = null, SPA_K = '';
 function spaLoad() { admin('specAlerts').then(function (r) { SPA = r; spaDraw(); }, function () { $('spaRows').innerHTML = '<div class="muted">불러오지 못했습니다.</div>'; }); }
@@ -1752,7 +1754,7 @@ $('mSave').onclick = function () {
 // ── QR 읽기: 앱 안 카메라가 되면 바로 켜고, 막혀 있으면 휴대폰 카메라로 사진을 찍어 읽음 ──
 var LIVE = null, LIVE_OK = null;
 // v32: 화면 버전과 카메라 상태를 QR 칸 아래 작게 보여 줌 (안 될 때 캡처하면 원인을 알 수 있게)
-var SCREEN_V = 'v83', CAM_ERR = '', CAM_PERM = '';
+var SCREEN_V = 'v84', CAM_ERR = '', CAM_PERM = '';
 function camDiag() {
   var a = ['화면 ' + SCREEN_V, '카메라 ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '있음' : '없음'),
     'QR읽기 ' + (BD ? '내장' : window.jsQR ? 'jsQR' : '준비중'), (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '설치앱' : '브라우저')];
