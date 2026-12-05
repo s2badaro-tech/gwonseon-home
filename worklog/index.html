@@ -385,6 +385,7 @@ if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', fun
 <script>
 // v61 (2026-12-05): 리드수 → 'Lead선(가닥)'(버튼 3·6, 9는 직접), 옆에 '케이블 사이즈' 칸 + 추천(관리자 '현장 케이블 사이즈' 목록에서만), SW worklog-v42
 // v62 (2026-12-05 경선 님): 케이블 사이즈 버튼 목록 뺌, 칸 이름 '케이블사이즈(현장보유기준)', 밑에 계산 과정 숫자로 추천, 관리자 목록은 사이즈만, 관리 탭 '기록하기 칸 보이기·숨기기' 고르는 화면, SW worklog-v43
+// v64 (2026-12-05 경선 님): 결선 버튼(스타·델타 → Lead선 3, 스타델타 → 6)을 누를 때마다 Lead선 자동 선택 (전에 값이 있어도, 고치기 화면에서도), SW worklog-v45
 // v63 (2026-12-05 경선 님): 관리 탭 '기록하기 버튼 보이기 · 숨기기' — 칸마다 버튼 값을 하나씩 숨김(서버 wl.optOff). 처음엔 아래 HIDE_OPTS가 기본, SW worklog-v44
 // ───── 기본 상태 ─────
 var CFG = null, kind = 'motor', findKind = 'all', editId = null, photo = null;
@@ -680,11 +681,12 @@ function pitchBy(d) {
   n = Math.max(2, n + d); el.value = '1-' + n; el.removeAttribute('data-auto'); saveDraft();
 }
 // 결선을 고르면 Lead선(가닥) 자동: Y·Δ → 3, Y-Δ → 6 (v61: 버튼은 3·6, 9는 직접)
-function leadsAuto() {
+// v64 (12-05 경선 님): 결선 버튼을 누를 때마다 Lead선을 바로 맞춤 (전에 적힌 값이 있어도). 그 뒤 Lead선을 직접 바꾸는 건 그대로 됨
+function leadsAuto(force) {
   var c = (document.getElementById('i_conn') || {}).value || '', el = document.getElementById('i_leads'); if (!el) return;
   if (!c) return;
-  var n = /Y\s*-\s*Δ/i.test(c) ? '6' : /[YΔ]/i.test(c) ? '3' : '';
-  if (n && (!el.value || el.getAttribute('data-auto') === el.value)) { el.value = n; el.setAttribute('data-auto', n); pickRefresh('leads'); }
+  var n = /Y\s*-\s*(Δ|D)/i.test(c) ? '6' : /(Y|Δ|D)/i.test(c) ? '3' : '';
+  if (n && (force || !el.value || el.getAttribute('data-auto') === el.value)) { el.value = n; el.setAttribute('data-auto', n); pickRefresh('leads'); cableRefresh(); }
 }
 // ───── v61 (12-05): 케이블 사이즈 추천 ─────
 // 정격전류(어림) = kW×1000 ÷ (√3 × 전압 × 0.75)   (0.75 = 역률×효율 어림값, 작은 모터 쪽으로 넉넉히)
@@ -721,7 +723,7 @@ function cableRefresh() {
   hint.innerHTML = h;
 }
 // kW·전압·결선·Lead선을 바꾸면 추천 다시 계산
-document.addEventListener('input', function (e) { if (e.target && /^i_(kw|volt|conn|leads)$/.test(e.target.id)) cableRefresh(); });
+document.addEventListener('input', function (e) { if (e.target && e.target.id === 'i_conn') leadsAuto(true); if (e.target && /^i_(kw|volt|conn|leads)$/.test(e.target.id)) cableRefresh(); }); // v64: 결선을 직접 적어도 Lead선 맞춤
 // 키패드의 '다음'(엔터)으로 다음 칸
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('#form') || e.target.tagName !== 'INPUT') return;
@@ -811,7 +813,7 @@ function pickSet(key, b) {
   pickRefresh(key);
   if (key === 'poles') { slotsRefresh(); pitchAuto(); }
   if (key === 'windType') pitchAuto();
-  if (key === 'conn') leadsAuto();
+  if (key === 'conn') leadsAuto(true); // v64: 누를 때마다 3·6 맞춤
   if (key === 'volt' || key === 'conn' || key === 'leads') cableRefresh();
   if (key === 'wireKind') wireRefresh('wire');
   if (key === 'poles' || key === 'connMode') connFix();
