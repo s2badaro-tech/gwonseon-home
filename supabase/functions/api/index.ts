@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -163,7 +163,8 @@ const KINDS: any = {
     ['wire', '코일선경(mm)', 'wire', ['0.7', '0.75', '0.8', '0.85', '0.9', '0.95', '1.0', '1.1', '1.2', '1.3', '1.4']],
     ['strands', '가닥수', 'step'], ['turns', '코일턴수', 'step'], ['series', '직렬수', 'step'], ['parallel', '병렬수', 'text'],
     ['pitch', '피치', 'pitch'], ['connMode', '결선 방식', 'pick', ['이극', '동극']], ['conn', '결선', 'pick', ['1Y', '2Y', '3Y', '4Y', '1Δ', '2Δ', '3Δ', '4Δ', '1Y-Δ', '2Y-Δ', '3Y-Δ', '4Y-Δ']],
-    ['leads', '리드수', 'pick', ['3', '6', '9']], ['coilKg', '폐코일 무게(kg)', 'num'], ['memo', '메모', 'area'],
+    // v92 (12-05): 리드수 → 'Lead선(가닥)', 보기 3·6만(9는 직접 입력). 옆에 케이블 사이즈(예 14SQ) — 추천은 관리자 '현장 케이블 사이즈' 목록에서만
+    ['leads', 'Lead선(가닥)', 'pick', ['3', '6']], ['cable', '케이블 사이즈', 'cable'], ['coilKg', '폐코일 무게(kg)', 'num'], ['memo', '메모', 'area'],
   ] },
   coil: { sheet: '마그네틱코일', title: '마그네틱 코일', fields: [
     ['ledgerNo', '작업번호', 'text'], ['maker', '제조사', 'text'], ['model', '모델명', 'text'], ['kw', '출력(kW)', 'num'],
@@ -187,7 +188,12 @@ const RANGES = {
 // v9: 작업기록 관리자는 그 방 자료(현황·수정기록·엑셀·사진)까지. 사람·권한·백업은 설정방(운영자)
 // 화면에서만 뺀 칸 (옛 기록 값·엑셀·백업에는 그대로 남음)
 const FORM_GONE: any = { motor: ['rpm'] };
-const ADMIN_LITE = ['stats', 'changeLog', 'links', 'exportAll', 'recent', 'checks', 'checkOk'];
+const ADMIN_LITE = ['stats', 'changeLog', 'links', 'exportAll', 'recent', 'checks', 'checkOk', 'getCables', 'setCables']; // v92: 케이블 사이즈 목록은 작업기록 관리자도
+// v92 (12-05): 현장 케이블 사이즈 목록 app_settings 'wl.cables' = [{ s:'14SQ', a:88 }] (a = 허용전류 A, 추천 계산에 씀).
+// 처음 기본값 = 600V IV 전선 공중 1가닥 허용전류(주위 30℃, 일본 내선규정 표). 관리자가 현장에 있는 것만 남기고 고침
+const CABLE_DEF = [['2SQ', 27], ['3.5SQ', 37], ['5.5SQ', 49], ['8SQ', 61], ['14SQ', 88], ['22SQ', 115], ['30SQ', 139], ['38SQ', 162], ['50SQ', 190], ['60SQ', 217], ['80SQ', 257], ['100SQ', 298], ['125SQ', 344], ['150SQ', 395], ['200SQ', 469], ['250SQ', 556], ['325SQ', 650]].map((x) => ({ s: x[0], a: x[1] }));
+async function wlCables() { const v = await getSetting('wl.cables', null); return Array.isArray(v) ? v : CABLE_DEF; }
+function cableName(t: string) { t = String(t || '').trim().toUpperCase().replace(/\s+/g, '').replace(/(MM2|MM²|㎟|SQ)$/i, ''); return /^\d+(\.\d+)?$/.test(t) ? t + 'SQ' : ''; }
 const GUIDE_URL: any = { mp: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/guide_mp.jpg' };
 function kindDef(k: string) { const d = KINDS[k]; if (!d) err('알 수 없는 종류: ' + k); return d; }
 function cellTxt(v: any) { const s = String(v ?? ''); return /^[=+\-@]/.test(s) ? "'" + s : s; }
@@ -213,7 +219,7 @@ async function wlKinds() {
 async function getConfig(token: any) {
   let m: Me;
   try { m = await me(token, 'wl'); } catch (_e) { return { login: true }; }
-  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
+  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), cables: await wlCables(), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
 }
 // v70: 작업기록 선경 확인용 = 코일 앱에 등록된 규격 목록 그대로 (코일 관리 화면에서 고치면 여기도 같이 바뀜, 따로 관리 안 함)
 async function wlCoilSpecs() {
@@ -272,6 +278,7 @@ async function saveRecord(rec: any, token: any) {
     if (!rec.values || rec.values[f[0]] === undefined) return; // 화면에서 숨긴 칸은 그대로 둠
     let v: any = String(rec.values[f[0]]).trim();
     if ((f[2] === 'num' || f[2] === 'step' || f[2] === 'slots') && v !== '' && !isNaN(Number(v))) v = String(Number(v));
+    if (f[2] === 'cable' && cableName(v)) v = cableName(v); // v92: '14' · '14sq' · '14mm2' → '14SQ'
     vals[f[0]] = v;
   });
   let photo = old ? old.photo : '';
@@ -539,6 +546,24 @@ const WL_ADMIN: any = {
     await putSetting('wl.hidden', hidden); await putSetting('wl.lists', lists);
     await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '숨길 칸·선택목록', before: JSON.stringify({ hidden: oldH, lists: oldL }).slice(0, 5000), after: JSON.stringify({ hidden, lists }).slice(0, 5000) }));
     return { hidden, lists };
+  },
+  // v92: 현장 케이블 사이즈 (한 줄에 '14SQ 88' = 사이즈와 허용전류 A). 바꾼 것은 수정기록에
+  getCables: async () => ({ list: await wlCables(), def: CABLE_DEF }),
+  setCables: async (m: Me, a: any) => {
+    const list: any[] = [], seen: any = {}, bad: string[] = [];
+    String(a.text || '').split(/\n/).forEach((line) => {
+      const t = line.trim(); if (!t) return;
+      const mm = t.match(/^([0-9.]+\s*(?:SQ|sq|mm2|㎟)?)\s*[=:,\s]\s*([0-9.]+)\s*A?$/i), s = mm ? cableName(mm[1]) : '', amp = mm ? Number(mm[2]) : NaN;
+      if (!s || !(amp > 0) || amp > 5000) { bad.push(t); return; }
+      if (!seen[s]) { seen[s] = 1; list.push({ s, a: Math.round(amp * 10) / 10 }); }
+    });
+    if (bad.length) err('이 줄을 못 읽었습니다: ' + bad.slice(0, 3).join(' / ') + ' (예: 14SQ 88)');
+    if (!list.length) err('케이블 사이즈를 한 줄 이상 적어 주세요. 예: 14SQ 88');
+    list.sort((x, y) => parseFloat(x.s) - parseFloat(y.s));
+    const old = await wlCables(); await putSetting('wl.cables', list);
+    const txt = (L: any[]) => L.map((x) => x.s + ' ' + x.a + 'A').join(', ');
+    await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '현장 케이블 사이즈', before: txt(old).slice(0, 5000), after: txt(list).slice(0, 5000) }));
+    return { list };
   },
   changeLog: async () => {
     const r: any[] = await q(db.from('work_edits').select('*').order('id', { ascending: false }).limit(80));

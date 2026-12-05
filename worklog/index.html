@@ -154,6 +154,14 @@
   .dgbtn { width:100%; min-height:48px; margin-top:8px; font-size:16px; font-weight:700; border:1px solid var(--pri); background:#fff; color:var(--pri); border-radius:10px; }
   .cwarn { margin-top:6px; font-size:15px; font-weight:700; color:#c62828; }
   .wbtns.w2 { grid-template-columns:1fr 1fr; }
+  /* v61: 케이블 사이즈 버튼 (추천 = 굵은 테두리 + '추천' 글자) */
+  .cbtns { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:-4px; }
+  .cbtns button { min-height:48px; font-size:17px; font-weight:700; border:1px solid var(--pri); background:var(--pri2); color:var(--pri); border-radius:10px; padding:0 2px; }
+  .cbtns button.on { background:var(--pri); color:#fff; }
+  .cbtns button.rec { border:3px solid #e08a00; }
+  .cbtns button small { display:block; font-size:11px; font-weight:700; color:#b26a00; line-height:1; }
+  .cbtns button.on small { color:#ffe08a; }
+  .cbrec { margin-top:4px; font-size:14px; color:var(--mut, #666); min-height:20px; }
   .wbtns.wkp button { min-height:58px; font-size:26px; }
   .wtools.w3 { grid-template-columns:1fr 1fr 1fr; }
   /* v34 (5단계): 빼기·더하기 칸, 자동값 안내 */
@@ -367,6 +375,7 @@ if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', fun
 });
 </script>
 <script>
+// v61 (2026-12-05): 리드수 → 'Lead선(가닥)'(버튼 3·6, 9는 직접), 옆에 '케이블 사이즈' 칸 + 추천(관리자 '현장 케이블 사이즈' 목록에서만), SW worklog-v42
 // ───── 기본 상태 ─────
 var CFG = null, kind = 'motor', findKind = 'all', editId = null, photo = null;
 var cache = { motor: null, coil: null };
@@ -529,13 +538,14 @@ function numOpts(o) { return o.length && o.every(function (x) { return /^[0-9.\/
 // v48: 피치에 숫자만 적으면 1-숫자로 (숫자 패드엔 '-'가 없어서)
 function pitchFix(el) { var v = el.value.trim(); if (/^\d+$/.test(v) && Number(v) > 1) { el.value = '1-' + v; saveDraft(); } }
 // v49: 기록하기 버튼에서만 뺀 보기 (거의 안 씀). 직접 적으면 되고, 옛 기록 값·찾아보기에는 그대로 남음
-var HIDE_OPTS = { motor: { poles: ['10', '12'], volt: ['3300', '6600'], wireKind: ['기타'] } };
+var HIDE_OPTS = { motor: { poles: ['10', '12'], volt: ['3300', '6600'], wireKind: ['기타'], leads: ['9'] } }; // v61: Lead선 9는 직접 입력
 function buildForm() {
   var fs = orderFields(CFG.kinds[kind].fields), h = '';
   fs.forEach(function (f) {
     var key = f[0], lab = f[1], typ = f[2], opts = f[3] || [];
     if (HIDE_OPTS[kind] && HIDE_OPTS[kind][key]) opts = opts.filter(function (o) { return HIDE_OPTS[kind][key].indexOf(String(o)) < 0; });
-    var wide = (typ === 'area' || typ === 'wire' || typ === 'pick' || typ === 'slots' || typ === 'pitch' || typ === 'step' || key === 'model' || key === 'bobbin' || key === 'memo') ? ' wide' : '';
+    var halfLead = key === 'leads' && fs.some(function (x) { return x[2] === 'cable'; }); // v61: Lead선 | 케이블 사이즈 한 줄
+    var wide = halfLead ? '' : (typ === 'area' || typ === 'wire' || typ === 'pick' || typ === 'slots' || typ === 'pitch' || typ === 'step' || key === 'model' || key === 'bobbin' || key === 'memo') ? ' wide' : '';
     var cond = f[4] ? ' data-when="' + esc(f[4].when) + '" data-is="' + esc(f[4].is) + '"' : '';
     if (GUIDE_AT[key]) h += '<div class="f wide"' + cond + '><button type="button" class="gbtn" onclick="showGuide(\'' + GUIDE_AT[key] + '\')">📏 치수 재는 법 (그림 보기)</button></div>';
     h += '<div class="f' + wide + '"' + cond + '><label for="i_' + key + '">' + esc(lab) + (LABEL_HINT[key] ? ' <span class="lhint">' + esc(LABEL_HINT[key]) + '</span>' : '') + '</label>';
@@ -549,9 +559,13 @@ function buildForm() {
         '<button type="button" onclick="wireClear(\'' + key + '\')">✕ 지우기</button></div>';
     }
     else if (typ === 'pick') {
-      h += '<input id="i_' + key + '"' + (key === 'leads' ? ' inputmode="numeric"' : numOpts(opts) ? ' inputmode="decimal"' : '') + ' autocomplete="off" placeholder="아래에서 고르세요 (직접 적어도 됨)" oninput="' + (key === 'leads' ? 'this.removeAttribute(\'data-auto\');' : '') + 'pickRefresh(\'' + key + '\');saveDraft()">' +
-        '<div class="wbtns' + (opts.some(function (o) { return String(o).length > 4; }) ? ' w2' : '') + '" id="pb_' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o) + '" onclick="pickSet(\'' + key + '\',this)">' + esc(o) + '</button>'; }).join('') + '</div>';
+      h += '<input id="i_' + key + '"' + (key === 'leads' ? ' inputmode="numeric"' : numOpts(opts) ? ' inputmode="decimal"' : '') + ' autocomplete="off" placeholder="' + (halfLead ? '고르거나 직접' : '아래에서 고르세요 (직접 적어도 됨)') + '" oninput="' + (key === 'leads' ? 'this.removeAttribute(\'data-auto\');' : '') + 'pickRefresh(\'' + key + '\');saveDraft()">' +
+        '<div class="wbtns' + (halfLead || opts.some(function (o) { return String(o).length > 4; }) ? ' w2' : '') + '" id="pb_' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o) + '" onclick="pickSet(\'' + key + '\',this)">' + esc(o) + '</button>'; }).join('') + '</div>';
       if (key === 'conn' && kind === 'motor') h += '<button type="button" class="dgbtn" onclick="showDiagram()">📐 이 결선 배열도 보기 (군 배열·리드 연결)</button>';
+    }
+    else if (typ === 'cable') { // v61: 케이블 사이즈 (예 14SQ). 버튼 줄은 이 칸 다음 줄 전체에
+      h += '<input id="i_' + key + '" autocomplete="off" enterkeyhint="next" placeholder="예) 14SQ" oninput="this.removeAttribute(\'data-auto\');cableRefresh();saveDraft()" onchange="cableFix(this)">' +
+        '<div class="cbrec" id="cr_' + key + '"></div></div><div class="wide cbtns" id="cb_' + key + '" style="grid-column:1 / -1">';
     }
     else if (typ === 'step') { // 빼기·더하기 (가닥수 0부터, 직렬수 1부터)
       h += '<div class="step"><button type="button" onclick="stepBy(\'' + key + '\',-1)">−</button><input id="i_' + key + '" inputmode="numeric" enterkeyhint="next" autocomplete="off" oninput="saveDraft()"><button type="button" onclick="stepBy(\'' + key + '\',1)">＋</button></div>';
@@ -588,6 +602,7 @@ function buildForm() {
   applyDefaults();
   applyShow();
   wireRefreshAll();
+  cableRefresh();
 }
 // ───── v34 (5단계) 기본값·자동 계산 ─────
 // 새 기록일 때 비어 있으면 채움 (작업자가 바꿀 수 있음). 고치기·복사할 때는 원래 값 그대로
@@ -651,13 +666,46 @@ function pitchBy(d) {
   var n = m ? parseInt(m[1], 10) : (c ? c.span + 1 : 2);
   n = Math.max(2, n + d); el.value = '1-' + n; el.removeAttribute('data-auto'); saveDraft();
 }
-// 결선을 고르면 리드수 자동: Y·Δ → 3, Y-Δ → 6
+// 결선을 고르면 Lead선(가닥) 자동: Y·Δ → 3, Y-Δ → 6 (v61: 버튼은 3·6, 9는 직접)
 function leadsAuto() {
   var c = (document.getElementById('i_conn') || {}).value || '', el = document.getElementById('i_leads'); if (!el) return;
   if (!c) return;
   var n = /Y\s*-\s*Δ/i.test(c) ? '6' : /[YΔ]/i.test(c) ? '3' : '';
   if (n && (!el.value || el.getAttribute('data-auto') === el.value)) { el.value = n; el.setAttribute('data-auto', n); pickRefresh('leads'); }
 }
+// ───── v61 (12-05): 케이블 사이즈 추천 ─────
+// 정격전류(어림) = kW×1000 ÷ (√3 × 전압 × 0.75)   (0.75 = 역률×효율 어림값, 작은 모터 쪽으로 넉넉히)
+// Lead선 1가닥 전류 = 스타델타(Y-Δ)면 정격 ÷ √3 (델타로 돌 때 상전류), 스타·델타면 정격 그대로
+// 필요 = 1가닥 전류 × 1.25(여유)  →  관리자 '현장 케이블 사이즈' 목록에서 허용전류가 필요 이상인 가장 작은 것
+// 목록에서 가장 큰 것도 모자라면 2~4줄 나눠 쓰기 (예: 2×150SQ)
+var CABLE_PF = 0.75, CABLE_MARGIN = 1.25;
+function cableList() { return (CFG && Array.isArray(CFG.cables) ? CFG.cables : []).filter(function (c) { return c && c.s && c.a > 0; }).slice().sort(function (a, b) { return a.a - b.a; }); }
+function cableCalc() {
+  var g = function (k) { var e = document.getElementById('i_' + k); return e ? e.value.trim() : ''; };
+  var kw = parseFloat(g('kw')), V = parseFloat(g('volt')), c = g('conn'), L = cableList();
+  if (!(kw > 0) || !(V >= 100) || !L.length) return null;
+  var I = kw * 1000 / (Math.sqrt(3) * V * CABLE_PF), yd = /Y\s*-\s*Δ/i.test(c) || (!c && g('leads') === '6');
+  var per = yd ? I / Math.sqrt(3) : I, need = per * CABLE_MARGIN, pick = null, n = 1;
+  for (n = 1; n <= 4 && !pick; n++) pick = L.find(function (x) { return x.a * n >= need; }) || null;
+  n--; if (!pick) return { I: I, per: per, need: need, yd: yd, none: true };
+  return { I: I, per: per, need: need, yd: yd, c: pick, n: n, txt: (n > 1 ? n + '×' : '') + pick.s };
+}
+function cableFix(el) { var v = el.value.trim().toUpperCase().replace(/\s+/g, '').replace(/(MM2|MM²|㎟)$/, 'SQ'); if (/^\d+(\.\d+)?$/.test(v)) v += 'SQ'; if (v !== el.value) { el.value = v; cableRefresh(); saveDraft(); } }
+function cableSet(s) { var el = document.getElementById('i_cable'); el.value = el.value.trim() === s ? '' : s; el.removeAttribute('data-auto'); cableRefresh(); saveDraft(); }
+function cableRefresh() {
+  var el = document.getElementById('i_cable'), box = document.getElementById('cb_cable'), hint = document.getElementById('cr_cable'); if (!el || !box) return;
+  var r = cableCalc(), L = cableList().slice().sort(function (a, b) { return parseFloat(a.s) - parseFloat(b.s); });
+  // 새 기록만 추천값을 자동으로 넣음 (예전 기록 넣기·저장된 기록 고치기는 노트·기록 그대로)
+  if (r && r.txt && !editId && !OLD && (!el.value || el.getAttribute('data-auto') === el.value)) { el.value = r.txt; el.setAttribute('data-auto', r.txt); }
+  var v = el.value.trim();
+  box.innerHTML = L.map(function (c) { var rec = r && r.c && r.c.s === c.s; return '<button type="button" class="' + (v === c.s ? 'on' : '') + (rec ? ' rec' : '') + '" onclick="cableSet(\'' + esc(c.s) + '\')">' + (rec ? '<small>추천</small>' : '') + esc(c.s) + '</button>'; }).join('');
+  if (!L.length) hint.textContent = '관리자 메뉴에 현장 케이블 사이즈가 없어요';
+  else if (!r) hint.textContent = '출력(kW)·전압을 넣으면 추천해요';
+  else if (r.none) hint.textContent = '⚠ 1가닥 ' + Math.round(r.per) + 'A — 목록 4줄로도 모자라요';
+  else hint.textContent = '추천 ' + r.txt + ' · 1가닥 약 ' + Math.round(r.per) + 'A' + (r.yd ? '(Y-Δ)' : '') + ' ×1.25 = ' + Math.round(r.need) + 'A 이상';
+}
+// kW·전압·결선·Lead선을 바꾸면 추천 다시 계산
+document.addEventListener('input', function (e) { if (e.target && /^i_(kw|volt|conn|leads)$/.test(e.target.id)) cableRefresh(); });
 // 키패드의 '다음'(엔터)으로 다음 칸
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('#form') || e.target.tagName !== 'INPUT') return;
@@ -748,6 +796,7 @@ function pickSet(key, b) {
   if (key === 'poles') { slotsRefresh(); pitchAuto(); }
   if (key === 'windType') pitchAuto();
   if (key === 'conn') leadsAuto();
+  if (key === 'volt' || key === 'conn' || key === 'leads') cableRefresh();
   if (key === 'wireKind') wireRefresh('wire');
   if (key === 'poles' || key === 'connMode') connFix();
   saveDraft();
@@ -820,8 +869,8 @@ function setValues(v) {
   applyShow();
   wireHist = {};
   var st0 = document.getElementById('i_strands'); if (st0) st0.removeAttribute('data-auto');
-  ['pitch', 'leads'].forEach(function (k) { var x = document.getElementById('i_' + k); if (x) x.removeAttribute('data-auto'); });
-  wireRefreshAll(); slotsRefresh(); pitchAuto();
+  ['pitch', 'leads', 'cable'].forEach(function (k) { var x = document.getElementById('i_' + k); if (x) x.removeAttribute('data-auto'); });
+  wireRefreshAll(); slotsRefresh(); pitchAuto(); cableRefresh();
 }
 function saveDraft() { if (CFG && !editId && !OLD) ls(LS.draft + kind, JSON.stringify(getValues())); }
 function loadDraft() { if (OLD) return; var d = ls(LS.draft + kind); if (d) { try { setValues(JSON.parse(d)); } catch (e) {} } }
@@ -1220,6 +1269,7 @@ function useRec(id, edit) {
   showTab('new'); setKind(r.kind || findKind); setValues(r.values);
   if (edit) {
     editId = r.id; connRefresh(); // v47: 저장된 기록은 안 맞는 결선이어도 지우지 않고 경고만
+    var ce = document.getElementById('i_cable'); if (ce && ce.getAttribute('data-auto')) { ce.value = (r.values && r.values.cable) || ''; ce.removeAttribute('data-auto'); cableRefresh(); } // v61: 저장된 기록엔 추천을 몰래 넣지 않음
     var np = r.photo ? r.photo.split('\n').filter(String).length : 0;
     document.getElementById('editMsg').innerHTML = '✏️ <b>' + esc(r.values.ledgerNo ? '#' + r.values.ledgerNo : '이') + '</b> 기록을 수정하는 중입니다. 저장하면 새 줄이 아니라 원래 기록이 바뀝니다.' +
       (np ? '<br>기존 사진 ' + np + '장은 그대로 남고, 사진을 새로 넣으면 추가됩니다.' : '');
@@ -1378,6 +1428,7 @@ var ADMIN_SECTIONS = [
   { title: '예전 기록 넣기 (노트)', render: admOld }, // v57
   { title: '기록 현황', render: admStats },
   { title: '수정기록 (최근 80건)', render: admLog },
+  { title: '현장 케이블 사이즈', render: admCables }, // v61
   { title: '엑셀 · 사진 폴더', render: admLinks },
   { title: '숨길 칸 · 버튼 목록', note: '운영자만', owner: true, render: admListsBox }
 ];
@@ -1571,8 +1622,27 @@ function admLinks(el) {
       '<div class="note">기록 사진은 [찾아보기]에서 그 기록을 펼치고 📷 사진 버튼을 누르면 앱 안에서 보입니다. (로그인 확인 뒤 서버가 보여 줌, 드라이브는 비공개)</div>'; // v56
   }).catch(admErr(el));
 }
+// v61 (12-05): 현장 케이블 사이즈 — 기록하기 'Lead선 케이블 사이즈' 버튼과 추천은 이 목록에서만
+function admCables(el) {
+  el.innerHTML = '<div class="note">한 줄에 <b>사이즈 허용전류(A)</b> 예) 14SQ 88. 기록하기 추천은 이 목록에서만 골라요.</div>' +
+    '<textarea id="cbText" rows="10"></textarea>' +
+    '<div class="note">추천 = kW·전압으로 어림 전류 → Lead선 1가닥 전류(Y-Δ는 ÷1.73) × 1.25 이상인 가장 작은 사이즈. 처음 값은 IV 전선 공중 기준.</div>' +
+    '<button class="btn sub" id="cbSave" style="margin-top:6px" onclick="admCablesSave()">💾 저장하고 바로 반영</button>' +
+    '<button class="btn sub" style="margin-top:6px" onclick="admCablesDef()">처음 값 다시 넣기 (저장은 따로)</button>';
+  adm('getCables').then(function (r) { CAB_DEF = r.def || []; document.getElementById('cbText').value = (r.list || []).map(function (c) { return c.s + ' ' + c.a; }).join('\n'); }).catch(admErr(el));
+}
+var CAB_DEF = [];
+function admCablesDef() { document.getElementById('cbText').value = CAB_DEF.map(function (c) { return c.s + ' ' + c.a; }).join('\n'); toast('처음 값을 넣었어요. 현장에 없는 줄은 지우고 [저장]을 누르세요', 3500); }
+function admCablesSave() {
+  var b = document.getElementById('cbSave'); b.disabled = true;
+  adm('setCables', { text: document.getElementById('cbText').value }).then(function (r) {
+    if (CFG) CFG.cables = r.list; ls(LS.cfg, null);
+    document.getElementById('cbText').value = r.list.map(function (c) { return c.s + ' ' + c.a; }).join('\n');
+    toast('✅ 케이블 사이즈 ' + r.list.length + '개를 저장했어요', 3000); start();
+  }).catch(function (e) { toast('⚠️ ' + e, 4500); }).then(function () { b.disabled = false; });
+}
 function admListsBox(el) {
-  el.innerHTML = '<div class="note">입력 화면에서 숨길 칸과 버튼으로 나오는 값입니다. 숨길 칸은 한 줄에 하나 (한쪽만: 모터:리드수, 코일:제조사). 버튼 목록은 한 줄에 <b>칸 제목 = 값, 값</b>.</div>' +
+  el.innerHTML = '<div class="note">입력 화면에서 숨길 칸과 버튼으로 나오는 값입니다. 숨길 칸은 한 줄에 하나 (한쪽만: 모터:Lead선(가닥), 코일:제조사). 버튼 목록은 한 줄에 <b>칸 제목 = 값, 값</b>.</div>' +
     '<label>숨길 칸</label><textarea id="lsHidden" rows="4"></textarea>' +
     '<label>버튼 목록</label><textarea id="lsLists" rows="8"></textarea>' +
     '<button class="btn sub" id="lsSave" style="margin-top:6px" onclick="admLists()">💾 저장하고 바로 반영</button>';
