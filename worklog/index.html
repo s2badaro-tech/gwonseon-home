@@ -893,7 +893,7 @@ function save() {
     var rw = rangeWarn(kind, v);
     if (rw.length && !confirm('⚠️ 확인해 주세요 (그래도 저장은 됩니다)\n\n' + rw.join('\n') + '\n\n이대로 저장할까요?\n(취소를 누르면 고칠 수 있어요)')) return;
   }
-  if (!main && !save._checked) { if (!confirm(kind === 'motor' ? 'kW가 비어 있습니다. 그래도 저장할까요?' : '코일 배치 타입이 비어 있습니다. 그래도 저장할까요?')) return; }
+  if (!main && !save._checked && !old) { if (!confirm(kind === 'motor' ? 'kW가 비어 있습니다. 그래도 저장할까요?' : '코일 배치 타입이 비어 있습니다. 그래도 저장할까요?')) return; }
   if (v.ledgerNo && !editId && !save._checked && navigator.onLine !== false) {
     var btn0 = document.getElementById('saveBtn'); btn0.disabled = true; btn0.textContent = '확인 중…';
     Promise.race([call('findSame', kind, 'ledgerNo', v.ledgerNo, tok()), new Promise(function (ok, no) { setTimeout(function () { no('느림'); }, 3000); })]).then(function (same) {
