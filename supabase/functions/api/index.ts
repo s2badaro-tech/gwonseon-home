@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -1059,9 +1059,11 @@ async function board(token: any) {
   const [stock, mon] = await Promise.all([stockCalc(), getMonthly(token)]);
   const month = today().slice(0, 7);
   // v62: 작업 진행 = 작업번호 기준으로 두 앱을 맞춤. 작업기록에 기록하면 '코일기록 완료', 코일 앱에서 그 작업으로 출고하면 '코일등록 완료'
-  const from = dayStr(Date.now() - 45 * DAY), J: any = {};
+  // v95 (12-05): ⚙ 관리 '작업 진행에 권선일지 기록' 숨기기(recShow:false)면 → 권선일지 기록은 안 읽고, 최근 3일 코일 등록(코일 사용)만 최신순
+  const cfg = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {})), recShow = cfg.recShow !== false;
+  const from = dayStr(Date.now() - (recShow ? 45 : 2) * DAY), J: any = {};
   const jno = (t: any) => String(t || '').trim().split(/\s+/)[0];
-  const wr: any[] = await q(db.from('work_records').select('*').gte('recorded_at', from).order('seq', { ascending: false }).limit(400));
+  const wr: any[] = recShow ? await q(db.from('work_records').select('*').gte('recorded_at', from).order('seq', { ascending: false }).limit(400)) : [];
   wr.forEach((r) => {
     const no = vget(r, 'ledgerNo').trim(); if (!no || isOld(r)) return;
     const j = J[no] = J[no] || { no, at: '', desc: '', workers: [], rw: [], cw: [], kw: '', rec: '', used: null, specs: {} };
@@ -1094,7 +1096,7 @@ async function board(token: any) {
     const em = String(o.memo || '').match(/➕ 추가 사용: ([^/]+)/); // v74: 추가 사용은 같은 작업 한 줄 안에 따로 모음
     if (em && isFinite(u)) (j.extra = j.extra || []).push({ reason: em[1].trim(), no: o.no, spec: o.spec, used: r2(u), at: o.at, who: o.worker || o.by });
   });
-  const recent = Object.keys(J).map((k) => J[k]).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 15).map((j) => ({
+  const recent = Object.keys(J).map((k) => J[k]).filter((j) => !isTestNo(j.no)).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, recShow ? 15 : 40).map((j) => ({
     no: j.no, desc: j.desc, at: j.at, worker: j.workers.join(', '), recBy: j.rw.join(', '), coilBy: j.cw.join(', '), kw: j.kw, rec: !!j.rec, coil: j.used !== null, used: j.used,
     specs: Object.keys(j.specs).map((s) => s + ' ' + j.specs[s] + 'kg').join(', '), specList: Object.keys(j.sk || {}).map((k) => ({ kind: k.split('|')[0], spec: k.split('|').slice(1).join('|'), kg: j.sk[k] })).sort((a, b) => b.kg - a.kg), extra: j.extra || [] }));
   // 재고조사 이번 달
@@ -1108,7 +1110,6 @@ async function board(token: any) {
   const m7 = monthsBack(7), past6 = m7.slice(1), u6: any = {};
   (await q(db.rpc('coil_monthly', { p_from: m7[6] + '-01' })) as any[]).forEach((o) => { if (past6.indexOf(o.month) < 0) return; const k = specTxt(o.spec) + '|' + o.kind; u6[k] = (u6[k] || 0) + Number(o.used); });
   mon.rows.forEach((r: any) => { r.avg6 = r2((u6[r.spec + '|' + r.kind] || 0) / 6); r.cover6 = r.avg6 > 0 ? Math.round(r.stock / r.avg6 * 10) / 10 : null; });
-  const cfg = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {}));
   return { at: nowStr(), month, me: { name: m.name, admin: m.admin, owner: m.owner }, inrollTypes: (await coTypes()).filter((t) => t.spec).map((t) => ({ type: t.name, spec: t.spec, unit: t.unit, safety: t.alert })), stock, monthly: mon, daily: Object.keys(daily).map((d) => ({ d, used: daily[d].used, test: daily[d].test })), recent, stk, cfg, types: m.admin ? await coTypes() : [], mail: m.admin ? String((await coSet()).mail || '') : null };
 }
 // v69: 포스코 등록표 = 한 주(월~일) 날짜별 × 코일 규격별 사용량(kg). 취소된 사용은 뺌. 시험(TEST)은 test=true일 때만(그때는 시험 것만)
@@ -1162,7 +1163,7 @@ function locOrder(a: any, b: any) {
   return 0;
 }
 // v61: 상황판 관리 (코일 관리자·운영자만). 알림 기준 무게는 코일 앱과 같은 coil_types.alert (adminCall setTypes로 바꿈)
-const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4, hide: [], showTest: true };
+const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4, hide: [], showTest: true, recShow: true };
 async function boardSet(token: any, a: any) {
   const m = await me(token, 'co'); if (!m.admin) err('상황판 관리는 코일 관리자와 운영자만 할 수 있습니다.');
   a = a || {}; const old = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {}));
@@ -1174,7 +1175,9 @@ async function boardSet(token: any, a: any) {
     basis: Number(a.basis) === 6 ? 6 : 3, redWeeks: Math.max(1, Math.min(26, Math.round(num(a.redWeeks) || 4))),
     // v68: 규격별 재고 그래프에서 숨길 규격('선종|규격' 또는 인롤 '인롤|종류이름'), 시험(TEST) 재고 보이기
     hide: (Array.isArray(a.hide) ? a.hide : old.hide || []).map((x: any) => txt(x).slice(0, 60)).filter(String).slice(0, 400),
-    showTest: a.showTest === undefined ? old.showTest !== false : a.showTest !== false };
+    showTest: a.showTest === undefined ? old.showTest !== false : a.showTest !== false,
+    // v95: 작업 진행에 권선일지 기록 보이기(기본) / 숨기기(최근 3일 코일 등록만)
+    recShow: a.recShow === undefined ? old.recShow !== false : a.recShow !== false };
   await putSetting('board.cfg', cfg);
   await stLog(m.name, '상황판 설정', 'board', JSON.stringify(old), JSON.stringify(cfg));
   return cfg;

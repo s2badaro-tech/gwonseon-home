@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v31 (2026-12-03, ⚙ 관리에 '일반 환선 규격별 부족 알림': 규격마다 기준 무게·규격 추가·쉼/다시 사용, 코일 앱과 같은 값) · v30 (2026-11-30, ⚙ 관리를 칸마다 접기·글자 위주로) · v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- 6단계 사무실 상황판 v32 (2026-12-05, 발주서·포스코 버튼은 '발주 필요 규격' 칸 안으로, 새로고침은 '1분마다 새로고침' 옆 작은 ↻ · 시험(🧪) 표시 모두 뺌 · ⚙ 관리 '작업 진행 목록': 권선일지 기록 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순)) · v31 (2026-12-03, ⚙ 관리에 '일반 환선 규격별 부족 알림': 규격마다 기준 무게·규격 추가·쉼/다시 사용, 코일 앱과 같은 값) · v30 (2026-11-30, ⚙ 관리를 칸마다 접기·글자 위주로) · v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -27,6 +27,11 @@
   header .sp { flex:1; }
   header button { font-size:1.2rem; padding:.6rem 1.1rem; background:var(--blue); color:#fff; font-weight:700; }
   header button.g { background:#dfe4ea; color:var(--ink); }
+  /* v32: 새로고침은 '1분마다 새로고침' 옆 작은 ↻, 발주서·포스코 버튼은 '발주 필요 규격' 칸 안 오른쪽 */
+  header button.rf { font-size:1.3rem; padding:.05rem .45rem; margin-left:-.6rem; background:none; color:var(--sub); border:1px solid var(--line); border-radius:.4rem; font-weight:400; line-height:1.2; }
+  #k3box { position:relative; }
+  .kbtn { position:absolute; right:1rem; top:.45rem; bottom:.45rem; display:flex; flex-direction:column; justify-content:center; gap:.4rem; }
+  .kbtn button { font-size:1.15rem; padding:.4rem .9rem; background:var(--blue); color:#fff; font-weight:700; white-space:nowrap; }
   .notice { margin-top:.6rem; background:#fff4d6; border:2px solid #f0b400; border-radius:.8rem; padding:.4rem 1rem; font-size:1.9rem; font-weight:800; text-align:center; }
   .pane .fl { display:block; margin:.8rem 0 .2rem; font-weight:700; }
   .pane input[type=text], .pane input[type=date], .pane input[type=number] { font-size:1.25rem; padding:.4rem .6rem; border:2px solid var(--line); border-radius:.5rem; }
@@ -241,18 +246,15 @@
 <div id="board" class="hide">
   <div><header>
     <h1>🖥️ <span data-gw-name="title">권선 작업실</span> <span data-gw-name="board">상황판</span></h1>
-    <span class="time" id="time"></span>
+    <span class="time" id="time"></span><button class="rf" onclick="load()" title="지금 새로고침" aria-label="새로고침">↻</button>
     <span class="sp"></span>
-    <button onclick="openOrder()">🧾 발주서 만들기</button>
-    <button onclick="openPosco()">📋 포스코 등록표</button>
-    <button class="g" onclick="load()">🔄 새로고침</button>
     <button class="g hide" id="admBtn" onclick="openAdmin()">⚙ 관리</button>
   </header>
   <div id="notice" class="notice hide"></div></div>
   <div class="kpis">
     <div class="kpi" id="k1box"><div class="l">총 재고</div><div class="v" id="k1">-</div><div class="kdn" id="donut"></div></div>
     <div class="kpi" id="k2box"><div class="l" id="k2l">이번 달 사용량</div><div class="v" id="k2">-</div><div class="spark hide" id="spark"></div></div>
-    <div class="kpi" id="k3box"><div class="l">발주 필요 규격</div><div class="v" id="k3">-</div></div>
+    <div class="kpi" id="k3box"><div class="l">발주 필요 규격</div><div class="v" id="k3">-</div><div class="kbtn"><button onclick="openOrder()">🧾 발주서 만들기</button><button onclick="openPosco()">📋 포스코 등록표</button></div></div>
   </div>
   <div class="row r1" id="r1">
     <div class="card" id="cStock">
@@ -260,7 +262,7 @@
       <div class="bars" id="bars"></div>
       <div class="xl" id="xl"></div>
       <div class="inroll" id="inroll"></div>
-      <div class="klg"><span><i style="background:var(--aiw)"></i>AIW</span><span><i style="background:var(--inv)"></i>인버터</span><span><i style="background:var(--inr)"></i>🌀 인롤</span><span><i style="background:var(--etc)"></i>기타</span><span><i style="background:repeating-linear-gradient(45deg,#c9a227 0 .3rem,#e8d27a .3rem .6rem)"></i>🧪 시험</span></div>
+      <div class="klg"><span><i style="background:var(--aiw)"></i>AIW</span><span><i style="background:var(--inv)"></i>인버터</span><span><i style="background:var(--inr)"></i>🌀 인롤</span><span><i style="background:var(--etc)"></i>기타</span></div>
     </div>
     <div class="card" id="cMonthly">
       <h2>월별 사용량</h2>
@@ -273,7 +275,7 @@
   </div>
   <div class="row r2" id="r2">
     <div class="card" id="cRecent">
-      <h2>작업 진행 <small id="rsum"></small><span class="rleg"><span class="sc2 k-aiw">AIW</span><span class="sc2 k-inv">인버터</span><span class="sc2 k-inr">인롤</span><span class="sc2 k-etc">기타</span><span class="sc2 k-tst">🧪 시험</span></span></h2>
+      <h2>작업 진행 <small id="rsum"></small><span class="rleg"><span class="sc2 k-aiw">AIW</span><span class="sc2 k-inv">인버터</span><span class="sc2 k-inr">인롤</span><span class="sc2 k-etc">기타</span></span></h2>
       <div style="flex:1;min-height:0;overflow:hidden"><table><thead><tr><th>작업번호</th><th>날짜</th><th>kW</th><th>진행</th><th style="text-align:right">사용량 합계</th><th>선경별 사용량 (kg)</th></tr></thead><tbody id="recent"></tbody></table></div>
     </div>
     <div class="card" id="cSide">
@@ -308,9 +310,17 @@ function doLogin() {
 }
 function load() {
   if (!tok()) { showLogin(); return; }
-  call('board', [tok()]).then(function (d) { D = d; MSEL = null; $('login').classList.add('hide'); $('board').classList.remove('hide'); render(); }, function (e) {
+  call('board', [tok()]).then(function (d) { D = noTest(d); MSEL = null; $('login').classList.add('hide'); $('board').classList.remove('hide'); render(); }, function (e) {
     if (/로그인|출입증/.test(e.message)) showLogin('다시 로그인해 주세요'); else msg('새로고침 실패: ' + e.message + ' (1분 뒤 다시 시도)', 5000);
   });
+}
+// v32 (12-05): 부하 시험은 12-02에 끝나고 시험 기록도 지움 → 혹시 남은 시험(TEST) 재고·작업·선이 와도 화면에 안 보이게 뺌
+function noTest(d) {
+  d.stock = (d.stock || []).filter(function (s) { return !isTest(s); });
+  d.recent = (d.recent || []).filter(function (j) { return !isTestNo(j.no); });
+  (d.daily || []).forEach(function (x) { x.test = null; });
+  if (d.monthly && d.monthly.rows) d.monthly.rows = d.monthly.rows.filter(function (r) { return !isTest(r); });
+  return d;
 }
 // ── 그리기 ──
 var KIND_ORDER = { AIW: 0, '인버터': 1, '인롤': 2, TEST: 8 };
@@ -385,10 +395,10 @@ function drawSpark() {
     (T ? '<polyline points="' + T.join(' ') + '" fill="none" stroke="#c9a227" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>' : '') +
     '<polyline points="' + P.join(' ') + '" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
     '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="1.6" fill="var(--blue)"/></svg>' +
-    '<div class="sc"><span>' + Number(A[0].d.slice(5, 7)) + '/' + Number(A[0].d.slice(8)) + '</span>' + (hasT ? '<span style="color:#9a7a10">┅ 🧪 시험(따로 높이)</span>' : '') + '<span>오늘</span></div>';
+    '<div class="sc"><span>' + Number(A[0].d.slice(5, 7)) + '/' + Number(A[0].d.slice(8)) + '</span>' + '' + '<span>오늘</span></div>';
 }
 // v24: '총 재고' 칸 안 작은 도넛 — 지금 재고를 코일 종류별(AIW·인버터·인롤·기타·🧪시험)로 나눔. 합계 = 총 재고
-var DKINDS = [['AIW', 'AIW', 'var(--aiw)'], ['인버터', '인버터', 'var(--inv)'], ['인롤', '🌀 인롤', 'var(--inr)'], ['기타', '기타', 'var(--etc)'], ['TEST', '🧪 시험', 'url(#dnTest)']];
+var DKINDS = [['AIW', 'AIW', 'var(--aiw)'], ['인버터', '인버터', 'var(--inv)'], ['인롤', '🌀 인롤', 'var(--inr)'], ['기타', '기타', 'var(--etc)']];
 function dKind(s) { if (isTest(s)) return 'TEST'; if (isInroll(s)) return '인롤'; var k = s.kind, u = String(k || '').toUpperCase(); return u === 'AIW' ? 'AIW' : k === '인버터' || k === '인롤' ? k : '기타'; }
 function drawDonut(st) {
   var sum = {}, tot = 0;
@@ -489,16 +499,18 @@ function render() {
   function who(n) { return n ? '<small>' + esc(n) + '</small>' : ''; }
   // v12: 제목 옆 한 줄 요약 — 최근 작업 중 빠진 것만 (경선 님: 설명 글 대신 상황)
   var nRec = R.filter(function (j) { return !j.rec; }).length, nCoil = R.filter(function (j) { return !j.coil; }).length;
-  $('rsum').innerHTML = !R.length ? '최근 작업 없음' : (nRec || nCoil) ? '최근 ' + R.length + '건 중 ' + [nRec ? '<b style="color:var(--org)">기록 안 한 작업 ' + nRec + '건</b>' : '', nCoil ? '<b style="color:var(--org)">코일 등록 안 한 작업 ' + nCoil + '건</b>' : ''].filter(String).join(' · ') : '<b style="color:var(--grn)">✅ 최근 ' + R.length + '건 모두 기록·코일 등록 완료</b>';
+  var RS = C().recShow !== false;   // v32: false면 권선일지 기록은 빼고 최근 3일 코일 등록만 (서버가 골라 보냄)
+  if (!RS) { $('rsum').innerHTML = R.length ? '최근 3일 코일 등록 ' + R.length + '건 · 최신순' : '최근 3일 코일 등록 없음'; }
+  else $('rsum').innerHTML = !R.length ? '최근 작업 없음' : (nRec || nCoil) ? '최근 ' + R.length + '건 중 ' + [nRec ? '<b style="color:var(--org)">기록 안 한 작업 ' + nRec + '건</b>' : '', nCoil ? '<b style="color:var(--org)">코일 등록 안 한 작업 ' + nCoil + '건</b>' : ''].filter(String).join(' · ') : '<b style="color:var(--grn)">✅ 최근 ' + R.length + '건 모두 기록·코일 등록 완료</b>';
   // v22: 추가 사용(한 번 더 감음)은 같은 작업 한 줄 안에 "➕ 추가 사용 N건(사유)" — 누르면 코일별로 펼침
   function xGroups(j) { var g = {}, L = []; (j.extra || []).forEach(function (x) { var k = String(x.at).slice(0, 16) + '|' + x.reason; if (!g[k]) { g[k] = { reason: x.reason, at: x.at, who: x.who, kg: 0, rows: [] }; L.push(g[k]); } g[k].kg += x.used; g[k].rows.push(x); }); return L; }
   RECENT = R;
   $('recent').innerHTML = R.length ? R.map(function (j, ri) {
     var XG = xGroups(j), xs = XG.length ? ' <span class="xu" onclick="openExtra(' + ri + ')">🔁 재작업 ' + XG.length + '건 (' + esc(XG.map(function (g) { return g.reason.split(' - ')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + ') ›</span>' : '';
-    return '<tr' + (j.rec && j.coil ? ' class="done"' : '') + '><td><b>' + esc(j.no) + '</b>' + (isTestNo(j.no) ? '<span class="tbadge">🧪</span>' : '') + '</td><td>' + esc(String(j.at).slice(5, 10)) + '</td><td>' + esc(j.kw) + '</td>' +
-      '<td class="pg">' + (j.rec ? '<span class="bdg rec">기록 완료' + who(j.recBy) + '</span>' : '<span class="bdg no">기록 전</span>') + (j.coil ? '<span class="bdg coil">코일 등록 완료' + who(j.coilBy) + '</span>' : '<span class="bdg no">코일 등록 전</span>') + xs + '</td>' +
+    return '<tr' + (j.rec && j.coil ? ' class="done"' : '') + '><td><b>' + esc(j.no) + '</b></td><td>' + esc(String(j.at).slice(5, RS ? 10 : 16)) + '</td><td>' + esc(j.kw) + '</td>' +
+      '<td class="pg">' + (!RS ? '' : j.rec ? '<span class="bdg rec">기록 완료' + who(j.recBy) + '</span>' : '<span class="bdg no">기록 전</span>') + (j.coil ? '<span class="bdg coil">코일 등록 완료' + who(j.coilBy) + '</span>' : '<span class="bdg no">코일 등록 전</span>') + xs + '</td>' +
       '<td class="n">' + (j.coil ? nf(j.used) + 'kg' : '') + '</td><td class="sp" style="color:var(--sub)">' + (j.specList ? specChips(j, ri, 2) : top2(esc(j.specs))) + '</td></tr>';
-  }).join('') : '<tr><td colspan="6" class="empty">아직 작업 기록이 없습니다</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">' + (RS ? '아직 작업 기록이 없습니다' : '최근 3일 코일 등록이 없습니다') + '</td></tr>';
   // 재고조사 한 줄
   var k = D.stk || {}, mn = k.month ? Number(k.month.slice(5)) + '월' : '';
   var line = k.total ? (k.done >= k.total ? mn + ' 재고조사 <b class="ok">완료</b>' : mn + ' 재고조사: 쓴 코일 ' + k.total + '개 중 ' + k.done + '개 잼') +
@@ -585,6 +597,8 @@ function openAdmin() {
   h += asec('맨 위 알림 글', '상황판 맨 위에 크게 뜸', '<input type="text" id="aNotice" maxlength="80" style="width:100%" placeholder="예) 12월 3일 오후 재고조사" value="' + esc(c.notice || '') + '">' +
     '<div style="margin-top:.4rem">이 날까지 보이기 (비우면 계속) <input type="date" id="aUntil" value="' + esc(c.noticeUntil || '') + '"> <button type="button" style="background:#eef1f5;padding:.3rem .8rem" onclick="clearNotice()">알림 글 지우기</button></div>');
   h += asec('상황판에 보일 것', '파란색 = 보임', '<div class="opts" id="aShow">' + [['stock', '규격별 재고'], ['monthly', '월별 사용량'], ['recent', '작업 진행'], ['stk', '재고조사'], ['soon', '언제 다 쓸지']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (sh[o[0]] !== false ? ' class="on"' : '') + ' onclick="this.classList.toggle(\'on\')">' + o[1] + '</button>'; }).join('') + '</div>');
+  h += asec('작업 진행 목록', '권선일지 기록을 같이 보일지 · 숨기면 최근 3일 코일 등록만 최신순',
+    opt('recShow', [[1, '권선일지 기록 보이기'], [0, '숨기기 (코일 등록만)']], c.recShow === false ? 0 : 1));
   h += asec('부족 알림 무게 (kg)', '이보다 적으면 빨간색 · 코일 앱과 같은 값 · 비우면 알림 없음', '<table>' + T.map(function (t, i) {
     return '<tr><td>' + esc(t.name === '일반 환선' ? '일반 환선 공통 기준 (규격별 기준이 없는 규격)' : t.name) + (t.unit ? ' <small style="color:var(--sub)">1대 ' + t.unit + 'kg</small>' : '') + '</td><td><input type="number" min="0" step="1" style="width:8rem" data-al="' + i + '" value="' + (t.alert == null ? '' : t.alert) + '" placeholder="알림 없음"> kg</td></tr>';
   }).join('') + '</table>');
@@ -604,14 +618,14 @@ function openAdmin() {
       return '<div style="margin:.5rem 0 .2rem"><b>' + esc(g) + '</b> <button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="skAll(this,1)">모두 보이기</button> <button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="skAll(this,0)">모두 숨기기</button></div>' +
         '<div class="opts skg">' + L.map(function (x) { var k = skey(x); return '<button type="button" data-sk="' + esc(k) + '"' + (hid.indexOf(k) < 0 ? ' class="on"' : '') + ' onclick="this.classList.toggle(\'on\')">' + esc(isInroll(x) ? x.type.replace(/^인롤\s*/, '') : x.spec) + '</button>'; }).join('') + '</div>';
     }).join('') : '<div style="color:var(--sub)">아직 진짜 재고가 없습니다.</div>') +
-    '<div style="margin-top:.6rem"><b>시험(TEST) 재고</b></div>' + opt('test', [[1, '보이기'], [0, '숨기기']], c.showTest === false ? 0 : 1));
+    '');
   openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button><button onclick="saveAdmin()">저장</button></div>');
 }
 function skAll(b, on) { var g = b.parentNode.nextElementSibling; [].forEach.call(g.children, function (x) { x.classList.toggle('on', !!on); }); }
 function saveAdmin() {
   var show = {}; [].forEach.call($('aShow').children, function (b) { show[b.getAttribute('data-v')] = b.classList.contains('on'); });
   var cfg = { notice: $('aNotice').value.trim(), noticeUntil: $('aUntil').value, show: show, orderMode: optVal('mode'), orderRound: Number(optVal('round')), basis: Number(optVal('basis')), redWeeks: Number($('aRed').value),
-    hide: [].map.call(document.querySelectorAll('[data-sk]:not(.on)'), function (b) { return b.getAttribute('data-sk'); }), showTest: optVal('test') !== '0' };
+    hide: [].map.call(document.querySelectorAll('[data-sk]:not(.on)'), function (b) { return b.getAttribute('data-sk'); }), recShow: optVal('recShow') !== '0' };
   var rows = [], T = D.types || [];
   [].forEach.call(document.querySelectorAll('[data-al]'), function (el) { var i = Number(el.getAttribute('data-al')), v = el.value.trim(), o = T[i].alert == null ? '' : String(T[i].alert); if (v !== o) rows.push({ old: T[i].name, name: T[i].name, alert: v }); });
   var mailEl = $('aMail'), mail = mailEl ? mailEl.value.trim() : null;
@@ -673,11 +687,11 @@ function pwShow() {
   var d = PW.d, T = pwTable(d), N = pwUnused(d), ttl = md(d.days[0]) + '(월) ~ ' + md(d.days[6]) + '(일)';
   var h = '<h3>📋 포스코 등록표 · 코일 사용량</h3>' +
     '<div class="pwnav"><button class="g" onclick="pwMove(-1)">◀ 지난 주</button><b>' + d.days[0].slice(0, 4) + '년 ' + ttl + '</b><button class="g" onclick="pwMove(1)">다음 주 ▶</button>' +
-    '<button class="g sm' + (PW.test ? ' on' : '') + '" onclick="pwTest()">🧪 시험 데이터로 보기' + (PW.test ? ' (켜짐)' : '') + '</button></div>';
+    '</div>';
   if (d.used.length) h += '<div class="pwwrap"><table id="ptab">' + T.map(function (r, i) { var last = i === T.length - 1, wk = !i ? '' : r[1]; return '<tr class="' + (last ? 'tot' : wk === '일' ? 'sun' : wk === '토' ? 'sat' : '') + '">' + r.map(function (v, j) { var tag = !i || (last && !j) ? 'th' : 'td'; return '<' + tag + (j > 1 && i ? ' class="n"' : '') + '>' + esc(i && !j && !last ? md(v) : typeof v === 'number' ? nf(v, 2) : v) + '</' + tag + '>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
   else h += '<p class="empty">이 주에는 코일 사용 기록이 없어요.</p>';
   h += '<div class="pwun"><b>이번 주에 안 쓴 규격 ' + N.length + '개</b> ' + N.map(function (x) { return '<span>' + esc(uLabel(x)) + (x.stock ? ' <small>재고 ' + nf(x.stock, 0) + 'kg</small>' : '') + '</span>'; }).join('') + '</div>';
-  h += '<p class="note noprint">· 단위 kg · 취소된 사용은 뺐어요' + (PW.test ? ' · 지금은 🧪 시험 데이터만 보여요' : ' · 🧪 시험 데이터는 뺐어요') + '<br>· [📥 엑셀 받기]를 누르면 한 주치 파일이 내려받아져요 (시트 2개: 날짜별 사용량 · 안 쓴 규격)</p>';
+  h += '<p class="note noprint">· 단위 kg · 취소된 사용은 뺐어요' + '' + '<br>· [📥 엑셀 받기]를 누르면 한 주치 파일이 내려받아져요 (시트 2개: 날짜별 사용량 · 안 쓴 규격)</p>';
   openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button><button class="g" onclick="window.print()">🖨️ 인쇄</button><button onclick="pwXlsx()">📥 엑셀 받기</button></div>');
 }
 function needXlsx() {
