@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts)
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만)
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -192,6 +192,9 @@ const GUIDE_URL: any = { mp: 'https://s2badaro-tech.github.io/gwonseon-home/work
 function kindDef(k: string) { const d = KINDS[k]; if (!d) err('알 수 없는 종류: ' + k); return d; }
 function cellTxt(v: any) { const s = String(v ?? ''); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function vget(r: any, key: string) { const v = r.vals ? r.vals[key] : undefined; return v === undefined || v === null ? '' : String(v); }
+// v89 (12-05): 예전 기록(노트에 적던 옛 작업) = extra['예전 기록']에 넣은 사람·날을 적어 둠. 찾아보기에만 보이고 현황·통계·상황판·확인할 기록에는 안 섞임
+const OLD_KEY = '예전 기록';
+function isOld(r: any) { return !!(r && r.extra && r.extra[OLD_KEY]); }
 function sizeFix(v: string) { return v === '링형' ? '단일 코일형' : v; }
 
 async function wlKinds() {
@@ -231,7 +234,7 @@ async function findSame(kind: string, key: string, value: any, token: any) {
   else rows = await q(db.from('work_records').select('*').eq('kind', kind).order('seq'));
   const sumKeys = kind === 'motor' ? ['target', 'kw', 'poles'] : ['size', 'turns', 'wire'];
   return rows.filter((r) => vget(r, key).replace(/\s+/g, '').toLowerCase() === want).slice(0, 20)
-    .map((r) => ({ id: r.record_id, date: r.recorded_at, author: r.author, sum: sumKeys.map((k) => vget(r, k)).filter(String).join(' ') }));
+    .map((r) => ({ id: r.record_id, date: isOld(r) ? '📒예전 ' + r.recorded_at.slice(0, 10) : r.recorded_at, author: r.author, sum: sumKeys.map((k) => vget(r, k)).filter(String).join(' ') }));
 }
 // v2 (2단계 오프라인 저장): 휴대폰이 같은 저장을 두 번 보내도(신호가 끊겨 대답을 못 받은 경우) 한 번만 처리.
 // 요청ID를 먼저 선점하고, 끝나면 결과를 남겨 둠. 같은 ID가 또 오면 남겨 둔 결과를 그대로 돌려줌.
@@ -285,10 +288,17 @@ async function saveRecord(rec: any, token: any) {
       if (a !== b) logs.push({ at: now, who: m.name, kind_title: def.title, record_id: old.record_id, ledger_no: cellTxt(vals.ledgerNo || ''), field: f[1], before: a, after: f[1] === '사진' ? '(사진 추가) ' + b : b });
     });
     if (logs.length) await q(db.from('work_edits').insert(logs));
-    await wlCheckSync(old.record_id, kind, vals, m, true);
+    if (!isOld(old)) await wlCheckSync(old.record_id, kind, vals, m, true);
     return { ok: true, id: old.record_id };
   }
   const id = String(rec.id || 'R' + Date.now());
+  if (rec.legacy) { // v89: 예전 기록 넣기 (관리자만). 날짜 = 실제 작업한 날, 작성자 = 원래 작업자(모르면 '(모름)')
+    if (!m.admin) err('[권한] 예전 기록은 관리자만 넣을 수 있습니다.');
+    const d = String(rec.legacy.date || '').trim(), worker = String(rec.legacy.worker || '').trim().replace(/^[=+\-@']+/, '').slice(0, 20);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < '1970-01-01' || d > today()) err('작업한 날이 이상합니다: ' + (d || '(빈칸)'));
+    await q(db.from('work_records').insert({ record_id: id, kind, recorded_at: d + ' 00:00', author: worker || '(모름)', ledger_no: vals.ledgerNo || '', vals, photo, extra: { [OLD_KEY]: '넣은 사람 ' + m.name + ' · ' + now } }));
+    return { ok: true, id, old: true };
+  }
   // v2: 신호가 없어 늦게 올라온 기록은 휴대폰에서 실제로 저장한 시각으로 남김
   await q(db.from('work_records').insert({ record_id: id, kind, recorded_at: usedAt(rec.ts) || now, author: m.name, ledger_no: vals.ledgerNo || '', vals, photo }));
   await wlCheckSync(id, kind, vals, m, false);
@@ -399,7 +409,7 @@ async function recentRecords(token: any, days: any) {
   const list: any[] = [];
   rows.forEach((r) => {
     const base = { id: r.record_id, kind: r.kind, title: KINDS[r.kind].title, no: vget(r, 'ledgerNo'), label: recLabel(r.kind, r, true), photo: !!r.photo };
-    if (r.recorded_at && r.recorded_at.slice(0, 10) >= from) list.push(Object.assign({ when: r.recorded_at, type: '새 기록', who: r.author }, base));
+    if (r.recorded_at && r.recorded_at.slice(0, 10) >= from && !isOld(r)) list.push(Object.assign({ when: r.recorded_at, type: '새 기록', who: r.author }, base));
     if (r.edited_at && r.edited_at.slice(0, 10) >= from) list.push(Object.assign({ when: r.edited_at, type: '수정', who: r.editor }, base));
   });
   list.sort((a, b) => (a.when < b.when ? 1 : a.when > b.when ? -1 : 0));
@@ -408,7 +418,7 @@ async function recentRecords(token: any, days: any) {
 function recOut(def: any, r: any) {
   const v: any = {}; def.fields.forEach((f: any) => { v[f[0]] = vget(r, f[0]); });
   if (v.size !== undefined) v.size = sizeFix(v.size);
-  return { id: r.record_id, date: r.recorded_at, author: r.author, photo: r.photo || '', edited: r.edited_at || '', values: v };
+  return { id: r.record_id, date: r.recorded_at, author: r.author, photo: r.photo || '', edited: r.edited_at || '', values: v, old: isOld(r) ? 1 : 0 };
 }
 async function allRecords(kind: string) {
   const out: any[] = [];
@@ -431,16 +441,16 @@ async function listRecordsPage(kind: string, token: any, start: any, count: any)
   if (error) err('저장소 오류: ' + error.message);
   if (start >= (total || 0)) return { total: total || 0, keys, rows: [] };
   const rows: any[] = await q(db.from('work_records').select('*').eq('kind', kind).order('seq', { ascending: false }).range(start, start + count - 1));
-  return { total: total || 0, keys, rows: rows.map((r) => [r.record_id, r.recorded_at, r.author, r.photo || '', r.edited_at || ''].concat(keys.map((k: string) => k === 'size' ? sizeFix(vget(r, k)) : vget(r, k)))) };
+  return { total: total || 0, keys, rows: rows.map((r) => [r.record_id, r.recorded_at, r.author, r.photo || '', r.edited_at || ''].concat(keys.map((k: string) => k === 'size' ? sizeFix(vget(r, k)) : vget(r, k)), [isOld(r) ? 1 : 0])) };
 }
 async function wlStats() {
   const month = today().slice(0, 7), P = await people();
   const kinds = [];
   for (const k of Object.keys(KINDS)) {
-    const x: any = { title: KINDS[k].title, total: 0, month: 0, edited: 0, authors: {} };
+    const x: any = { title: KINDS[k].title, total: 0, month: 0, edited: 0, authors: {}, old: 0 };
     for (let from = 0; ; from += 1000) {
-      const r: any[] = await q(db.from('work_records').select('recorded_at,author,edited_at').eq('kind', k).order('seq').range(from, from + 999));
-      r.forEach((y) => { x.total++; if (String(y.recorded_at).indexOf(month) === 0) x.month++; if (y.edited_at) x.edited++; const w = y.author || '이름없음'; x.authors[w] = (x.authors[w] || 0) + 1; });
+      const r: any[] = await q(db.from('work_records').select('recorded_at,author,edited_at,extra').eq('kind', k).order('seq').range(from, from + 999));
+      r.forEach((y) => { if (isOld(y)) { x.old++; return; } x.total++; if (String(y.recorded_at).indexOf(month) === 0) x.month++; if (y.edited_at) x.edited++; const w = y.author || '이름없음'; x.authors[w] = (x.authors[w] || 0) + 1; });
       if (r.length < 1000) break;
     }
     x.authors = Object.keys(x.authors).map((w) => [w, x.authors[w]]).sort((p: any, q2: any) => q2[1] - p[1]);
@@ -503,7 +513,7 @@ const WL_ADMIN: any = {
     const list: any[] = [];
     rows.forEach((r) => {
       const label = (vget(r, 'ledgerNo') ? '#' + vget(r, 'ledgerNo') + ' ' : '') + recLabel(r.kind, r, false);
-      list.push({ when: r.recorded_at, type: '새 기록', who: r.author, kind: KINDS[r.kind].title, label });
+      if (!isOld(r)) list.push({ when: r.recorded_at, type: '새 기록', who: r.author, kind: KINDS[r.kind].title, label });
       if (r.edited_at) list.push({ when: r.edited_at, type: '수정', who: r.editor, kind: KINDS[r.kind].title, label });
     });
     list.sort((a, b) => (a.when < b.when ? 1 : a.when > b.when ? -1 : 0));
@@ -688,7 +698,7 @@ async function recentJobs() {
   const to = today(), from = dayStr(Date.now() - 2 * DAY), byNo: any = {};
   const rows: any[] = await q(db.from('work_records').select('*').gte('recorded_at', from).order('seq', { ascending: false }).limit(800));
   rows.forEach((r) => {
-    const no = vget(r, 'ledgerNo').trim(); if (!no) return;
+    const no = vget(r, 'ledgerNo').trim(); if (!no || isOld(r)) return;
     const at = r.recorded_at, day = at.slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}/.test(at) || day < from || day > to) return;
     const motor = r.kind === 'motor';
@@ -997,7 +1007,7 @@ async function board(token: any) {
   const jno = (t: any) => String(t || '').trim().split(/\s+/)[0];
   const wr: any[] = await q(db.from('work_records').select('*').gte('recorded_at', from).order('seq', { ascending: false }).limit(400));
   wr.forEach((r) => {
-    const no = vget(r, 'ledgerNo').trim(); if (!no) return;
+    const no = vget(r, 'ledgerNo').trim(); if (!no || isOld(r)) return;
     const j = J[no] = J[no] || { no, at: '', desc: '', workers: [], rw: [], cw: [], kw: '', rec: '', used: null, specs: {} };
     if (!j.rec || r.recorded_at > j.rec) j.rec = r.recorded_at;
     if (r.recorded_at > j.at) j.at = r.recorded_at;

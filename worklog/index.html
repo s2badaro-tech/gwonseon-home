@@ -43,6 +43,11 @@
   .photo img { max-width:100%; max-height:200px; display:block; margin-top:8px; border-radius:6px; }
   .note { font-size:14px; color:var(--sub); }
   .editbar { background:#fff4e5; border:1px solid #f0c48a; color:var(--warn); padding:10px; border-radius:9px; margin-bottom:12px; font-size:15px; }
+  .oldbar { background:#FFF4D6; border:2px solid #E0A100; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:15px; } /* v57 예전 기록 넣기 */
+  .oldbar .row2 { display:flex; gap:8px; margin-top:8px; } .oldbar .row2 > div { flex:1; min-width:0; }
+  .oldbar label { font-size:14px; margin:0 0 2px; display:block; } .oldbar input { width:100%; box-sizing:border-box; }
+  .oldbar .x { float:right; border:1px solid #E0A100; background:#fff; border-radius:8px; padding:4px 10px; font-size:14px; }
+  .tag.old { background:#FFF4D6; color:#8a5a00; border:1px solid #E0A100; }
   .editbar button { float:right; border:0; background:none; color:var(--warn); text-decoration:underline; font-size:15px; }
   .pending { background:#fff4e5; border:1px solid #f0c48a; padding:10px; border-radius:9px; margin-bottom:12px; font-size:15px; }
   .pending button { margin-left:6px; }
@@ -224,6 +229,10 @@
       <button id="kMotor" class="on" onclick="setKind('motor')">모터</button>
       <button id="kCoil" onclick="setKind('coil')">전자브레이크</button>
     </div>
+    <div id="oldBar" class="oldbar hide"><button type="button" class="x" onclick="oldEnd()">끝내기</button><b>📒 예전 기록 넣는 중</b> <span id="oldCnt" class="note"></span>
+      <div class="note">노트에 적힌 그대로 넣으세요. 기본값은 채우지 않습니다. 찾아보기에만 보이고 현황·상황판에는 안 섞입니다.</div>
+      <div class="row2"><div><label for="oldDate">작업한 날 (꼭)</label><input type="date" id="oldDate"></div>
+        <div><label for="oldWho">원래 작업자</label><input id="oldWho" placeholder="모르면 비워 두세요" maxlength="20"></div></div></div>
     <div id="editBar" class="editbar hide"><button onclick="resetForm()">취소</button><span id="editMsg">기존 기록을 수정하는 중입니다.</span></div>
     <form id="form" class="grid" onsubmit="return false"></form>
     <div class="photo">
@@ -586,8 +595,23 @@ var DEFAULTS = { motor: { customer: '포스코', poles: '4', volt: '440', hz: '6
 // v39: 빈칸 흐린 안내 글자
 var LABEL_HINT = { maker: '모르면 넘어가세요', connMode: '동극 = 같은 극끼리 이은 것' };
 var PLACEHOLDER = { motor: { ledgerNo: '예) k12345678', maker: '예) 현대' }, coil: { ledgerNo: '예) k12345678', maker: '예) 현대' } };
+// v57 (12-05): 예전 기록 넣기 (관리자). OLD = 켜져 있으면 {n: 이번에 넣은 건수}. 날짜·작업자 칸은 저장 뒤에도 그대로 남아 이어서 넣음
+var OLD = null;
+function oldStart() {
+  if (!ME || !ME.admin) { toast('관리자만 쓸 수 있습니다'); return; }
+  OLD = { n: 0 }; editId = null; photo = null;
+  document.getElementById('oldBar').classList.remove('hide'); document.getElementById('oldCnt').textContent = '';
+  document.getElementById('oldDate').max = ymd(new Date());
+  showTab('new'); buildForm();
+  toast('작업한 날을 먼저 고르고, 노트 내용을 넣으세요', 3500);
+}
+function oldEnd() {
+  var n = OLD ? OLD.n : 0; OLD = null;
+  document.getElementById('oldBar').classList.add('hide');
+  buildForm(); toast(n ? '예전 기록 ' + n + '건을 넣었습니다' : '예전 기록 넣기를 끝냈습니다');
+}
 function applyDefaults() {
-  var D = DEFAULTS[kind] || {};
+  var D = OLD ? {} : (DEFAULTS[kind] || {});
   Object.keys(D).forEach(function (k) { var el = document.getElementById('i_' + k); if (el && !el.value) el.value = D[k]; });
   slotsRefresh(); pitchAuto();
 }
@@ -799,8 +823,8 @@ function setValues(v) {
   ['pitch', 'leads'].forEach(function (k) { var x = document.getElementById('i_' + k); if (x) x.removeAttribute('data-auto'); });
   wireRefreshAll(); slotsRefresh(); pitchAuto();
 }
-function saveDraft() { if (CFG && !editId) ls(LS.draft + kind, JSON.stringify(getValues())); }
-function loadDraft() { var d = ls(LS.draft + kind); if (d) { try { setValues(JSON.parse(d)); } catch (e) {} } }
+function saveDraft() { if (CFG && !editId && !OLD) ls(LS.draft + kind, JSON.stringify(getValues())); }
+function loadDraft() { if (OLD) return; var d = ls(LS.draft + kind); if (d) { try { setValues(JSON.parse(d)); } catch (e) {} } }
 function confirmClear() { return confirm('입력한 내용을 모두 지울까요?'); }
 function resetForm() {
   ls(LS.draft + kind, null); editId = null; photo = null; buildForm();
@@ -857,6 +881,13 @@ function save() {
   var v = getValues();
   var filled = Object.keys(v).filter(function (k) { return v[k] !== ''; });
   if (!filled.length) { toast('입력한 내용이 없습니다'); return; }
+  var old = null;
+  if (OLD && !editId) {
+    var od = document.getElementById('oldDate').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(od)) { toast('📒 작업한 날을 먼저 골라 주세요', 3000); document.getElementById('oldDate').focus(); return; }
+    if (od > ymd(new Date())) { toast('작업한 날이 오늘보다 뒤입니다'); return; }
+    old = { date: od, worker: document.getElementById('oldWho').value.trim() };
+  }
   var main = kind === 'motor' ? (v.kw || v.target) : (v.model || v.size || v.ledgerNo || v.turns);
   if (!save._checked) {
     var rw = rangeWarn(kind, v);
@@ -876,13 +907,15 @@ function save() {
     return;
   }
   save._checked = false;
-  var rec = { id: editId || newId(), qid: newQid(), ts: Date.now(), kind: kind, author: ME.name, values: v, photo: null, photoKey: '' };
+  var rec = { id: editId || (old ? 'O' : '') + newId(), qid: newQid(), ts: Date.now(), kind: kind, author: ME.name, values: v, photo: null, photoKey: '' };
+  if (old) { rec.legacy = old; OLD.n++; document.getElementById('oldCnt').textContent = '· 이번에 ' + OLD.n + '건'; }
   var wasEdit = !!editId, ph = photo;
   function keep() {
     var q = getQueue(); q = q.filter(function (r) { return r.id !== rec.id; });
     q.push(rec); setQueue(q);
     ls(LS.draft + kind, null); editId = null; photo = null; buildForm();
-    toast(wasEdit ? '✅ 수정 저장됨 (휴대폰에 저장, 뒤에서 올립니다)' : '✅ 저장됨 (휴대폰에 저장, 뒤에서 올립니다)', 3000);
+    toast(wasEdit ? '✅ 수정 저장됨 (휴대폰에 저장, 뒤에서 올립니다)' : old ? '✅ 📒 예전 기록 저장됨. 다음 기록을 넣으세요 (날짜·작업자는 그대로)' : '✅ 저장됨 (휴대폰에 저장, 뒤에서 올립니다)', 3000);
+    if (old) window.scrollTo(0, 0);
     sendOne(rec).then(function () {
       toast(wasEdit ? '✅ 수정한 내용이 올라갔습니다' : '✅ 올라갔습니다 (모두가 볼 수 있어요)', 2500);
       cache[rec.kind] = null;
@@ -1078,7 +1111,7 @@ function loadKind(k) {
       total = p.total;
       p.rows.forEach(function (a) {
         var v = {}; p.keys.forEach(function (key, i) { v[key] = a[5 + i]; });
-        got.push({ id: a[0], date: a[1], author: a[2], photo: a[3], edited: a[4], values: v, kind: k });
+        got.push({ id: a[0], date: a[1], author: a[2], photo: a[3], edited: a[4], values: v, kind: k, old: a[5 + p.keys.length] === 1 }); // v57: 맨 끝 = 예전 기록 표시
       });
       var more = p.rows.length && start + n < total;
       LOADING[k] = !!more;
@@ -1155,7 +1188,7 @@ function card(r) {
   if (r.photo) rowsH += '<tr><td>사진</td><td>' + r.photo.split('\n').filter(String).map(function (u, i) { return '<button type="button" class="phbtn" onclick="event.stopPropagation();showPhoto(\'' + esc(r.id) + '\',' + i + ')">📷 사진' + (i + 1) + '</button>'; }).join(' ') + '</td></tr>';
   var canEdit = !CFG.opts || !CFG.opts.editOwnOnly || (ME && (ME.admin || r.author === ME.name));
   return '<div class="card" onclick="toggleCard(this)">' + (canEdit ? '<button class="ebtn" onclick="event.stopPropagation();useRec(\'' + esc(r.id) + '\',true)">✏️ 수정</button>' : '') + '<div class="t">' + esc(t || '(제목 없음)') + '</div><div class="s">' + esc(s) + '</div>' +
-    '<div class="m">' + (findKind === 'all' ? '<span class="tag g">' + KNAME[K] + '</span> ' : '') + esc(r.author) + ' · ' + esc(r.date) + (r.edited ? ' (수정 ' + esc(r.edited) + ')' : '') + (r.photo ? ' · 📷' : '') + '</div>' +
+    '<div class="m">' + (findKind === 'all' ? '<span class="tag g">' + KNAME[K] + '</span> ' : '') + (r.old ? '<span class="tag old">📒 예전 기록</span> ' : '') + esc(r.author) + ' · ' + esc(r.old ? '작업일 ' + String(r.date).slice(0, 10) : r.date) + (r.edited ? ' (수정 ' + esc(r.edited) + ')' : '') + (r.photo ? ' · 📷' : '') + '</div>' +
     '<div class="more hide"><table>' + rowsH + '</table><div class="acts">' +
     '<button onclick="event.stopPropagation();useRec(\'' + esc(r.id) + '\',false)">복사해서 새 기록</button>' +
     (canEdit ? '<button onclick="event.stopPropagation();useRec(\'' + esc(r.id) + '\',true)">✏️ 수정하기</button>' : '') +
@@ -1183,6 +1216,7 @@ function showHist(btn, id) {
 function toggleCard(el) { el.querySelector('.more').classList.toggle('hide'); }
 function useRec(id, edit) {
   var r = findRec(id); if (!r) return;
+  if (OLD && edit) { OLD = null; document.getElementById('oldBar').classList.add('hide'); }
   showTab('new'); setKind(r.kind || findKind); setValues(r.values);
   if (edit) {
     editId = r.id; connRefresh(); // v47: 저장된 기록은 안 맞는 결선이어도 지우지 않고 경고만
@@ -1341,6 +1375,7 @@ var ADMIN_SECTIONS = [
   // v33: 사람·권한·수정 권한·백업은 대문 ⚙ 설정방(운영자 메뉴)으로 옮김. 여기는 작업기록 자료만
   // v50 (2026-11-30): 운영자방처럼 글자만, 모두 접힘 (확인할 기록은 건수만 제목 옆에)
   { title: '확인할 기록', badge: 'chkN', render: admChecks },
+  { title: '예전 기록 넣기 (노트)', render: admOld }, // v57
   { title: '기록 현황', render: admStats },
   { title: '수정기록 (최근 80건)', render: admLog },
   { title: '엑셀 · 사진 폴더', render: admLinks },
@@ -1495,6 +1530,10 @@ function copyMsg(id) {
   if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { toast('복사했습니다. 카톡에 붙여넣으세요'); }, function () { toast('글자를 길게 눌러 복사하세요'); });
   else toast('글자를 길게 눌러 복사하세요');
 }
+function admOld(el) {
+  el.innerHTML = '<div class="note">노트에 적던 예전 작업을 휴대폰으로 한 건씩 넣습니다. 작업한 날·원래 작업자를 적고, 기본값(4극·440V 등)은 채우지 않습니다. 저장하면 바로 다음 기록을 넣을 수 있고, 찾아보기에만 \'📒 예전 기록\'으로 보입니다 (오늘 현황·통계·상황판·확인할 기록에는 안 섞임). 지우기는 없고, 잘못 넣으면 찾아보기에서 ✏️ 수정하세요.</div>' +
+    '<button class="btn" style="margin-top:10px" onclick="oldStart()">📒 예전 기록 넣기 시작</button>';
+}
 function admStats(el) {
   adm('stats').then(function (s) {
     var h = '<div class="note">등록된 사람 ' + s.users + '명 · 이번 달 ' + esc(s.month) + '</div>';
@@ -1503,6 +1542,7 @@ function admStats(el) {
         '<tr><td>전체 기록</td><td><b>' + k.total + '건</b></td></tr>' +
         '<tr><td>이번 달 새 기록</td><td>' + k.month + '건</td></tr>' +
         '<tr><td>수정된 기록</td><td>' + k.edited + '건</td></tr>' +
+        (k.old ? '<tr><td>📒 예전 기록 (위 숫자에 안 들어감)</td><td>' + k.old + '건</td></tr>' : '') +
         (k.authors.length ? '<tr><td>사람별 기록</td><td>' + k.authors.map(function (a) { return esc(a[0]) + ' ' + a[1] + '건'; }).join('<br>') + '</td></tr>' : '') +
         '</table>';
     });
