@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -164,7 +164,7 @@ const KINDS: any = {
     ['strands', '가닥수', 'step'], ['turns', '코일턴수', 'step'], ['series', '직렬수', 'step'], ['parallel', '병렬수', 'text'],
     ['pitch', '피치', 'pitch'], ['connMode', '결선 방식', 'pick', ['이극', '동극']], ['conn', '결선', 'pick', ['1Y', '2Y', '3Y', '4Y', '1Δ', '2Δ', '3Δ', '4Δ', '1Y-Δ', '2Y-Δ', '3Y-Δ', '4Y-Δ']],
     // v92 (12-05): 리드수 → 'Lead선(가닥)', 보기 3·6만(9는 직접 입력). 옆에 케이블 사이즈(예 14SQ) — 추천은 관리자 '현장 케이블 사이즈' 목록에서만
-    ['leads', 'Lead선(가닥)', 'pick', ['3', '6']], ['cable', '케이블 사이즈', 'cable'], ['coilKg', '폐코일 무게(kg)', 'num'], ['memo', '메모', 'area'],
+    ['leads', 'Lead선(가닥)', 'pick', ['3', '6']], ['cable', '케이블사이즈(현장보유기준)', 'cable'], ['coilKg', '폐코일 무게(kg)', 'num'], ['memo', '메모', 'area'],
   ] },
   coil: { sheet: '마그네틱코일', title: '마그네틱 코일', fields: [
     ['ledgerNo', '작업번호', 'text'], ['maker', '제조사', 'text'], ['model', '모델명', 'text'], ['kw', '출력(kW)', 'num'],
@@ -190,9 +190,19 @@ const RANGES = {
 const FORM_GONE: any = { motor: ['rpm'] };
 const ADMIN_LITE = ['stats', 'changeLog', 'links', 'exportAll', 'recent', 'checks', 'checkOk', 'getCables', 'setCables']; // v92: 케이블 사이즈 목록은 작업기록 관리자도
 // v92 (12-05): 현장 케이블 사이즈 목록 app_settings 'wl.cables' = [{ s:'14SQ', a:88 }] (a = 허용전류 A, 추천 계산에 씀).
-// 처음 기본값 = 600V IV 전선 공중 1가닥 허용전류(주위 30℃, 일본 내선규정 표). 관리자가 현장에 있는 것만 남기고 고침
-const CABLE_DEF = [['2SQ', 27], ['3.5SQ', 37], ['5.5SQ', 49], ['8SQ', 61], ['14SQ', 88], ['22SQ', 115], ['30SQ', 139], ['38SQ', 162], ['50SQ', 190], ['60SQ', 217], ['80SQ', 257], ['100SQ', 298], ['125SQ', 344], ['150SQ', 395], ['200SQ', 469], ['250SQ', 556], ['325SQ', 650]].map((x) => ({ s: x[0], a: x[1] }));
-async function wlCables() { const v = await getSetting('wl.cables', null); return Array.isArray(v) ? v : CABLE_DEF; }
+// v93 (12-05 경선 님): 관리자는 사이즈만 적음. 허용전류는 아래 표준표(600V IV 전선 공중 1가닥, 주위 30℃)에서 서버가 붙임.
+// 표에 없는 사이즈(예 16SQ·25SQ)는 앞뒤 사이즈 사이를 비례로 어림. 처음 목록(아직 저장 전) = 표 전체
+const CABLE_AMP: [number, number][] = [[1.25, 19], [2, 27], [3.5, 37], [5.5, 49], [8, 61], [14, 88], [22, 115], [30, 139], [38, 162], [50, 190], [60, 217], [80, 257], [100, 298], [125, 344], [150, 395], [200, 469], [250, 556], [325, 650], [400, 745], [500, 842]];
+function cableAmp(sq: number) {
+  const T = CABLE_AMP; if (!(sq > 0)) return 0;
+  for (let i = 0; i < T.length; i++) {
+    if (T[i][0] === sq) return T[i][1];
+    if (T[i][0] > sq) { if (!i) return Math.round(T[0][1] * Math.pow(sq / T[0][0], 0.62)); const [x0, y0] = T[i - 1], [x1, y1] = T[i]; return Math.round(y0 + (y1 - y0) * (sq - x0) / (x1 - x0)); }
+  }
+  const L = T[T.length - 1]; return Math.round(L[1] * Math.pow(sq / L[0], 0.62));
+}
+const CABLE_DEF = CABLE_AMP.filter((x) => x[0] >= 2 && x[0] <= 325).map((x) => ({ s: x[0] + 'SQ', a: x[1] }));
+async function wlCables() { const v = await getSetting('wl.cables', null); return Array.isArray(v) ? v.map((x: any) => ({ s: x.s, a: cableAmp(parseFloat(x.s)) })) : CABLE_DEF; }
 function cableName(t: string) { t = String(t || '').trim().toUpperCase().replace(/\s+/g, '').replace(/(MM2|MM²|㎟|SQ)$/i, ''); return /^\d+(\.\d+)?$/.test(t) ? t + 'SQ' : ''; }
 const GUIDE_URL: any = { mp: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/guide_mp.jpg' };
 function kindDef(k: string) { const d = KINDS[k]; if (!d) err('알 수 없는 종류: ' + k); return d; }
@@ -534,8 +544,21 @@ const WL_ADMIN: any = {
   setOpt: async (_m: Me, a: any) => { if (a.key === 'editOwnOnly') await putSetting('wl.editOwnOnly', !!a.on); return { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }; },
   // 숨길 칸 · 선택목록 (예전 시트 '설정' 탭 D·F·G열)
   getLists: async () => ({ hidden: await getSetting('wl.hidden', []), lists: await getSetting('wl.lists', {}) }),
+  // v93 (12-05): 기록하기 칸 보이기·숨기기 화면. 모든 칸(숨긴 것 포함)과 지금 숨긴 목록을 줌. 숨겨도 저장된 값은 그대로 남음
+  getFields: async () => {
+    const out: any = {};
+    Object.keys(KINDS).forEach((k) => { out[k] = { title: KINDS[k].title, tag: k === 'motor' ? '모터:' : '코일:', fields: KINDS[k].fields.filter((f: any) => (FORM_GONE[k] || []).indexOf(f[0]) < 0).map((f: any) => [f[0], f[1]]) }; });
+    return { kinds: out, hidden: await getSetting('wl.hidden', []) };
+  },
+  setHidden: async (m: Me, a: any) => {
+    const hidden = (Array.isArray(a.hidden) ? a.hidden : []).map((x: any) => String(x).replace(/\s*:\s*/, ':').trim().slice(0, 80)).filter(String);
+    const oldH = await getSetting('wl.hidden', []);
+    await putSetting('wl.hidden', hidden);
+    await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '기록하기 숨긴 칸', before: (oldH || []).join(', ').slice(0, 5000), after: hidden.join(', ').slice(0, 5000) }));
+    return { hidden };
+  },
   setLists: async (m: Me, a: any) => {
-    const hidden = String(a.hidden || '').split(/\n/).map((x) => x.trim()).filter(String);
+    const hidden = a.hidden === undefined ? await getSetting('wl.hidden', []) : String(a.hidden || '').split(/\n/).map((x) => x.trim()).filter(String); // v93: 숨길 칸은 새 화면에서, 여기선 안 보내면 그대로
     const lists: any = {};
     String(a.lists || '').split(/\n/).forEach((line) => {
       const i = line.indexOf('='); if (i < 0) return;
@@ -547,21 +570,20 @@ const WL_ADMIN: any = {
     await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '숨길 칸·선택목록', before: JSON.stringify({ hidden: oldH, lists: oldL }).slice(0, 5000), after: JSON.stringify({ hidden, lists }).slice(0, 5000) }));
     return { hidden, lists };
   },
-  // v92: 현장 케이블 사이즈 (한 줄에 '14SQ 88' = 사이즈와 허용전류 A). 바꾼 것은 수정기록에
+  // v92·v93: 현장 케이블 사이즈 (사이즈만, 허용전류는 서버 표준표 cableAmp). 바꾼 것은 수정기록에
   getCables: async () => ({ list: await wlCables(), def: CABLE_DEF }),
-  setCables: async (m: Me, a: any) => {
+  setCables: async (m: Me, a: any) => { // v93: 사이즈만 (줄바꿈·쉼표·띄어쓰기로 나눔). 허용전류는 cableAmp 표준표
     const list: any[] = [], seen: any = {}, bad: string[] = [];
-    String(a.text || '').split(/\n/).forEach((line) => {
-      const t = line.trim(); if (!t) return;
-      const mm = t.match(/^([0-9.]+\s*(?:SQ|sq|mm2|㎟)?)\s*[=:,\s]\s*([0-9.]+)\s*A?$/i), s = mm ? cableName(mm[1]) : '', amp = mm ? Number(mm[2]) : NaN;
-      if (!s || !(amp > 0) || amp > 5000) { bad.push(t); return; }
-      if (!seen[s]) { seen[s] = 1; list.push({ s, a: Math.round(amp * 10) / 10 }); }
+    String(a.text || '').split(/[\n,，、\s]+/).forEach((t) => {
+      t = t.trim(); if (!t) return;
+      const s = cableName(t); if (!s || !(parseFloat(s) > 0) || parseFloat(s) > 1000) { bad.push(t); return; }
+      if (!seen[s]) { seen[s] = 1; list.push({ s, a: cableAmp(parseFloat(s)) }); }
     });
-    if (bad.length) err('이 줄을 못 읽었습니다: ' + bad.slice(0, 3).join(' / ') + ' (예: 14SQ 88)');
-    if (!list.length) err('케이블 사이즈를 한 줄 이상 적어 주세요. 예: 14SQ 88');
+    if (bad.length) err('이 글자를 사이즈로 못 읽었습니다: ' + bad.slice(0, 3).join(' / ') + ' (예: 14SQ)');
+    if (!list.length) err('케이블 사이즈를 하나 이상 적어 주세요. 예: 14SQ');
     list.sort((x, y) => parseFloat(x.s) - parseFloat(y.s));
-    const old = await wlCables(); await putSetting('wl.cables', list);
-    const txt = (L: any[]) => L.map((x) => x.s + ' ' + x.a + 'A').join(', ');
+    const old = await wlCables(); await putSetting('wl.cables', list.map((x) => ({ s: x.s })));
+    const txt = (L: any[]) => L.map((x) => x.s).join(', ');
     await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '현장 케이블 사이즈', before: txt(old).slice(0, 5000), after: txt(list).slice(0, 5000) }));
     return { list };
   },
