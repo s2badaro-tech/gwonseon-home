@@ -35,10 +35,7 @@
   .room:active{transform:scale(.97)}
   .room .ic{font-size:13vw;line-height:1;margin-bottom:2.5vw}
   .room .nm{font-size:7vw;font-weight:700;line-height:1.2;text-align:center}
-  .coil{background:#d9730d}
-  .work{background:#1f6fb2}
-  .info{background:#2e7d32}
-  .bbs{background:#5b4bb7}
+  /* v29: 방 칸 색은 rooms.json의 color (칸마다 style로) */
   .wait{background:var(--wait);color:var(--waitink);box-shadow:none;border:.8vw dashed #c3c9d2}
   .wait .nm{font-size:6vw}
   /* v19: 빈칸 (고른 방이 6개보다 적을 때) / 7~8개면 한 줄 더 (칸을 낮게) */
@@ -110,6 +107,7 @@
   <button class="gear" id="gear" data-url="./settings/" aria-label="설정" title="운영자 메뉴" style="display:none">⚙</button>
   <div class="brand">POSCO GY솔루션</div>
   <h1>🔧 <span data-gw-name="title">권선 작업실</span></h1>
+  <!-- v29 (2026-12-05): 방 목록(그림·이름·색·주소·기본 칸·한 번 넣어 주기)을 rooms.json 한 파일에서 읽음. 새 방은 rooms.json에 한 줄 -->
   <!-- v28 (2026-12-01): 게시판 방(📋, ./bbs/) 추가 — 처음 화면 기본 칸에 넣고, 이미 고른 사람은 빈칸이 있으면 한 번만 자동으로 넣어 줌 -->
   <!-- v27 (2026-12-01): 이름표(👤)는 제목 아래 줄 오른쪽에 작게 — 긴 홈 이름과 안 겹치게 -->
   <div class="drow"><span></span><div class="date" id="d"></div><button class="me" id="meBtn">👤</button></div>
@@ -179,10 +177,14 @@
   // 뒤로가기: 열린 창(내 정보·설치 안내·PIN 바꾸기)부터 닫고, 없으면 앱 나가기
   if(window.GW&&GW.backGuard) GW.backGuard([['#sheet','#sheetOk'],['#meSheet','#meClose'],['#pkSheet','#pkClose'],['#pnForm','#pnCancel']]);
   // ── v19: 방 목록. 공사중1~10은 아직 내용 없는 자리 (누르면 '아직 만드는 중')
-  var ROOMS={coil:{ic:'🧵',nm:'코일 관리',c:'coil',u:'./coil/'},worklog:{ic:'📒',nm:'작업기록',c:'work',u:'./worklog/'},info:{ic:'📚',nm:'권선 자료실',c:'info',u:'./info/'},bbs:{ic:'📋',nm:'게시판',c:'bbs',u:'./bbs/'}};
-  var ORDER=['coil','worklog','info','bbs'];
-  for(var i=1;i<=10;i++){ ROOMS['wip'+i]={ic:'🚧',nm:'공사중'+i,c:'wait'}; ORDER.push('wip'+i); }
-  var DEF=['coil','worklog','info','bbs','wip1','wip2'], MAX=8;
+  // v29 (2026-12-05): 방 목록은 rooms.json 한 파일에서 (휴대폰에 한 벌 저장해 두고, 새 것을 받으면 다시 그림)
+  var ROOMS={}, ORDER=[], DEF=[], ADD1=[], MAX=8, NM0={};
+  function setRooms(d){ if(!d||!d.rooms) return; var R={}, O=[], F=[], A=[];
+    d.rooms.forEach(function(r){ if(!r||!r.key||r.home===false) return; R[r.key]={ic:r.icon||'',nm:r.name||r.key,c:'rm',bg:r.color||'#1f6fb2',u:'./'+r.key+'/'};
+      O.push(r.key); if(r.start) F.push(r.key); if(r.addOnce) A.push(r.key); });
+    var w=d['빈자리']||{}; for(var i=1;i<=(w.count||0);i++){ var k='wip'+i; R[k]={ic:w.icon||'🚧',nm:(w.name||'공사중')+i,c:'wait'}; O.push(k); if(i<=(w.start||0)) F.push(k); }
+    ROOMS=R; ORDER=O; DEF=F; ADD1=A; NM0={}; for(var k0 in ROOMS) NM0[k0]=ROOMS[k0].nm; }
+  try{ setRooms(JSON.parse(localStorage.getItem('gw_rooms')||'null')); }catch(e){}
   function homeList(){ var h=null; try{ h=JSON.parse(localStorage.getItem('gw_home')||'null'); }catch(e){}
     if(!h||!h.list||h.name!==GW.name()) return DEF.slice();
     var a=h.list.filter(function(k){return ROOMS[k];}); return a.length?a.slice(0,MAX):DEF.slice(); }
@@ -190,14 +192,13 @@
   function okRoom(k){ return !(GW.deniedNow&&GW.deniedNow(k)); }
   function homeKeep(list){ try{ localStorage.setItem('gw_home',JSON.stringify({name:GW.name(),list:list})); }catch(e){} }
   // v26 (2026-12-01): 운영자방에서 정한 이름 (안 정한 방은 기본 이름)
-  var NM0={}; for(var k0 in ROOMS) NM0[k0]=ROOMS[k0].nm;
   function nameRooms(){ var n=(GW.names&&GW.names())||{}; for(var k in ROOMS) ROOMS[k].nm=n[k]||NM0[k]; if(GW.applyNames) GW.applyNames(); fitTitle(); }
   // v27: 긴 홈 이름은 한 줄에 들어가게 글자를 줄임
   function fitTitle(){ var h=document.querySelector('h1'); if(!h) return; var f=9; h.style.fontSize=f+'vw'; while(h.scrollWidth>h.clientWidth+1&&f>4.5){ f-=.25; h.style.fontSize=f+'vw'; } }
   function drawRooms(){ nameRooms(); var L=homeList().filter(okRoom), n=L.length<=6?6:8, g=$('grid'), h='';
     for(var j=0;j<n;j++){ var k=L[j], r=ROOMS[k];
       if(!r){ h+='<div class="room empty"></div>'; continue; }
-      h+='<button class="room '+r.c+'" data-room="'+k+'"'+(r.u?' data-url="'+r.u+'"':'')+'><span class="ic">'+r.ic+'</span><span class="nm">'+r.nm+'</span><span class="lock">🔒 업데이트 중</span></button>'; }
+      h+='<button class="room '+r.c+'" data-room="'+k+'"'+(r.u?' data-url="'+r.u+'"':'')+(r.bg?' style="background:'+r.bg+'"':'')+'><span class="ic">'+r.ic+'</span><span class="nm">'+r.nm+'</span><span class="lock">🔒 업데이트 중</span></button>'; }
     g.className='grid'+(n===8?' g8':''); g.innerHTML=h;
     try{ showLocks(JSON.parse(localStorage.getItem('gw_locks')||'null')); }catch(e){} }
   function toast(msg,ms){ t.textContent=msg; t.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){t.classList.remove('on'); t.textContent='아직 만드는 중입니다';},ms||3000); }
@@ -265,12 +266,15 @@
   function showLocks(st){ document.querySelectorAll('.room[data-room]').forEach(function(b){
     var on=!!(st&&st.locks&&st.locks[b.getAttribute('data-room')]); b.classList.toggle('locked',on); b.classList.toggle('sup',!!(st&&st.sup)); }); }
   // v28: 게시판이 새로 생겨서, 홈 화면 방을 이미 골라 둔 사람도 빈칸이 있으면 한 번만 넣어 줌 (빼면 다시 안 넣음)
-  function addBbsOnce(st){ if(!GW.loggedIn()||pkOpen) return; var f='gw_bbs1_'+GW.name(); try{ if(localStorage.getItem(f)) return; localStorage.setItem(f,'1'); }catch(e){ return; }
-    if(!(st&&st.home&&st.home.length)) return; var L=homeList(); if(L.indexOf('bbs')>=0||L.length>=MAX||!okRoom('bbs')) return;
-    L.push('bbs'); L.sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b);}); homeKeep(L); GW.stPost('homeSet',[GW.stToken(),L]).catch(function(){}); }
+  // v29: 게시판만이 아니라 rooms.json에 addOnce인 방 모두 (표시 열쇠 gw_<방>1_<이름> — 게시판은 예전 그대로 gw_bbs1_)
+  function addNewOnce(st){ if(!GW.loggedIn()||pkOpen||!ORDER.length) return; var L=homeList(), ch=false;
+    ADD1.forEach(function(k){ var f='gw_'+k+'1_'+GW.name(); try{ if(localStorage.getItem(f)) return; localStorage.setItem(f,'1'); }catch(e){ return; }
+      if(!(st&&st.home&&st.home.length)) return; if(L.indexOf(k)>=0||L.length>=MAX||!okRoom(k)) return; L.push(k); ch=true; });
+    if(!ch) return; L.sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b);}); homeKeep(L); GW.stPost('homeSet',[GW.stToken(),L]).catch(function(){}); }
+  var lastSt=null;
   function refreshLocks(){ drawRooms(); if(GW.locks){ GW.locks().then(function(st){
     if(st&&st.home&&st.home.length&&GW.loggedIn()&&!pkOpen) homeKeep(st.home);
-    addBbsOnce(st);
+    lastSt=st; addNewOnce(st);
     drawRooms();
     showLocks(st); if(GW.loggedIn()) showMe(); }); } }
   // ── v19: 🏠 홈 화면 방 고르기 (누구나, 자기 홈 화면만. 서버에 사람마다 저장 → 다른 휴대폰에서도 같음)
@@ -289,6 +293,9 @@
     homeKeep(L); drawRooms(); pkOpen=false; $('pkSheet').classList.remove('on'); b.disabled=true;
     GW.stPost('homeSet',[GW.stToken(),L]).then(function(){ toast('✅ 홈 화면을 바꿨어요'); },function(e){ toast('이 휴대폰에만 저장했어요 ('+e.message+')',4000); }).then(function(){ b.disabled=false; }); });
   refreshLocks();
+  // v29: 방 목록 새로 받기 (오프라인이면 휴대폰에 저장해 둔 것 그대로)
+  fetch('rooms.json',{cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(d){
+    try{ localStorage.setItem('gw_rooms',JSON.stringify(d)); }catch(e){} setRooms(d); drawRooms(); if(lastSt){ addNewOnce(lastSt); drawRooms(); showLocks(lastSt); } }).catch(function(){});
   window.addEventListener('pageshow',function(e){ if(e.persisted) refreshLocks(); });
   if(GW.loggedIn()) showMe(); else showLogin();
   // 방에서 돌아왔을 때(뒤로 가기) 로그인 상태 다시 확인

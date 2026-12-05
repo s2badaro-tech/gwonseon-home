@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로)
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts)
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -6,6 +6,7 @@
 //       서비스 키는 Supabase가 이 함수에 넣어 주는 환경변수에만 있고, 코드·깃허브에는 없음.
 // 권선 기록·코일 이력은 지우는 기능이 없음 (취소도 되돌림 줄을 더함).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { LOCK_ROOMS, HOME_ROOMS, ADMIN_ROOMS, ADMIN_NOTE } from './rooms.ts'; // v88: 방 목록 = rooms.json
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const VERSION = 'sb1';
@@ -1542,9 +1543,7 @@ async function coAdmin(token: any, action: string, args: any) {
 // ═════════════════ ⚙ 설정방 (st) ═════════════════
 const SITES = { worklog: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/', coil: 'https://s2badaro-tech.github.io/gwonseon-home/coil/', home: 'https://s2badaro-tech.github.io/gwonseon-home/' };
 // v85 (2026-12-01): 방별 관리자. 작업기록·코일은 예전처럼 people 표 칸(wl_admin·coil_admin), 그 밖의 방은 app_settings 'room.admins' { 방: [person id] }.
-// 새 방에 관리자가 필요하면 여기 ADMIN_ROOMS에 한 줄만 더하면 운영자방 '방별 관리자' 칸에 저절로 나옴. 운영자는 늘 모든 방 관리자.
-const ADMIN_ROOMS: any = { worklog: '작업기록', coil: '코일 관리', bbs: '게시판' };
-const ADMIN_NOTE: any = { worklog: '기록 현황 보기, 남이 쓴 기록 고치기', coil: '입고·재고조사·라벨, 상황판 관리', bbs: '공지 고정, 게시판 관리 메뉴' };
+// v88: 새 방에 관리자가 필요하면 rooms.json 그 방 줄에 admin(하는 일 한 줄)을 넣으면 운영자방 '방별 관리자' 칸에 저절로 나옴 (ADMIN_ROOMS·ADMIN_NOTE는 rooms.ts). 운영자는 늘 모든 방 관리자.
 async function roomAdmins(): Promise<any> { const v = await getSetting('room.admins', {}); return v && typeof v === 'object' ? v : {}; }
 function admRooms(P: Person[], u: Person, ra: any) {
   const R = roles(P, u), a: string[] = [];
@@ -1571,10 +1570,8 @@ async function stGetAll(token: any) {
 }
 // v78 (2026-11-29): 방 잠금 — 업데이트 중인 방은 운영자만 들어감. 화면(auth.js)이 들어갈 때 확인
 // v81 (2026-11-30): 아직 내용 없는 자리용 방 '공사중1'~'공사중10' (wip1~wip10) — 잠금도 같이
-const LOCK_ROOMS: any = { coil: '코일 관리', worklog: '작업기록', info: '권선 자료실', board: '상황판', bbs: '게시판' }; // v84: 게시판(bbs) 방 추가
-for (let i = 1; i <= 10; i++) LOCK_ROOMS['wip' + i] = '공사중' + i;
+// v88 (2026-12-05): LOCK_ROOMS·HOME_ROOMS는 rooms.json에서 (rooms.ts). 공사중 자리는 rooms.json '빈자리'
 // v81: 사람마다 홈 화면에 보일 방 고르기 (최대 8개). app_settings 'gate.home' { person id: ['coil','worklog',...] }
-const HOME_ROOMS = ['coil', 'worklog', 'info', 'bbs'].concat(Array.from({ length: 10 }, (_, i) => 'wip' + (i + 1)));
 const HOME_MAX = 8;
 // v83 (2026-12-01): 홈 화면 이름·방 이름을 운영자가 직접 정함. app_settings 'gate.names' { title:'…', coil:'…', wip1:'…' } — 비운 칸은 기본 이름
 const NAME_DEF: any = Object.assign({ title: '권선 작업실' }, LOCK_ROOMS);

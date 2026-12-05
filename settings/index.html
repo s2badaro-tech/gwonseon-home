@@ -241,8 +241,9 @@ function show(w){
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var showLeft=false, openP={};
 // v12: 들어갈 수 있는 방 (운영자는 모든 방)
-var RM=['coil','worklog','info','board','bbs'];for(var _j=1;_j<=10;_j++)RM.push('wip'+_j);
-var RMN={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판',bbs:'게시판'};for(var _j=1;_j<=10;_j++)RMN['wip'+_j]='공사중'+_j;
+// v18 (2026-12-05): 방 목록을 여기 적지 않음 — 서버가 rooms.json으로 만든 목록(lockRooms)을 받아 씀 (새 방은 rooms.json에 한 줄)
+var RM=[],RMN={};
+function rmSet(L){if(!L)return;lkRooms=L;RM=Object.keys(L);RMN={};for(var _k in L)RMN[_k]=L[_k];}
 var draft={};
 function tags(u){var t=[];if(u.sup)t.push('운영자');else (u.adm||[]).forEach(function(k){t.push((AMN[k]||k)+' 관리자')});if(u.temp&&!u.off)t.push('임시 PIN');if(u.pause)t.push('중지');if(u.off)t.push('탈퇴');
   if(!u.sup&&!u.off&&u.deny&&u.deny.length)t.push('못 들어가는 방 '+u.deny.length);return t.join(' · ')}
@@ -267,7 +268,7 @@ function render(){
   raRender();amRender();
 }
 // v17 (2026-12-01): 방별 관리자 — 방을 펼치면 사람 이름 (✓ = 관리자). 방 목록은 서버가 줌(새 방이 생기면 저절로)
-var AM=[{k:'worklog',name:'작업기록',note:''},{k:'coil',name:'코일 관리',note:''},{k:'bbs',name:'게시판',note:''}], AMN={worklog:'작업기록',coil:'코일 관리',bbs:'게시판'}, amOpen={}, amDraft={};
+var AM=[], AMN={}, amOpen={}, amDraft={}; // v18: 서버가 줌 (rooms.json의 admin)
 function amSet(list){if(list&&list.length){AM=list;AMN={};AM.forEach(function(r){AMN[r.k]=r.name})}}
 function amPeople(){return users.filter(function(u){return !u.off&&!u.sup});}
 function amRender(){
@@ -343,7 +344,7 @@ function load(){call('getAll',[token],function(r){
   var L=function(u,t){return '<a href="'+u+'">'+t+'</a>'};
   $('links').innerHTML=L(r.sites.home,'대문')+L(r.sites.worklog,'작업기록')+L(r.sites.coil,'코일 관리');
   $('coilMail').value=r.coilMail||'';
-  eoShow(r.editOwnOnly);bkShow(r.backup);lkRooms=r.lockRooms||lkRooms;for(var _k in lkRooms)RMN[_k]=lkRooms[_k];nmShow(r.names||{},r.nameDef);lkShow(r.locks);
+  eoShow(r.editOwnOnly);bkShow(r.backup);rmSet(r.lockRooms);nmShow(r.names||{},r.nameDef);lkShow(r.locks);
   render();
   if(mustChange){$('pinTitle').textContent='임시 PIN이라 먼저 내 PIN을 정해 주세요';$('pCancel').style.display='none';$('pOld').value=pinTmp;show('pin')}else show('main');
 })}
@@ -381,7 +382,7 @@ $('mailBtn').onclick=function(){
   call('act',[token,'setCoilMail',{mail:v}],function(r){$('coilMail').value=r.coilMail||'';users=r.users;render();toast(r.msg)});
 };
 // v9: 방 잠금 — 버튼 하나로 잠금/열림
-var lkRooms={coil:'코일 관리',worklog:'작업기록',info:'권선 자료실',board:'상황판',bbs:'게시판'},lkIcon={coil:'🧵 ',worklog:'📒 ',info:'📚 ',board:'📊 ',bbs:'📋 '};for(var _i=1;_i<=10;_i++){lkIcon['wip'+_i]='🚧 ';lkRooms['wip'+_i]='공사중'+_i;}
+var lkRooms={}; // v18: 서버 lockRooms (rooms.json)
 var lkLast=null;function lkShowLast(){if(lkLast)lkShow(lkLast);}
 function lkShow(L){if(!L)return;lkLast=L;var n=0;$('locks').innerHTML=Object.keys(L).map(function(k){var on=!!L[k];if(on)n++;
   return '<button class="tb'+(on?' on':'')+'" data-room="'+k+'" data-on="'+(on?1:0)+'"><span>'+esc(lkRooms[k]||k)+'</span><span>'+(on?'잠김':'열림')+'</span></button>'}).join('');
@@ -391,6 +392,7 @@ $('locks').addEventListener('click',function(e){var b=e.target.closest('button')
   var k=b.getAttribute('data-room'),on=b.getAttribute('data-on')!=='1',nm=lkRooms[k]||k;
   if(!confirm(on?nm+' 방을 잠글까요?\n운영자만 들어가고, 다른 사람에겐 \'업데이트 중\' 안내가 나옵니다.':nm+' 방을 다시 열까요?'))return;
   call('act',[token,'setLock',{room:k,on:on}],function(r){users=r.users;render();lkShow(r.locks);toast(r.msg)})});
+// v18 (2026-12-05): 방 목록(들어갈 수 있는 방·잠금·방별 관리자)은 모두 서버가 rooms.json으로 만들어 줌. 이 화면엔 방 이름을 적지 않음
 // v17 (2026-12-01): '방별 관리자' 칸 — 사람 명단의 작업기록·코일 관리자 버튼을 밖으로 빼서 방마다 정함. 게시판 관리자도 여기서. 새 방은 서버 ADMIN_ROOMS에 더하면 저절로 나옴
 // v16 (2026-12-01): 방 목록에 게시판(bbs) — 잠금·사람별 막기·이름 바꾸기에 같이 나옴
 // v15 (2026-12-01): 홈 화면 이름·방 이름 바꾸기 (운영자만, 서버 gate.names)
@@ -400,7 +402,7 @@ function nmShow(n,def){ if(def)NMDEF=def; if(!NMDEF)return; var keys=Object.keys
   $('nmN').textContent=c?'바꾼 이름 '+c+'개':'기본 이름'; }
 $('nmSave').onclick=function(){ var o={}; [].forEach.call(document.querySelectorAll('[data-nk]'),function(el){o[el.getAttribute('data-nk')]=el.value.trim();});
   if(!confirm('이름을 저장할까요? 모든 사람 화면에 같이 바뀝니다.'))return;
-  call('act',[token,'setNames',{names:o}],function(r){users=r.users;lkRooms=r.lockRooms||lkRooms;for(var _k in lkRooms)RMN[_k]=lkRooms[_k];nmShow(r.names||{});render();toast(r.msg);
+  call('act',[token,'setNames',{names:o}],function(r){users=r.users;rmSet(r.lockRooms);nmShow(r.names||{});render();toast(r.msg);
     try{var c=JSON.parse(localStorage.getItem('gw_locks')||'{}');c.names=r.names;localStorage.setItem('gw_locks',JSON.stringify(c));}catch(e){} lkShowLast();}); };
 function eoShow(on){$('eo0').className='tb'+(on?'':' on');$('eo1').className='tb'+(on?' on':'')}
 $('eo0').onclick=function(){if(confirm('누구나 남의 작업기록을 고칠 수 있게 할까요?'))call('act',[token,'setEditOwnOnly',{on:false}],function(r){users=r.users;render();eoShow(r.editOwnOnly);toast(r.msg)})};

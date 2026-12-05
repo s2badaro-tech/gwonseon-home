@@ -1,9 +1,15 @@
 // 권선 작업실 대문 (깃허브 시험판) - 화면 파일을 휴대폰에 저장해 두고 바로 띄움.
 // 화면을 먼저 보여주고, 뒤에서 새 버전을 받아 다음 번에 씀.
-var CACHE = 'gate-v30';
-var FILES = ['./', './index.html', './auth.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './info/', './bbs/'];
+var CACHE = 'gate-v31';
+// v31 (2026-12-05): 방 화면 주소는 rooms.json에서 — offline이 gate(기본)인 방은 여기 같이 저장. own = 방에 따로 sw.js, none = 저장 안 함
+var FILES = ['./', './index.html', './auth.js', './rooms.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+function roomFiles() {
+  return fetch('./rooms.json', { cache: 'reload' }).then(function (r) { return r.json(); }).then(function (d) {
+    return (d.rooms || []).filter(function (r) { return r && r.key && (r.offline || 'gate') === 'gate'; }).map(function (r) { return './' + r.key + '/'; });
+  }).catch(function () { return []; });
+}
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }));
+  e.waitUntil(Promise.all([caches.open(CACHE), roomFiles()]).then(function (a) { return a[0].addAll(FILES.concat(a[1]).map(function (f) { return new Request(f, { cache: 'reload' }); })); }));
   self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {

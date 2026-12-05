@@ -1,0 +1,22 @@
+{
+  "설명": "방 목록 — 이 파일 하나만 고치면 대문·운영자방(잠금·방 고르기·들어갈 수 있는 방·방별 관리자·이름 바꾸기)·서버·로그인(auth.js)·오프라인 저장(sw.js)이 모두 따라감. 새 방은 rooms 끝에 한 줄. key는 방 폴더 이름(영어)이고 한 번 정하면 바꾸지 말 것(사람별 설정이 key로 저장됨). 이 파일을 고치면 서버도 다시 묶어 배포해야 서버 쪽 목록이 바뀜.",
+  "칸 뜻": {
+    "key": "방 열쇠 = 폴더 이름 (예: bbs → /bbs/)",
+    "name": "기본 이름 (운영자방에서 바꾼 이름이 있으면 그게 먼저)",
+    "icon": "대문 칸 그림",
+    "color": "대문 칸 색",
+    "home": "false면 대문 홈 화면 방 고르기에 안 나옴 (상황판처럼 PC용). 빼면 나옴",
+    "start": "true면 처음 쓰는 사람 홈 화면에 기본으로 놓임",
+    "addOnce": "true면 이미 홈 화면 방을 골라 둔 사람에게도 빈칸이 있으면 한 번만 넣어 줌 (빼면 다시 안 넣음). 새 방 만들 때 씀",
+    "admin": "이 방에 관리자를 둘 때 관리자가 하는 일 한 줄 → 운영자방 '방별 관리자' 칸에 저절로 나옴. 없으면 관리자 없음",
+    "offline": "gate = 대문 오프라인 저장에 같이 넣음(기본), own = 방에 따로 sw.js 있음, none = 오프라인 저장 안 함"
+  },
+  "rooms": [
+    { "key": "coil",    "name": "코일 관리",   "icon": "🧵", "color": "#d9730d", "start": true, "admin": "입고·재고조사·라벨, 상황판 관리", "offline": "own" },
+    { "key": "worklog", "name": "작업기록",    "icon": "📒", "color": "#1f6fb2", "start": true, "admin": "기록 현황 보기, 남이 쓴 기록 고치기", "offline": "own" },
+    { "key": "info",    "name": "권선 자료실", "icon": "📚", "color": "#2e7d32", "start": true },
+    { "key": "board",   "name": "상황판",      "icon": "📊", "color": "#455a64", "home": false, "offline": "none" },
+    { "key": "bbs",     "name": "게시판",      "icon": "📋", "color": "#5b4bb7", "start": true, "addOnce": true, "admin": "공지 고정, 게시판 관리 메뉴" }
+  ],
+  "빈자리": { "count": 10, "name": "공사중", "icon": "🚧", "start": 2 }
+}

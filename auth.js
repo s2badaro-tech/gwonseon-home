@@ -1,4 +1,4 @@
-// 권선 작업실 공통 로그인 v9 (2026-12-01, 게시판 방 bbs 잠금·막기) / v8 (2026-12-01, 운영자가 정한 홈·방 이름) / v7 (2026-11-30, 사람마다 못 들어가는 방) / v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
+// 권선 작업실 공통 로그인 v10 (2026-12-05, 방 열쇠를 폴더 이름에서 — 방 목록은 rooms.json) / v9 (2026-12-01, 게시판 방 bbs 잠금·막기) / v8 (2026-12-01, 운영자가 정한 홈·방 이름) / v7 (2026-11-30, 사람마다 못 들어가는 방) / v6 (2026-11-29, 방 잠금) / v5 (2026-11-29, 뒤로가기 정리) / v4 (2026-11-27, Supabase) — 대문·작업기록·코일 관리·설정방이 함께 씀
 // 이름 + PIN을 한 번 넣으면 Supabase 서버에서 출입증 하나를 받아, 세 방이 같은 출입증을 씀.
 // PIN 자체는 저장하지 않습니다.
 (function () {
@@ -110,7 +110,14 @@
   // ───── v6 (2026-11-29) 방 잠금 ─────
   // 운영자가 ⚙ 운영자 메뉴에서 '업데이트 중'으로 잠근 방은 운영자만 들어감.
   // 대문 칸을 눌러도, 주소(/coil/ 등)로 바로 들어와도 이 파일이 확인해서 안내 화면을 덮음.
-  var ROOM = (location.pathname.match(/\/(coil|worklog|info|board|bbs)\/?/) || [])[1] || '';
+  // v10 (2026-12-05): 방 이름 목록을 여기 적지 않음 — 이 파일(auth.js)이 있는 곳 바로 아래 폴더 이름이 방 열쇠 (/bbs/ → bbs).
+  //   새 방 폴더를 만들고 rooms.json에 한 줄 넣으면 잠금·막기·이름 바꾸기가 저절로 먹음. 운영자방(settings)은 방이 아님.
+  var ROOM = (function () {
+    var base = '/'; try { var cs = document.currentScript; if (cs && cs.src) base = new URL('.', cs.src).pathname; } catch (e) {}
+    var p = location.pathname, rest = p.indexOf(base) === 0 ? p.slice(base.length) : '';
+    var k = (rest.match(/^([A-Za-z0-9_-]+)\//) || [])[1] || '';
+    return k === 'settings' ? '' : k;
+  })();
   // v7: 운영자가 명단에서 '못 들어가는 방'으로 정한 방 (운영자는 막지 않음)
   GW.deniedNow = function (room) { var c = lockCache(); return !c.sup && !!(c.deny && c.deny.indexOf(room) >= 0); };
   GW.room = ROOM;
