@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -229,7 +229,7 @@ async function wlKinds() {
 async function getConfig(token: any) {
   let m: Me;
   try { m = await me(token, 'wl'); } catch (_e) { return { login: true }; }
-  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), cables: await wlCables(), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
+  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), cables: await wlCables(), optOff: await getSetting('wl.optOff', null), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
 }
 // v70: 작업기록 선경 확인용 = 코일 앱에 등록된 규격 목록 그대로 (코일 관리 화면에서 고치면 여기도 같이 바뀜, 따로 관리 안 함)
 async function wlCoilSpecs() {
@@ -546,9 +546,9 @@ const WL_ADMIN: any = {
   getLists: async () => ({ hidden: await getSetting('wl.hidden', []), lists: await getSetting('wl.lists', {}) }),
   // v93 (12-05): 기록하기 칸 보이기·숨기기 화면. 모든 칸(숨긴 것 포함)과 지금 숨긴 목록을 줌. 숨겨도 저장된 값은 그대로 남음
   getFields: async () => {
-    const out: any = {};
-    Object.keys(KINDS).forEach((k) => { out[k] = { title: KINDS[k].title, tag: k === 'motor' ? '모터:' : '코일:', fields: KINDS[k].fields.filter((f: any) => (FORM_GONE[k] || []).indexOf(f[0]) < 0).map((f: any) => [f[0], f[1]]) }; });
-    return { kinds: out, hidden: await getSetting('wl.hidden', []) };
+    const out: any = {}, lists: any = await getSetting('wl.lists', {}); // v94: 버튼 값도 같이 (선택목록 고친 것 반영)
+    Object.keys(KINDS).forEach((k) => { out[k] = { title: KINDS[k].title, tag: k === 'motor' ? '모터:' : '코일:', fields: KINDS[k].fields.filter((f: any) => (FORM_GONE[k] || []).indexOf(f[0]) < 0).map((f: any) => { const l = lists[(k === 'motor' ? '모터:' : '코일:') + f[1]] || lists[f[1]]; return [f[0], f[1], f[2], l && l.length ? l : (f[3] || [])]; }) }; });
+    return { kinds: out, hidden: await getSetting('wl.hidden', []), optOff: await getSetting('wl.optOff', null) };
   },
   setHidden: async (m: Me, a: any) => {
     const hidden = (Array.isArray(a.hidden) ? a.hidden : []).map((x: any) => String(x).replace(/\s*:\s*/, ':').trim().slice(0, 80)).filter(String);
@@ -556,6 +556,15 @@ const WL_ADMIN: any = {
     await putSetting('wl.hidden', hidden);
     await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '기록하기 숨긴 칸', before: (oldH || []).join(', ').slice(0, 5000), after: hidden.join(', ').slice(0, 5000) }));
     return { hidden };
+  },
+  // v94 (12-05 경선 님): 기록하기 버튼 값 하나씩 숨기기. { motor: { poles: ['10','12'] } } — 숨겨도 직접 적기·옛 기록은 그대로
+  setOptOff: async (m: Me, a: any) => {
+    const v: any = {}, src = a && a.off && typeof a.off === 'object' ? a.off : {};
+    Object.keys(KINDS).forEach((k) => { const o = src[k]; v[k] = {}; if (!o || typeof o !== 'object') return;
+      KINDS[k].fields.forEach((f: any) => { const L = o[f[0]]; if (Array.isArray(L) && L.length) v[k][f[0]] = L.map((x: any) => String(x).slice(0, 40)).slice(0, 100); }); });
+    const old = await getSetting('wl.optOff', null); await putSetting('wl.optOff', v);
+    await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '기록하기 숨긴 버튼', before: JSON.stringify(old).slice(0, 5000), after: JSON.stringify(v).slice(0, 5000) }));
+    return { optOff: v };
   },
   setLists: async (m: Me, a: any) => {
     const hidden = a.hidden === undefined ? await getSetting('wl.hidden', []) : String(a.hidden || '').split(/\n/).map((x) => x.trim()).filter(String); // v93: 숨길 칸은 새 화면에서, 여기선 안 보내면 그대로

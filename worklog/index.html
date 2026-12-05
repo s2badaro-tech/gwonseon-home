@@ -193,6 +193,11 @@
   .vrow button { padding:6px 10px; font-size:14px; border:1px solid #bbb; background:#fff; color:#888; border-radius:8px; }
   .vrow button.on { border-color:var(--pri); color:var(--pri); font-weight:700; }
   .vkind { margin:10px 0 2px; font-weight:700; }
+  /* v63: 버튼 값 보이기·숨기기 */
+  .orow { border-top:1px solid #eef1f5; padding:8px 0; font-size:15px; }
+  .orow .ob { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .orow .ob button { min-width:52px; padding:6px 10px; font-size:15px; border:1px solid var(--pri); background:#fff; color:var(--pri); font-weight:700; border-radius:8px; }
+  .orow .ob button.off { border-color:#ccc; color:#aaa; font-weight:400; text-decoration:line-through; }
   /* v43: 관리자 확인할 기록 */
   #tabAdmin { position:relative; }
   .cbadge { position:absolute; top:2px; right:2px; min-width:20px; padding:0 5px; border-radius:10px; background:#c62828; color:#fff; font-size:12px; font-weight:700; line-height:20px; text-align:center; }
@@ -380,6 +385,7 @@ if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', fun
 <script>
 // v61 (2026-12-05): 리드수 → 'Lead선(가닥)'(버튼 3·6, 9는 직접), 옆에 '케이블 사이즈' 칸 + 추천(관리자 '현장 케이블 사이즈' 목록에서만), SW worklog-v42
 // v62 (2026-12-05 경선 님): 케이블 사이즈 버튼 목록 뺌, 칸 이름 '케이블사이즈(현장보유기준)', 밑에 계산 과정 숫자로 추천, 관리자 목록은 사이즈만, 관리 탭 '기록하기 칸 보이기·숨기기' 고르는 화면, SW worklog-v43
+// v63 (2026-12-05 경선 님): 관리 탭 '기록하기 버튼 보이기 · 숨기기' — 칸마다 버튼 값을 하나씩 숨김(서버 wl.optOff). 처음엔 아래 HIDE_OPTS가 기본, SW worklog-v44
 // ───── 기본 상태 ─────
 var CFG = null, kind = 'motor', findKind = 'all', editId = null, photo = null;
 var cache = { motor: null, coil: null };
@@ -543,11 +549,13 @@ function numOpts(o) { return o.length && o.every(function (x) { return /^[0-9.\/
 function pitchFix(el) { var v = el.value.trim(); if (/^\d+$/.test(v) && Number(v) > 1) { el.value = '1-' + v; saveDraft(); } }
 // v49: 기록하기 버튼에서만 뺀 보기 (거의 안 씀). 직접 적으면 되고, 옛 기록 값·찾아보기에는 그대로 남음
 var HIDE_OPTS = { motor: { poles: ['10', '12'], volt: ['3300', '6600'], wireKind: ['기타'], leads: ['9'] } }; // v61: Lead선 9는 직접 입력
+function optOffAll() { return CFG && CFG.optOff && typeof CFG.optOff === 'object' ? CFG.optOff : HIDE_OPTS; }
 function buildForm() {
   var fs = orderFields(CFG.kinds[kind].fields), h = '';
   fs.forEach(function (f) {
     var key = f[0], lab = f[1], typ = f[2], opts = f[3] || [];
-    if (HIDE_OPTS[kind] && HIDE_OPTS[kind][key]) opts = opts.filter(function (o) { return HIDE_OPTS[kind][key].indexOf(String(o)) < 0; });
+    var OFF = optOffAll(); // v63: 관리자가 고른 숨긴 버튼 (아직 안 골랐으면 HIDE_OPTS)
+    if (OFF[kind] && OFF[kind][key]) opts = opts.filter(function (o) { return OFF[kind][key].indexOf(String(o)) < 0; });
     var halfLead = key === 'leads' && fs.some(function (x) { return x[2] === 'cable'; }); // v61: Lead선 | 케이블 사이즈 한 줄
     var wide = halfLead ? '' : (typ === 'area' || typ === 'wire' || typ === 'pick' || typ === 'slots' || typ === 'pitch' || typ === 'step' || key === 'model' || key === 'bobbin' || key === 'memo') ? ' wide' : '';
     var cond = f[4] ? ' data-when="' + esc(f[4].when) + '" data-is="' + esc(f[4].is) + '"' : '';
@@ -1439,6 +1447,7 @@ var ADMIN_SECTIONS = [
   { title: '현장 케이블 사이즈', render: admCables }, // v61
   { title: '엑셀 · 사진 폴더', render: admLinks },
   { title: '기록하기 칸 보이기 · 숨기기', note: '운영자만', owner: true, render: admFields }, // v62
+  { title: '기록하기 버튼 보이기 · 숨기기', note: '운영자만', owner: true, render: admOpts }, // v63
   { title: '버튼 목록', note: '운영자만', owner: true, render: admListsBox }
 ];
 // v43: 확인할 기록 = 경고가 뜬 채 저장했거나(가닥수 20 이상·현장에 없는 코일) 버튼에 없는 숫자를 직접 친 기록.
@@ -1680,6 +1689,38 @@ function visSave() {
   b.disabled = true;
   adm('setHidden', { hidden: list }).then(function () {
     ls(LS.cfg, null); toast('✅ 저장했습니다. 기록하기에 바로 반영됩니다', 3000); start();
+  }).catch(function (e) { toast('⚠️ ' + e, 4000); }).then(function () { b.disabled = false; });
+}
+// v63 (12-05 경선 님): 기록하기 칸의 버튼 값(극수 2·4·6…, 전압 220·380·440…)을 하나씩 보이기/숨기기. 누르면 바뀌고 [저장]
+var OPTV = null;
+function admOpts(el) {
+  adm('getFields').then(function (r) {
+    var cur = r.optOff && typeof r.optOff === 'object' ? r.optOff : HIDE_OPTS;
+    OPTV = { off: JSON.parse(JSON.stringify(cur || {})) };
+    var h = '<div class="note">회색 줄 그은 버튼은 기록하기에 안 나와요. 숨겨도 직접 적을 수 있고 옛 기록은 그대로예요.</div>';
+    Object.keys(r.kinds).forEach(function (k) {
+      var K = r.kinds[k], rows = K.fields.filter(function (f) { return ['pick', 'select', 'list'].indexOf(f[2]) >= 0 && f[3] && f[3].length; });
+      if (!rows.length) return; h += '<div class="vkind">' + esc(showTitle(K.title)) + '</div>';
+      rows.forEach(function (f) {
+        var off = (OPTV.off[k] && OPTV.off[k][f[0]]) || [];
+        h += '<div class="orow"><div>' + esc(f[1]) + '</div><div class="ob">' + f[3].map(function (o) { return '<button type="button" class="' + (off.indexOf(String(o)) >= 0 ? 'off' : '') + '" data-k="' + esc(k) + '" data-f="' + esc(f[0]) + '" data-v="' + esc(o) + '" onclick="optToggle(this)">' + esc(o) + '</button>'; }).join('') + '</div></div>';
+      });
+    });
+    h += '<button class="btn sub" id="optSave" style="margin-top:8px" onclick="optSave()">💾 저장하고 바로 반영</button>';
+    el.innerHTML = h;
+  }).catch(admErr(el));
+}
+function optToggle(b) {
+  var k = b.getAttribute('data-k'), f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
+  OPTV.off[k] = OPTV.off[k] || {}; var L = OPTV.off[k][f] = OPTV.off[k][f] || [], i = L.indexOf(v);
+  if (i >= 0) L.splice(i, 1); else L.push(v);
+  if (!L.length) delete OPTV.off[k][f];
+  b.classList.toggle('off', i < 0);
+}
+function optSave() {
+  var b = document.getElementById('optSave'); b.disabled = true;
+  adm('setOptOff', { off: OPTV.off }).then(function (r) {
+    if (CFG) CFG.optOff = r.optOff; ls(LS.cfg, null); toast('✅ 저장했습니다. 기록하기에 바로 반영됩니다', 3000); start();
   }).catch(function (e) { toast('⚠️ ' + e, 4000); }).then(function () { b.disabled = false; });
 }
 function admListsBox(el) {
