@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -1112,6 +1112,22 @@ async function board(token: any) {
   mon.rows.forEach((r: any) => { r.avg6 = r2((u6[r.spec + '|' + r.kind] || 0) / 6); r.cover6 = r.avg6 > 0 ? Math.round(r.stock / r.avg6 * 10) / 10 : null; });
   return { at: nowStr(), month, me: { name: m.name, admin: m.admin, owner: m.owner }, inrollTypes: (await coTypes()).filter((t) => t.spec).map((t) => ({ type: t.name, spec: t.spec, unit: t.unit, safety: t.alert })), stock, monthly: mon, daily: Object.keys(daily).map((d) => ({ d, used: daily[d].used, test: daily[d].test })), recent, stk, cfg, types: m.admin ? await coTypes() : [], mail: m.admin ? String((await coSet()).mail || '') : null };
 }
+async function stockByDay(days: string[], S: any, T: any[], tSpec: any) {
+  const C = (await readCoils(T)).filter((c) => String(c.kind).toUpperCase() !== TEST_KIND), info: any = {};
+  C.forEach((c) => { const rn = c.kind === '인롤' || tSpec[c.type] ? c.type : ''; info[c.no] = rn ? { key: '인롤|' + rn, kind: '인롤', spec: rn } : { key: c.kind + '|' + c.spec, kind: c.kind, spec: c.spec }; });
+  const end = days[days.length - 1] + '~', mv: any[] = [];
+  for (let off = 0; ; off += 1000) { const r: any[] = await q(db.from('coil_moves').select('id,at,no,delta,cancel_of').lt('at', end).order('seq').range(off, off + 999)); mv.push(...r); if (r.length < 1000) break; }
+  const gone: any = {}; mv.forEach((m) => { if (m.cancel_of) { gone[m.cancel_of] = 1; gone[m.id] = 1; } });
+  const rem: any = {}, out: any = {}, emptyKg = Number(S.emptyKg) || 0;
+  const live = mv.filter((m) => !gone[m.id] && info[String(m.no).toUpperCase()] && isFinite(num(m.delta))).sort((x, y) => (String(x.at) < String(y.at) ? -1 : String(x.at) > String(y.at) ? 1 : 0));
+  let i = 0;
+  days.forEach((d) => {
+    const de = d + '~';
+    while (i < live.length && String(live[i].at) < de) { const n = String(live[i].no).toUpperCase(); rem[n] = (rem[n] || 0) + num(live[i].delta); i++; }
+    Object.keys(rem).forEach((n) => { const f = info[n], v = rem[n] > emptyKg ? rem[n] : 0; const o = out[f.key] = out[f.key] || { kind: f.kind, spec: f.spec, d: {} }; o.d[d] = r2((o.d[d] || 0) + v); });
+  });
+  return Object.keys(out).map((k) => out[k]);
+}
 // v69: 포스코 등록표 = 한 주(월~일) 날짜별 × 코일 규격별 사용량(kg). 취소된 사용은 뺌. 시험(TEST)은 test=true일 때만(그때는 시험 것만)
 async function usageWeek(token: any, a: any) {
   await me(token, 'co'); a = a || {};
@@ -1149,7 +1165,11 @@ async function usageWeek(token: any, a: any) {
     stock[key] = r2((stock[key] || 0) + num(s.total)); if (!all[key]) all[key] = { kind: rn ? '인롤' : s.kind, spec: rn || s.spec };
   });
   const unused = Object.keys(all).filter((k) => !used[k]).map((k) => ({ kind: all[k].kind, spec: all[k].spec, stock: stock[k] || 0 }));
-  return { days, used: Object.keys(used).map((k) => Object.assign(used[k], { stock: stock[k] || 0 })), unused, test };
+  // v96 (12-05): 날짜별 재고 = 그날 끝났을 때 남은 양(kg). 타래마다 그날까지의 기록(등록·입고·사용·무게 맞추기·재고조사 보정)을 더함.
+  //   취소된 기록과 취소 줄은 둘 다 뺌(처음부터 없던 것처럼) → 등록 취소한 타래는 0. 다 쓴 타래(남은 양 ≤ 소진 기준)는 0 = 지금 재고 계산과 같음.
+  //   등록대기·미등록 라벨은 지금 재고처럼 안 셈. 타래의 규격·종류는 지금 값으로 묶음. 오늘 줄 = 지금 재고와 같아야 함.
+  const stockDays = test ? [] : await stockByDay(days, S, T, tSpec);
+  return { days, used: Object.keys(used).map((k) => Object.assign(used[k], { stock: stock[k] || 0 })), unused, test, stockDays };
 }
 // v73: 보관 장소 순서 — '3번 선반 B' → [3, B], 작업대는 선반 뒤, 장소 없음은 맨 끝
 function locKey(l: any) {
