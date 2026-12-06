@@ -470,20 +470,23 @@ tr.sub td{background:#fafbfd;font-size:14px}
       <div style="height:10px"></div>
       <button class="btn" id="lbGo">라벨 화면 열기</button>
     </div></details>
-    <details class="asec"><summary>부족 알림 기준</summary><div class="in">
-      <div class="muted">남은 무게 합계가 이보다 적으면 빨간색으로 올라오고 메일이 갑니다. 메일 받는 사람은 대문 ⚙에서.</div>
-      <div id="typeRows" style="margin-top:6px"></div>
-      <div style="height:8px"></div>
-      <button class="btn" id="typeSave">알림 기준 저장</button>
-    </div></details>
     <details class="asec" id="spaCard"><summary>일반 환선 규격별 부족 알림</summary><div class="in">
       <div class="muted" id="spaNote">규격마다 기준 무게. 다 써도 규격은 남고 0kg으로 부족 표시됩니다.</div>
+      <div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>환선 공통 기준</b> <span class="muted">(아래 표에서 기준을 비워 둔 규격에 씀)</span>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><input id="spaCom" style="width:110px" inputmode="decimal"><span>kg 아래면 알림</span>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap"><input type="checkbox" id="spaComNone" style="width:auto"> 알림 없음</label></div></div>
       <div class="chips" id="spaKinds"></div>
       <div id="spaRows" style="margin-top:8px"><div class="muted">불러오는 중…</div></div>
       <div style="display:flex;gap:8px;margin-top:10px"><input id="spaNew" inputmode="decimal" placeholder="새 규격 (예: 0.47)"><button class="btn gray sm" id="spaAdd">＋ 규격 추가</button></div>
       <div class="muted" style="margin-top:4px">규격이 바뀌면: 새 규격을 추가하고 옛 규격은 ‘쉼’으로. 옛 타래·기록은 그대로 남습니다.</div>
       <div style="height:8px"></div>
       <button class="btn" id="spaSave">규격별 기준 저장</button>
+    </div></details>
+    <details class="asec"><summary>인롤 부족 알림 기준</summary><div class="in">
+      <div class="muted">인롤 종류마다 남은 무게 합계가 이보다 적으면 빨간색·메일. 메일 받는 사람은 대문 ⚙에서.</div>
+      <div id="typeRows" style="margin-top:6px"></div>
+      <div style="height:8px"></div>
+      <button class="btn" id="typeSave">알림 기준 저장</button>
     </div></details>
     <details class="asec"><summary>선종과 규격 버튼</summary><div class="in">
       <div class="muted">코일 등록 화면의 선종·규격 버튼. 이름을 바꾸면 그 타래도 같이 바뀝니다.</div>
@@ -651,7 +654,7 @@ function renderKindAdmin() {
 }
 function kindRow(k, specs) {
   return '<div class="it" data-kind="' + esc(k) + '" style="padding:8px 0;border-bottom:1px solid var(--line)"><label style="margin-top:0">선종 이름</label><input class="kName" value="' + esc(k) + '">' +
-    (k === '인롤' ? '<div class="muted" style="margin-top:4px">인롤 규격은 위 ‘부족 알림 기준’에서 정합니다.</div>' :
+    (k === '인롤' ? '<div class="muted" style="margin-top:4px">인롤 규격은 위 ‘인롤 부족 알림 기준’에서 정합니다.</div>' :
       '<label>규격 버튼 (쉼표로)</label><textarea class="kSpecs" rows="2" style="width:100%;font-size:16px">' + esc(specs) + '</textarea>') + '</div>';
 }
 $('kindAdd').onclick = function () { $('kindRows').insertAdjacentHTML('beforeend', kindRow('', '')); };
@@ -704,8 +707,10 @@ function renderTypes() {
   $('aInroll').innerHTML = l.filter(function (t) { return t.spec; }).length ? '<span class="muted" style="align-self:center">인롤:</span>' + l.filter(function (t) { return t.spec; }).map(function (t) { return '<button type="button" style="border-color:var(--org);color:var(--org);font-weight:700" data-ir="' + esc(t.name) + '">' + esc(t.name.replace(/^인롤\s*/, '')) + '</button>'; }).join('') : '';
   setATare();
   $('eType').innerHTML = l.map(function (t) { return '<option>' + esc(t.name) + '</option>'; }).join('');
-  $('typeRows').innerHTML = l.map(function (t, i) {
-    var ir = t.name !== '일반 환선';
+  var lr = l.filter(function (t) { return t.name !== '일반 환선'; });   // v88: 환선 공통 기준은 '일반 환선 규격별 부족 알림' 칸으로 옮김
+  $('typeRows').innerHTML = lr.length ? '' : '<div class="muted">인롤 종류가 없습니다.</div>';
+  if (lr.length) $('typeRows').innerHTML = lr.map(function (t, i) {
+    var ir = true;
     return '<div class="it" data-type="' + esc(t.name) + '" style="padding:8px 0;border-bottom:1px solid var(--line)">' + (ir ?
       '<label style="margin-top:0">이름</label><input class="tName" value="' + esc(t.name) + '">' +
       '<div style="display:flex;gap:10px"><div style="flex:1"><label>규격</label><input class="tSpec" value="' + esc(t.spec || '') + '"></div>' +
@@ -762,18 +767,26 @@ $('typeSave').onclick = function () {
     if (rows[i].unit !== undefined && rows[i].unit !== '' && !(n(rows[i].unit) > 0)) return toast(rows[i].name + ': 1대당 무게를 숫자로 넣어 주세요.');
     if (rows[i].alert !== '' && !(n(rows[i].alert) > 0)) return toast(rows[i].name + ': 알림 무게를 숫자로 넣거나 ‘알림 없음’을 켜 주세요.');
   }
+  if (!rows.length) return toast('인롤 종류가 없습니다.');
   admin('setTypes', { rows: rows }).then(function (l) { INIT.types = l; A_TYPE = '일반 환선'; renderTypes(); toast('알림 기준을 저장했습니다'); refreshStock(); }, function () {});
 };
 // v86 (2026-12-03): 코일 사용 화면 'QR 찍기' 위 [코일 사용]/[타래 보기] 줄은 평소엔 숨김 — 타래 하나를 열었을 때만 보임 (돌아가기용)
 // v85 (2026-12-03): 관리 탭에 '타래별 사용 기록' 칸 — 타래 번호로 누가·언제·몇 kg 썼는지(처음 등록 빼고, 마지막 사용 먼저)·고친 내역. 읽기만
 // v84 (2026-12-03): 코일 등록 화면의 '코일 등록 순서' 설명을 접이식으로 (기본 접힘)
+// v88 (2026-12-06): '환선 공통 기준'을 '부족 알림 기준' 칸에서 빼서 이 칸 맨 위로 합침 (같은 값 coil_types '일반 환선' alert, setTypes). 남은 '부족 알림 기준' 칸은 '인롤 부족 알림 기준'
 // v83 (2026-12-03): 일반 환선 규격별 부족 알림 — 규격마다 기준 무게(빈칸 = 공통 기준, 0 = 알림 안 함), 규격 추가, 쉼(비활성)/다시 사용. 지우는 것 없음
 var SPA = null, SPA_K = '';
 function spaLoad() { admin('specAlerts').then(function (r) { SPA = r; spaDraw(); }, function () { $('spaRows').innerHTML = '<div class="muted">불러오지 못했습니다.</div>'; }); }
 $('spaCard').addEventListener('toggle', function () { if (this.open) spaLoad(); });
 function spaBase() { return !SPA || SPA.blank === 'none' || SPA.common == null ? '알림 없음' : SPA.common + 'kg'; }
+function spaComDraw() {
+  var c = SPA ? SPA.common : null, none = c == null;
+  $('spaCom').value = none ? '' : c; $('spaCom').disabled = none; $('spaCom').placeholder = none ? '알림 없음' : ''; $('spaComNone').checked = none;
+}
+$('spaComNone').onchange = function () { $('spaCom').disabled = this.checked; $('spaCom').placeholder = this.checked ? '알림 없음' : ''; if (!this.checked && !$('spaCom').value) $('spaCom').value = 50; };
 function spaDraw() {
   var r = SPA; if (!r) return; if (r.kinds.indexOf(SPA_K) < 0) SPA_K = r.kinds[0] || '';
+  spaComDraw();
   $('spaNote').textContent = '이 무게보다 적으면 빨간색·메일. 빈칸 = 공통 기준(' + spaBase() + '), 0 = 알림 안 함. 다 써도 규격은 남고 0kg으로 부족 표시.';
   $('spaKinds').innerHTML = r.kinds.map(function (k) { var c = r.rows.filter(function (x) { return x.kind === k && x.low; }).length; return '<button type="button" data-k="' + esc(k) + '"' + (k === SPA_K ? ' class="on"' : '') + '>' + esc(k) + (c ? ' <span style="color:var(--red)">●' + c + '</span>' : '') + '</button>'; }).join('');
   var L = r.rows.filter(function (x) { return x.kind === SPA_K; }).sort(function (a, b) { return n(a.spec) - n(b.spec); });
@@ -785,7 +798,7 @@ function spaDraw() {
   }).join('') + '</table>' : '<div class="muted">등록된 규격이 없습니다.</div>') +
     (off.length ? '<div class="muted" style="margin-top:10px">쉬는 규격 (등록 버튼·알림에서 빠짐, 기록은 그대로)</div><div class="chips">' + off.map(function (x) { return '<button type="button" data-on="' + esc(x.spec) + '">' + esc(x.spec) + (x.total ? ' · ' + r2(x.total) + 'kg' : '') + ' ↩ 다시 사용</button>'; }).join('') + '</div>' : '');
 }
-function spaSend(rows, m) { return admin('setSpecAlerts', { rows: rows }).then(function (r) { SPA = r; INIT.specsBy = r.specsBy; renderKinds(); spaDraw(); toast(m); refreshStock(); }, function () {}); }
+function spaSend(rows, m) { return admin('setSpecAlerts', { rows: rows }).then(function (r) { SPA = r; INIT.specsBy = r.specsBy; renderKinds(); spaDraw(); if (m) toast(m); refreshStock(); }, function () {}); }
 $('spaKinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) { SPA_K = b.dataset.k; spaDraw(); } };
 $('spaRows').onclick = function (e) {
   var b = e.target.closest('[data-off]'), c = e.target.closest('[data-on]');
@@ -800,8 +813,13 @@ $('spaSave').onclick = function () {
   var rows = [], bad = '';
   [].forEach.call($('spaRows').querySelectorAll('[data-sp]'), function (el) { var v = el.value.trim(); if (v !== '' && !(n(v) >= 0)) bad = el.dataset.sp; if (v !== el.dataset.own) rows.push({ kind: SPA_K, spec: el.dataset.sp, alert: v }); });
   if (bad) return toast(bad + 'mm: 기준을 숫자로 넣거나 비워 두세요.');
-  if (!rows.length) return toast('바뀐 것이 없습니다.');
-  spaSend(rows, '규격별 기준 ' + rows.length + '개 저장');
+  var cv = $('spaComNone').checked ? '' : $('spaCom').value.trim(), co = SPA && SPA.common != null ? String(SPA.common) : '';
+  if (cv !== '' && !(n(cv) > 0)) return toast('환선 공통 기준을 숫자로 넣거나 ‘알림 없음’을 켜 주세요.');
+  var comCh = cv !== co && !(cv !== '' && co !== '' && n(cv) === n(co));
+  if (!rows.length && !comCh) return toast('바뀐 것이 없습니다.');
+  (comCh ? admin('setTypes', { rows: [{ old: '일반 환선', name: '일반 환선', alert: cv }] }).then(function (l) { INIT.types = l; renderTypes(); }) : Promise.resolve())
+    .then(function () { return admin(rows.length ? 'setSpecAlerts' : 'specAlerts', { rows: rows }).then(function (r) { SPA = r; if (r.specsBy) { INIT.specsBy = r.specsBy; renderKinds(); } spaDraw(); refreshStock(); }); })
+    .then(function () { toast((comCh ? '공통 기준' : '') + (comCh && rows.length ? ' · ' : '') + (rows.length ? '규격별 기준 ' + rows.length + '개' : '') + ' 저장'); }, function () {});
 };
 function renderBobbins() { bobChips('aBob', 'aTare', function () { aPrev(); }); bobChips('tbBob', 'tbKg', function () { uPrev(); updPrev(); }); bobChips('tmBob', 'tmKg'); $('bobTxt').value = INIT.bobbinTxt || ''; }
 
@@ -2229,7 +2247,7 @@ function renderStock(list) {
         return '<div style="display:flex;justify-content:space-between;gap:6px;padding:6px 0' + (c.status === '소진' ? ';opacity:.5' : '') + '"><a href="#" data-coil="' + esc(c.no) + '"><b>' + esc(c.no) + '</b></a>' + (c.no === fu ? '<span class="tag" style="border:2px solid var(--pri);color:var(--pri)">먼저 쓰기</span>' : '') + '<span><b>' + c.rem + 'kg</b></span><span class="muted">📍' + esc(c.loc || '선반 없음') + ' ' + (c.status === '소진' ? '소진' : '') + '</span></div>';
       }).join('') +
         '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn sm ' + (s.order ? 'gray' : '') + '" data-order="' + esc(k) + '" data-done="' + (s.order ? '0' : '1') + '">' + (s.order ? '발주완료 풀기' : '✅ 발주완료 표시') + '</button>' +
-        (ME.admin ? '<span class="muted">알림 무게는 ⚙️관리 → 부족 알림 무게</span>' : '') +
+        (ME.admin ? '<span class="muted">알림 무게는 ⚙️관리 → 일반 환선 규격별 부족 알림 · 인롤 부족 알림 기준</span>' : '') +
         '</div></div>';
     }
     return h + '</div>';

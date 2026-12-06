@@ -248,7 +248,7 @@
     <h1>🖥️ <span data-gw-name="title">권선 작업실</span> <span data-gw-name="board">상황판</span></h1>
     <span class="time" id="time"></span><button class="rf" onclick="load()" title="지금 새로고침" aria-label="새로고침">↻</button>
     <span class="sp"></span>
-    <button class="g hide" id="admBtn" onclick="openAdmin()">⚙ 관리</button>
+    <button class="g hide" id="admBtn" onclick="openAdmin('board')">⚙ 관리</button>
   </header>
   <div id="notice" class="notice hide"></div></div>
   <div class="kpis">
@@ -588,22 +588,31 @@ function spaSend(rows, t) { return call('adminCall', [tok(), 'setSpecAlerts', { 
 function spaOff(sp) { if (confirm(SPA_K + ' ' + sp + 'mm 를 ‘쉼’으로 바꿀까요?\n등록 버튼과 부족 알림에서 빠지고, 타래·기록은 그대로 남습니다. 언제든 다시 사용할 수 있어요.')) spaSend([{ kind: SPA_K, spec: sp, off: true }], sp + 'mm 쉼'); }
 function spaOn(sp) { spaSend([{ kind: SPA_K, spec: sp, off: false }], sp + 'mm 다시 사용'); }
 function spaAdd() { var v = ($('spaNew').value || '').trim(); if (!(parseFloat(v) > 0)) return msg('규격을 0.47 처럼 숫자로 넣어 주세요.'); spaSend([{ kind: SPA_K, spec: v, off: false }], SPA_K + ' ' + v + 'mm 추가'); }
-function openAdmin() {
+// v34 (2026-12-06): ⚙ 관리를 두 칸으로 나눔 — [상황판 관리](화면 설정: board.cfg) / [코일싱크 관리](부족 알림 기준·메일: 코일싱크 관리 탭과 같은 값).
+//   코일싱크 관리를 열 때마다 서버에서 새로 읽어서, 코일싱크에서 바꾼 값이 바로 보임. 환선 공통 기준은 '일반 환선 규격별 부족 알림' 칸 맨 위 (코일싱크 v88과 같은 모양)
+var ADM_TAB = 'board';
+function coilName() { var n = window.GW && window.GW.names ? window.GW.names() : {}; return n.coil || '코일싱크'; }
+function admTabs() {
+  return '<div class="opts" style="margin:.2rem 0 .6rem">' + [['board', '상황판 관리'], ['coil', coilName() + ' 관리']].map(function (o) { return '<button type="button"' + (o[0] === ADM_TAB ? ' class="on"' : '') + ' onclick="openAdmin(\'' + o[0] + '\')">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+}
+function openAdmin(tab) {
   if (!(D.me.admin || D.me.owner)) return;
-  if (!openAdmin.busy) { openAdmin.busy = 1; call('adminCall', [tok(), 'specAlerts', {}]).then(function (r) { SPA = r; }, function () { SPA = null; }).then(function () { openAdmin(); openAdmin.busy = 0; }); return; }
-  var c = C(), sh = c.show || {}, T = D.types || [];
-  var h = '<h3>상황판 관리 <small style="font-size:1rem;color:var(--sub);font-weight:400">코일 관리자·운영자만 · 제목을 누르면 펼쳐집니다</small></h3>';
+  if (tab) ADM_TAB = tab;
+  if (ADM_TAB === 'coil') {
+    if (openAdmin.busy) return; openAdmin.busy = 1;
+    openOv('<h3>관리</h3>' + admTabs() + '<p class="note">불러오는 중…</p><div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
+    Promise.all([call('board', [tok()]).then(function (d) { D = noTest(d); render(); }, function () {}), call('adminCall', [tok(), 'specAlerts', {}]).then(function (r) { SPA = r; }, function () { SPA = null; })])
+      .then(function () { openAdmin.busy = 0; if (ADM_TAB === 'coil' && !$('ov').classList.contains('hide')) openOv(coilAdminHtml()); });
+    return;
+  }
+  var c = C(), sh = c.show || {};
+  var h = '<h3>관리 <small style="font-size:1rem;color:var(--sub);font-weight:400">' + esc(coilName()) + ' 관리자·운영자만 · 제목을 누르면 펼쳐집니다</small></h3>' + admTabs();
   h += asec('글씨 크기', '누르면 바로 바뀜 · 이 컴퓨터에만 기억', '<div class="opts">' + [['S', '작게'], ['M', '보통'], ['L', '크게']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (o[0] === fsGet() ? ' class="on"' : '') + ' onclick="setFs(this)">' + o[1] + '</button>'; }).join('') + '</div>');
   h += asec('맨 위 알림 글', '상황판 맨 위에 크게 뜸', '<input type="text" id="aNotice" maxlength="80" style="width:100%" placeholder="예) 12월 3일 오후 재고조사" value="' + esc(c.notice || '') + '">' +
     '<div style="margin-top:.4rem">이 날까지 보이기 (비우면 계속) <input type="date" id="aUntil" value="' + esc(c.noticeUntil || '') + '"> <button type="button" style="background:#eef1f5;padding:.3rem .8rem" onclick="clearNotice()">알림 글 지우기</button></div>');
   h += asec('상황판에 보일 것', '파란색 = 보임', '<div class="opts" id="aShow">' + [['stock', '규격별 재고'], ['monthly', '월별 사용량'], ['recent', '작업 진행'], ['stk', '재고조사'], ['soon', '언제 다 쓸지']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (sh[o[0]] !== false ? ' class="on"' : '') + ' onclick="this.classList.toggle(\'on\')">' + o[1] + '</button>'; }).join('') + '</div>');
   h += asec('작업 진행 목록', '권선일지 기록을 같이 보일지 · 숨기면 최근 3일 코일 등록만 최신순',
     opt('recShow', [[1, '권선일지 기록 보이기'], [0, '숨기기 (코일 등록만)']], c.recShow === false ? 0 : 1));
-  h += asec('부족 알림 무게 (kg)', '이보다 적으면 빨간색 · 코일 앱과 같은 값 · 비우면 알림 없음', '<table>' + T.map(function (t, i) {
-    return '<tr><td>' + esc(t.name === '일반 환선' ? '일반 환선 공통 기준 (규격별 기준이 없는 규격)' : t.name) + (t.unit ? ' <small style="color:var(--sub)">1대 ' + t.unit + 'kg</small>' : '') + '</td><td><input type="number" min="0" step="1" style="width:8rem" data-al="' + i + '" value="' + (t.alert == null ? '' : t.alert) + '" placeholder="알림 없음"> kg</td></tr>';
-  }).join('') + '</table>');
-  h += asec('일반 환선 규격별 부족 알림', '규격마다 이 무게보다 적으면 빨간색·메일 · 빈칸 = 공통 기준(' + spaBase() + ') · 0 = 알림 안 함 · 다 써도 규격은 남고 0kg으로 부족 표시', '<div id="bSpa">' + spaHtml() + '</div>');
-  if (D.mail != null) h += asec('부족 알림 메일', '대문 운영자 메뉴와 같은 값 · 여러 명은 쉼표(,)로', '<input type="text" id="aMail" inputmode="email" style="width:100%" placeholder="예: order@회사.com" value="' + esc(D.mail) + '">');
   h += asec('발주서 주문량', '알림 무게보다 모자란 만큼 채움', opt('mode', [['month', '모자란 만큼 + 한 달 쓸 양 더'], ['base', '모자란 만큼만']], c.orderMode || 'month') +
     '<p class="anote" style="margin-top:.6rem">끝자리 맞추기 (모자란 양 23kg → 1kg: 23 · 5kg: 25 · 10kg: 30)</p>' + opt('round', [[1, '1kg 단위'], [5, '5kg 단위'], [10, '10kg 단위']], c.orderRound || 5));
   h += asec('언제 다 쓸지 계산', '몇 달 동안 쓴 양으로 계산할지', opt('basis', [[3, '최근 3달 쓴 양으로'], [6, '최근 6달 쓴 양으로']], c.basis || 3) +
@@ -617,24 +626,48 @@ function openAdmin() {
       var L = G[g].slice().sort(function (a, b) { return specNum(a.spec) - specNum(b.spec); });
       return '<div style="margin:.5rem 0 .2rem"><b>' + esc(g) + '</b> <button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="skAll(this,1)">모두 보이기</button> <button type="button" style="background:#eef1f5;padding:.2rem .7rem;font-size:1rem" onclick="skAll(this,0)">모두 숨기기</button></div>' +
         '<div class="opts skg">' + L.map(function (x) { var k = skey(x); return '<button type="button" data-sk="' + esc(k) + '"' + (hid.indexOf(k) < 0 ? ' class="on"' : '') + ' onclick="this.classList.toggle(\'on\')">' + esc(isInroll(x) ? x.type.replace(/^인롤\s*/, '') : x.spec) + '</button>'; }).join('') + '</div>';
-    }).join('') : '<div style="color:var(--sub)">아직 진짜 재고가 없습니다.</div>') +
-    '');
-  openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button><button onclick="saveAdmin()">저장</button></div>');
+    }).join('') : '<div style="color:var(--sub)">아직 진짜 재고가 없습니다.</div>'));
+  openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button><button onclick="saveAdmin()">상황판 설정 저장</button></div>');
+}
+function comRow() {
+  var c = SPA ? SPA.common : null, none = c == null;
+  return '<div style="padding:.3rem 0 .6rem;border-bottom:1px solid #edf0f3;margin-bottom:.5rem"><b>환선 공통 기준</b> <small style="color:var(--sub)">(아래 표에서 기준을 비워 둔 규격에 씀)</small><div style="margin-top:.3rem">' +
+    '<input type="number" min="0" step="1" style="width:8rem" id="aCom" data-own="' + (none ? '' : c) + '" value="' + (none ? '' : c) + '"' + (none ? ' disabled placeholder="알림 없음"' : '') + '> kg 아래면 알림 ' +
+    '<label style="white-space:nowrap"><input type="checkbox" id="aComNone"' + (none ? ' checked' : '') + ' onchange="var i=$(\'aCom\');i.disabled=this.checked;i.placeholder=this.checked?\'알림 없음\':\'\';if(!this.checked&&!i.value)i.value=50"> 알림 없음</label></div></div>';
+}
+function coilAdminHtml() {
+  var T = (D.types || []).filter(function (t) { return t.name !== '일반 환선'; });
+  var h = '<h3>관리 <small style="font-size:1rem;color:var(--sub);font-weight:400">' + esc(coilName()) + ' 관리 탭과 같은 값 · 어느 쪽에서 바꿔도 같이 바뀜</small></h3>' + admTabs();
+  h += asec('일반 환선 규격별 부족 알림', '규격마다 이 무게보다 적으면 빨간색·메일 · 빈칸 = 공통 기준(' + spaBase() + ') · 0 = 알림 안 함 · 다 써도 규격은 남고 0kg으로 부족 표시', comRow() + '<div id="bSpa">' + spaHtml() + '</div>');
+  h += asec('인롤 부족 알림 기준', '인롤 종류마다 남은 무게가 이보다 적으면 빨간색·메일 · 비우면 알림 없음', T.length ? '<table>' + T.map(function (t) {
+    return '<tr><td>' + esc(t.name) + (t.unit ? ' <small style="color:var(--sub)">1대 ' + t.unit + 'kg</small>' : '') + '</td><td><input type="number" min="0" step="1" style="width:8rem" data-al="' + esc(t.name) + '" data-own="' + (t.alert == null ? '' : t.alert) + '" value="' + (t.alert == null ? '' : t.alert) + '" placeholder="알림 없음"> kg</td></tr>';
+  }).join('') + '</table>' : '<div style="color:var(--sub)">인롤 종류가 없습니다.</div>');
+  if (D.mail != null) h += asec('부족 알림 메일', '대문 운영자 메뉴와 같은 값 · 여러 명은 쉼표(,)로', '<input type="text" id="aMail" inputmode="email" style="width:100%" placeholder="예: order@회사.com" value="' + esc(D.mail) + '">');
+  return h + '<p class="note">인롤 이름·1대당 무게, 선종·규격 버튼은 ' + esc(coilName()) + ' ⚙관리에서 고칩니다.</p><div class="btns"><button class="g" onclick="closeOv()">닫기</button><button onclick="saveCoilAdmin()">' + esc(coilName()) + ' 설정 저장</button></div>';
 }
 function skAll(b, on) { var g = b.parentNode.nextElementSibling; [].forEach.call(g.children, function (x) { x.classList.toggle('on', !!on); }); }
 function saveAdmin() {
   var show = {}; [].forEach.call($('aShow').children, function (b) { show[b.getAttribute('data-v')] = b.classList.contains('on'); });
   var cfg = { notice: $('aNotice').value.trim(), noticeUntil: $('aUntil').value, show: show, orderMode: optVal('mode'), orderRound: Number(optVal('round')), basis: Number(optVal('basis')), redWeeks: Number($('aRed').value),
     hide: [].map.call(document.querySelectorAll('[data-sk]:not(.on)'), function (b) { return b.getAttribute('data-sk'); }), recShow: optVal('recShow') !== '0' };
-  var rows = [], T = D.types || [];
-  [].forEach.call(document.querySelectorAll('[data-al]'), function (el) { var i = Number(el.getAttribute('data-al')), v = el.value.trim(), o = T[i].alert == null ? '' : String(T[i].alert); if (v !== o) rows.push({ old: T[i].name, name: T[i].name, alert: v }); });
+  call('boardSet', [tok(), cfg]).then(function () { closeOv(); msg('상황판 설정을 저장했어요'); load(); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); });
+}
+function saveCoilAdmin() {
+  var rows = [], bad = '';
+  var cv = $('aComNone').checked ? '' : $('aCom').value.trim(), co = $('aCom').getAttribute('data-own');
+  if (cv !== '' && !(parseFloat(cv) > 0)) return msg('환선 공통 기준을 숫자로 넣거나 ‘알림 없음’을 켜 주세요.', 5000);
+  if (cv !== co && !(cv !== '' && co !== '' && parseFloat(cv) === parseFloat(co))) rows.push({ old: '일반 환선', name: '일반 환선', alert: cv });
+  [].forEach.call(document.querySelectorAll('[data-al]'), function (el) { var v = el.value.trim(), o = el.getAttribute('data-own'); if (v !== '' && !(parseFloat(v) >= 0)) bad = el.getAttribute('data-al'); if (v !== o) rows.push({ old: el.getAttribute('data-al'), name: el.getAttribute('data-al'), alert: v }); });
+  if (bad) return msg(bad + ': 알림 무게를 숫자로 넣거나 비워 두세요.', 5000);
   var mailEl = $('aMail'), mail = mailEl ? mailEl.value.trim() : null;
-  var sp = [], bad = ''; [].forEach.call(document.querySelectorAll('[data-bsp]'), function (el) { var v = el.value.trim(); if (v !== '' && !(parseFloat(v) >= 0)) bad = el.getAttribute('data-bsp'); if (v !== el.getAttribute('data-own')) sp.push({ kind: SPA_K, spec: el.getAttribute('data-bsp'), alert: v }); });
+  var sp = []; [].forEach.call(document.querySelectorAll('[data-bsp]'), function (el) { var v = el.value.trim(); if (v !== '' && !(parseFloat(v) >= 0)) bad = el.getAttribute('data-bsp'); if (v !== el.getAttribute('data-own')) sp.push({ kind: SPA_K, spec: el.getAttribute('data-bsp'), alert: v }); });
   if (bad) return msg(bad + 'mm: 기준을 숫자로 넣거나 비워 두세요.', 5000);
-  call('boardSet', [tok(), cfg]).then(function () { return rows.length ? call('adminCall', [tok(), 'setTypes', { rows: rows }]) : null; })
+  var mailCh = mail != null && mail !== (D.mail || '');
+  if (!rows.length && !sp.length && !mailCh) return msg('바뀐 것이 없어요');
+  Promise.resolve().then(function () { return rows.length ? call('adminCall', [tok(), 'setTypes', { rows: rows }]) : null; })
     .then(function () { return sp.length ? call('adminCall', [tok(), 'setSpecAlerts', { rows: sp }]) : null; })
-    .then(function () { return mail != null && mail !== (D.mail || '') ? call('adminCall', [tok(), 'setMail', { mail: mail }]) : null; })
-    .then(function () { closeOv(); msg('저장했어요'); load(); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); });
+    .then(function () { return mailCh ? call('adminCall', [tok(), 'setMail', { mail: mail }]) : null; })
+    .then(function () { closeOv(); msg(coilName() + ' 설정을 저장했어요'); load(); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); });
 }
 var RECENT = [];
 // v25: 선경 칩 — 코일 종류별 색. n개만 보이고 나머지는 '외 N종 ›' (누르면 전체 표)
