@@ -12,10 +12,10 @@
     "offline": "gate = 대문 오프라인 저장에 같이 넣음(기본), own = 방에 따로 sw.js 있음, none = 오프라인 저장 안 함"
   },
   "rooms": [
-    { "key": "coil",    "name": "코일 관리",   "icon": "🧵", "color": "#d9730d", "start": true, "admin": "입고·재고조사·라벨, 상황판 관리", "offline": "own" },
+    { "key": "coil",    "name": "코일 관리",   "icon": "🧵", "color": "#d9730d", "start": true, "admin": "입고·재고조사·라벨 (상황판 관리도 함께)", "offline": "own" },
     { "key": "worklog", "name": "작업기록",    "icon": "📒", "color": "#1f6fb2", "start": true, "admin": "기록 현황 보기, 남이 쓴 기록 고치기", "offline": "own" },
     { "key": "info",    "name": "권선 자료실", "icon": "📚", "color": "#2e7d32", "start": true },
-    { "key": "board",   "name": "상황판",      "icon": "📊", "color": "#455a64", "home": false, "offline": "none" },
+    { "key": "board",   "name": "상황판",      "icon": "📊", "color": "#455a64", "home": false, "admin": "상황판 ⚙ 관리만 (상황판 설정·부족 알림·QR 라벨 뽑기)", "offline": "none" },
     { "key": "bbs",     "name": "게시판",      "icon": "📋", "color": "#5b4bb7", "start": true, "addOnce": true, "admin": "공지 고정, 게시판 관리 메뉴" }
   ],
   "빈자리": { "count": 10, "name": "공사중", "icon": "🚧", "start": 2 }

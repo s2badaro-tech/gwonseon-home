@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v98 (2026-12-07): 상황판 관리자를 운영자방 '방별 관리자'에서 따로 정함(room.admins.board) — 상황판 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)만, 코일싱크 관리자는 지금처럼 상황판도 됨 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -1061,6 +1061,7 @@ async function getMonthly(token: any) {
 // v60 (6단계): 사무실 상황판 — 한 번에 다 줌 (로그인한 사람 누구나 봄, 바꾸는 기능 없음)
 async function board(token: any) {
   const m = await me(token, 'co');
+  if (!m.admin) m.admin = await isRoomAdmin(m, 'board'); // v98: 상황판 관리자(운영자방 '방별 관리자')도 ⚙ 관리 보임
   const [stock, mon] = await Promise.all([stockCalc(), getMonthly(token)]);
   const month = today().slice(0, 7);
   // v62: 작업 진행 = 작업번호 기준으로 두 앱을 맞춤. 작업기록에 기록하면 '코일기록 완료', 코일 앱에서 그 작업으로 출고하면 '코일등록 완료'
@@ -1190,7 +1191,7 @@ function locOrder(a: any, b: any) {
 // v61: 상황판 관리 (코일 관리자·운영자만). 알림 기준 무게는 코일 앱과 같은 coil_types.alert (adminCall setTypes로 바꿈)
 const BOARD_DEF: any = { notice: '', noticeUntil: '', show: { stock: true, monthly: true, recent: true, stk: true, soon: true }, orderTo: '', orderMode: 'month', orderRound: 5, basis: 3, redWeeks: 4, hide: [], showTest: true, recShow: true };
 async function boardSet(token: any, a: any) {
-  const m = await me(token, 'co'); if (!m.admin) err('상황판 관리는 코일 관리자와 운영자만 할 수 있습니다.');
+  const m = await me(token, 'co'); if (!m.admin && !(await isRoomAdmin(m, 'board'))) err('상황판 관리는 상황판·코일 관리자와 운영자만 할 수 있습니다.');
   a = a || {}; const old = Object.assign({}, BOARD_DEF, await getSetting('board.cfg', {}));
   const sh: any = {}; Object.keys(BOARD_DEF.show).forEach((k) => { sh[k] = !(a.show && a.show[k] === false); });
   const until = String(a.noticeUntil || '').trim();
@@ -1501,6 +1502,7 @@ const CO_ADMIN: any = {
     for (const r of (a.rows || [])) {
       const oldName = String(r.old || r.name || '').trim(); let name = String(r.name || '').trim(); if (!name) name = oldName; if (!name) continue;
       const old = cur.find((x) => x.name === oldName) || cur.find((x) => (TYPE_ALIAS[x.name] || x.name) === oldName);
+      if (r.alertOnly && !old) continue; // v98: 상황판 관리자는 있는 종류의 알림 무게만
       if (r.tare === undefined && old) r.tare = old.tare === null ? '' : old.tare;
       const blank = String(r.tare ?? '').trim() === '', t = blank ? null : num(r.tare), al = num(r.alert);
       if (!blank && (!isFinite(t as number) || (t as number) < 0 || (t as number) > 30)) err(name + ': 빈 보빈 무게를 0~30kg 숫자로 넣거나 비워 두세요 (비우면 등록 때 직접 씀).');
@@ -1626,9 +1628,14 @@ const CO_ADMIN: any = {
 // v9: 사람·권한·백업·로그아웃·알림 메일은 설정방(운영자 메뉴)으로 옮김
 // v63: 부족 알림 메일은 코일(상황판) 관리자도 바꿀 수 있음 (경선 님 11-28)
 const CO_OWNER_ONLY = ['setCoilAdmins', 'logoutAll', 'backupNow'];
+// v98: 상황판 관리자(코일 관리자 아님)는 상황판 ⚙ 관리에 있는 것만 — 부족 알림(인롤 기준 setTypes는 알림 무게만)·메일·QR 라벨 뽑기
+const BOARD_OK = ['specAlerts', 'setSpecAlerts', 'setTypes', 'setMail', 'blankList', 'reserveLabels', 'cancelBlanks'];
 async function coAdmin(token: any, action: string, args: any) {
   const m = await me(token, 'co');
-  if (!m.admin) err('관리자만 쓸 수 있는 기능입니다.');
+  if (!m.admin) {
+    if (BOARD_OK.indexOf(action) < 0 || !(await isRoomAdmin(m, 'board'))) err('관리자만 쓸 수 있는 기능입니다.');
+    if (action === 'setTypes') args = { rows: ((args && args.rows) || []).map((r: any) => ({ old: r.old, name: r.old, alert: r.alert, alertOnly: true })) };
+  }
   if (CO_OWNER_ONLY.indexOf(action) >= 0 && !m.owner) err('이 기능은 운영자만, 대문 ⚙ 설정방에서 합니다.');
   const fn = CO_ADMIN[action]; if (!fn) err('앱이 옛날 화면입니다. 새로고침한 뒤 다시 해보세요. (' + action + ')');
   return fn(m, args || {});
