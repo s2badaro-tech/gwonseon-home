@@ -393,6 +393,7 @@ if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', fun
 <script>
 // v61 (2026-12-05): 리드수 → 'Lead선(가닥)'(버튼 3·6, 9는 직접), 옆에 '케이블 사이즈' 칸 + 추천(관리자 '현장 케이블 사이즈' 목록에서만), SW worklog-v42
 // v62 (2026-12-05 경선 님): 케이블 사이즈 버튼 목록 뺌, 칸 이름 '케이블사이즈(현장보유기준)', 밑에 계산 과정 숫자로 추천, 관리자 목록은 사이즈만, 관리 탭 '기록하기 칸 보이기·숨기기' 고르는 화면, SW worklog-v43
+// v66 (2026-12-06 경선 님): 케이블 추천을 현장 기준으로 — 1병렬 한 턴 단면적(선경²×0.785×가닥수) × 결선 배수(스타·스타델타 병렬수, 델타 병렬수×2), 보유 두 사이즈 사이 5분의 2(관리 탭에서 %로 바꿈)까지 아래 사이즈. 전류 계산은 뺌, SW worklog-v47
 // v65 (2026-12-06 경선 님): 예전 기록 넣기 노란 칸 정리 — 제목·끝내기 한 줄, 안내 두 줄, 작업날짜·원래 작업자 제목 한 줄·입력칸 높이 같게, SW worklog-v46
 // v64 (2026-12-05 경선 님): 결선 버튼(스타·델타 → Lead선 3, 스타델타 → 6)을 누를 때마다 Lead선 자동 선택 (전에 값이 있어도, 고치기 화면에서도), SW worklog-v45
 // v63 (2026-12-05 경선 님): 관리 탭 '기록하기 버튼 보이기 · 숨기기' — 칸마다 버튼 값을 하나씩 숨김(서버 wl.optOff). 처음엔 아래 HIDE_OPTS가 기본, SW worklog-v44
@@ -697,42 +698,67 @@ function leadsAuto(force) {
   var n = /Y\s*-\s*(Δ|D)/i.test(c) ? '6' : /(Y|Δ|D)/i.test(c) ? '3' : '';
   if (n && (force || !el.value || el.getAttribute('data-auto') === el.value)) { el.value = n; el.setAttribute('data-auto', n); pickRefresh('leads'); cableRefresh(); }
 }
-// ───── v61 (12-05): 케이블 사이즈 추천 ─────
-// 정격전류(어림) = kW×1000 ÷ (√3 × 전압 × 0.75)   (0.75 = 역률×효율 어림값, 작은 모터 쪽으로 넉넉히)
-// Lead선 1가닥 전류 = 스타델타(Y-Δ)면 정격 ÷ √3 (델타로 돌 때 상전류), 스타·델타면 정격 그대로
-// 필요 = 1가닥 전류 × 1.25(여유)  →  관리자 '현장 케이블 사이즈' 목록에서 허용전류가 필요 이상인 가장 작은 것
-// 목록에서 가장 큰 것도 모자라면 2~4줄 나눠 쓰기 (예: 2×150SQ)
-var CABLE_PF = 0.75, CABLE_MARGIN = 1.25;
-function cableList() { return (CFG && Array.isArray(CFG.cables) ? CFG.cables : []).filter(function (c) { return c && c.s && c.a > 0; }).slice().sort(function (a, b) { return a.a - b.a; }); }
+// ───── v66 (12-06 경선 님): 케이블 사이즈 추천 = 현장 기준 '한 턴 단면적' ─────
+// 1병렬 한 턴 단면적 = 선경×선경×0.785×가닥수 (섞어 감으면 선경별로 더함, 인롤은 가로×세로)
+// Lead선 단면적 = 한 턴 단면적 × 결선 배수 : 스타·스타델타 = 병렬수 그대로(1Y ×1, 2Y ×2 …), 델타 = 병렬수×2(1Δ ×2, 2Δ ×4 …)
+// 보유 두 사이즈 사이에서 간격의 5분의 2(관리 탭에서 바꿈, CFG.cableRatio)까지는 아래 사이즈, 넘으면 위 사이즈
+// 가장 큰 보유 사이즈로도 모자라면 2~4줄 나눠 쓰기 (예: 2×125SQ)
+function cableList() { return (CFG && Array.isArray(CFG.cables) ? CFG.cables : []).filter(function (c) { return c && c.s && parseFloat(c.s) > 0; }).slice().sort(function (a, b) { return parseFloat(a.s) - parseFloat(b.s); }); }
+function cableRatio() { var r = CFG && Number(CFG.cableRatio); return r > 0 && r < 1 ? r : 0.4; }
+function cableTurnArea() { // 1병렬 한 턴 단면적 (mm² = SQ)
+  var e = document.getElementById('i_wire'), v = e ? e.value.trim() : '', a = 0; if (!v) return 0;
+  if (isInroll()) { String(v).split(/[,，\/+]/).forEach(function (p) { var m = p.trim().match(/^([0-9]*\.?[0-9]+)\s*(?:[×xX*]\s*([0-9]*\.?[0-9]+))?$/); if (m) a += m[2] ? parseFloat(m[1]) * parseFloat(m[2]) : Math.PI / 4 * Math.pow(parseFloat(m[1]), 2); }); return a; }
+  var ents = wireParse(v).filter(function (x) { return x[1] !== null && parseFloat(x[0]) > 0; }), st = parseInt((document.getElementById('i_strands') || {}).value, 10);
+  if (ents.length === 1 && !/[×xX*]/.test(v) && st > 1) ents[0][1] = st; // 선경만 적고 가닥수는 따로 적은 경우
+  ents.forEach(function (x) { a += Math.PI / 4 * Math.pow(parseFloat(x[0]), 2) * x[1]; });
+  return a;
+}
+function cableMul(c) { // 결선 배수
+  var m = String(c || '').match(/^\s*(\d+)\s*(Y\s*-\s*Δ|Y|Δ|D)/i); if (!m) return 0;
+  var n = parseInt(m[1], 10), t = m[2].replace(/\s/g, '').toUpperCase();
+  return t === 'Δ' || t === 'D' ? n * 2 : n;
+}
+function cablePickArea(A, L, r) { // A 이하 가장 큰 것과 다음 사이즈 사이 경계로 고르기
+  var i, lo = null, hi = null;
+  for (i = 0; i < L.length; i++) { if (parseFloat(L[i].s) <= A + 1e-9) lo = L[i]; else { hi = L[i]; break; } }
+  if (!lo) return { c: hi, lo: null, hi: hi };
+  if (!hi) return { c: lo, lo: lo, hi: null };
+  var a0 = parseFloat(lo.s), a1 = parseFloat(hi.s), bd = a0 + (a1 - a0) * r;
+  return { c: A <= bd + 1e-9 ? lo : hi, lo: lo, hi: hi, bd: bd };
+}
 function cableCalc() {
   var g = function (k) { var e = document.getElementById('i_' + k); return e ? e.value.trim() : ''; };
-  var kw = parseFloat(g('kw')), V = parseFloat(g('volt')), c = g('conn'), L = cableList();
-  if (!(kw > 0) || !(V >= 100) || !L.length) return null;
-  var I = kw * 1000 / (Math.sqrt(3) * V * CABLE_PF), yd = /Y\s*-\s*Δ/i.test(c) || (!c && g('leads') === '6');
-  var per = yd ? I / Math.sqrt(3) : I, need = per * CABLE_MARGIN, pick = null, n = 1;
-  for (n = 1; n <= 4 && !pick; n++) pick = L.find(function (x) { return x.a * n >= need; }) || null;
-  n--; if (!pick) return { I: I, per: per, need: need, yd: yd, none: true };
-  return { I: I, per: per, need: need, yd: yd, c: pick, n: n, txt: (n > 1 ? n + '×' : '') + pick.s };
+  var L = cableList(), t = cableTurnArea(), c = g('conn'), k = cableMul(c), r = cableRatio();
+  if (!L.length || !(t > 0) || !k) return null;
+  var A = t * k, top = parseFloat(L[L.length - 1].s), n = 1;
+  if (A > top) n = Math.min(4, Math.ceil(A / top));
+  var each = A / n, p = cablePickArea(each, L, r);
+  if (A > top * 4) return { t: t, k: k, conn: c, A: A, r: r, none: true };
+  return { t: t, k: k, conn: c, A: A, r: r, n: n, each: each, p: p, c: p.c, txt: (n > 1 ? n + '×' : '') + p.c.s };
 }
 function cableFix(el) { var v = el.value.trim().toUpperCase().replace(/\s+/g, '').replace(/(MM2|MM²|㎟)$/, 'SQ'); if (/^\d+(\.\d+)?$/.test(v)) v += 'SQ'; if (v !== el.value) { el.value = v; cableRefresh(); saveDraft(); } }
 function cableUse() { var r = cableCalc(), el = document.getElementById('i_cable'); if (!r || !r.txt || !el) return; el.value = r.txt; el.removeAttribute('data-auto'); cableRefresh(); saveDraft(); }
 function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+function f2(n) { return (Math.round(n * 100) / 100).toString(); }
 function cableRefresh() {
   var el = document.getElementById('i_cable'), hint = document.getElementById('cr_cable'); if (!el || !hint) return;
   var r = cableCalc(), L = cableList(), g = function (k) { var e = document.getElementById('i_' + k); return e ? e.value.trim() : ''; };
   // 새 기록만 추천값을 자동으로 넣음 (예전 기록 넣기·저장된 기록 고치기는 노트·기록 그대로)
   if (r && r.txt && !editId && !OLD && (!el.value || el.getAttribute('data-auto') === el.value)) { el.value = r.txt; el.setAttribute('data-auto', r.txt); }
   if (!L.length) { hint.textContent = '관리자 메뉴에 현장 케이블 사이즈가 없어요'; return; }
-  if (!r) { hint.textContent = '추천: 출력(kW)과 전압을 넣으면 계산해요'; return; }
-  var h = '정격전류 ≈ ' + esc(g('kw')) + 'kW × 1000 ÷ (1.73 × ' + esc(g('volt')) + 'V × 0.75) = <b style="font-size:15px;color:#333">' + f1(r.I) + 'A</b><br>' +
-    (r.yd ? 'Lead선 1가닥(Y-Δ) = ' + f1(r.I) + ' ÷ 1.73 = ' + f1(r.per) + 'A<br>' : '') +
-    '필요 = ' + f1(r.per) + 'A × 1.25(여유) = ' + f1(r.need) + 'A 이상<br>';
-  if (r.none) h += '⚠ 현장 보유 사이즈 4줄로도 모자라요';
-  else h += '추천 <b>' + esc(r.txt) + '</b> (허용 ' + (r.n > 1 ? r.n + '×' : '') + r.c.a + 'A, 현장 보유 중)' + (el.value.trim() !== r.txt ? '<button type="button" class="tb" onclick="cableUse()">추천 넣기</button>' : '');
+  if (!r) { hint.textContent = '추천: 코일선경·가닥수와 결선을 넣으면 한 턴 단면적으로 골라요'; return; }
+  var pct = Math.round(r.r * 100), h = '1병렬 한 턴 단면적 = <b style="font-size:15px;color:#333">' + f2(r.t) + 'SQ</b>' + (isInroll() ? ' (인롤 가로×세로)' : ' (선경×선경×0.785×가닥수)') + '<br>' +
+    'Lead선 = ' + f2(r.t) + ' × ' + r.k + ' (' + esc(r.conn) + (/Δ|D/i.test(r.conn) && !/Y/i.test(r.conn) ? ', 델타는 병렬수×2' : ', 병렬수') + ') = <b style="font-size:15px;color:#333">' + f2(r.A) + 'SQ</b><br>';
+  if (r.none) { hint.innerHTML = h + '⚠ 현장 보유 사이즈 4줄로도 모자라요'; return; }
+  if (r.n > 1) h += '가장 큰 보유 사이즈보다 커서 ' + r.n + '줄로 나눔 → 1줄 ' + f2(r.each) + 'SQ<br>';
+  var p = r.p;
+  if (p.lo && p.hi) h += esc(p.lo.s) + '~' + esc(p.hi.s) + ' 사이, 넘어가는 지점 ' + f2(p.bd) + 'SQ (' + pct + '%) ' + (p.c === p.lo ? '이하 → 아래 사이즈' : '넘음 → 위 사이즈') + '<br>';
+  else if (!p.lo) h += '가장 작은 보유 사이즈보다 작음<br>';
+  h += '추천 <b>' + esc(r.txt) + '</b> (현장 보유 중)' + (el.value.trim() !== r.txt ? '<button type="button" class="tb" onclick="cableUse()">추천 넣기</button>' : '');
   hint.innerHTML = h;
 }
 // kW·전압·결선·Lead선을 바꾸면 추천 다시 계산
-document.addEventListener('input', function (e) { if (e.target && e.target.id === 'i_conn') leadsAuto(true); if (e.target && /^i_(kw|volt|conn|leads)$/.test(e.target.id)) cableRefresh(); }); // v64: 결선을 직접 적어도 Lead선 맞춤
+document.addEventListener('input', function (e) { if (e.target && e.target.id === 'i_conn') leadsAuto(true); if (e.target && /^i_(wire|strands|conn|leads)$/.test(e.target.id)) cableRefresh(); }); // v64: 결선을 직접 적어도 Lead선 맞춤
 // 키패드의 '다음'(엔터)으로 다음 칸
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' || !e.target.closest || !e.target.closest('#form') || e.target.tagName !== 'INPUT') return;
@@ -811,6 +837,7 @@ function wireRefresh(key) {
     else if (n && (!st.value || st.value === '0' || st.value === au)) { st.value = n; st.setAttribute('data-auto', String(n)); }
     else if (!n && au && st.value === au) { st.value = kind === 'motor' ? '0' : ''; st.removeAttribute('data-auto'); }
   }
+  if (key === 'wire') cableRefresh(); // v66
 }
 function wireRefreshAll() { CFG.kinds[kind].fields.forEach(function (f) { if (f[2] === 'wire') wireRefresh(f[0]); if (f[2] === 'pick') pickRefresh(f[0]); }); }
 // ───── 버튼으로 하나 고르기 (결선 등) ─────
@@ -823,7 +850,7 @@ function pickSet(key, b) {
   if (key === 'poles') { slotsRefresh(); pitchAuto(); }
   if (key === 'windType') pitchAuto();
   if (key === 'conn') leadsAuto(true); // v64: 누를 때마다 3·6 맞춤
-  if (key === 'volt' || key === 'conn' || key === 'leads') cableRefresh();
+  if (key === 'conn' || key === 'leads' || key === 'wireKind') cableRefresh(); // v66: 한 턴 단면적·결선으로 계산
   if (key === 'wireKind') wireRefresh('wire');
   if (key === 'poles' || key === 'connMode') connFix();
   saveDraft();
@@ -1655,17 +1682,19 @@ function admLinks(el) {
 function admCables(el) {
   el.innerHTML = '<div class="note">현장에 있는 사이즈만 한 줄에 하나씩 적으세요. 예) 14SQ (14만 적어도 됨)</div>' +
     '<textarea id="cbText" rows="10"></textarea>' +
-    '<div class="note">기록하기 추천은 이 목록에서만 골라요. 허용전류는 IV 전선 표준값을 씁니다.</div>' +
+    '<div class="note">기록하기 추천은 이 목록에서만 골라요.</div>' +
+    '<div class="note" style="margin-top:8px">넘어가는 지점(%): 두 사이즈 사이에서 여기까지는 아래 사이즈, 넘으면 위 사이즈. 예) 40 = 5분의 2 → 14~22SQ면 17.2SQ까지 14SQ</div>' +
+    '<input id="cbRatio" inputmode="numeric" style="width:90px" placeholder="40"> %' +
     '<button class="btn sub" id="cbSave" style="margin-top:6px" onclick="admCablesSave()">💾 저장하고 바로 반영</button>' +
     '<button class="btn sub" style="margin-top:6px" onclick="admCablesDef()">처음 값 다시 넣기 (저장은 따로)</button>';
-  adm('getCables').then(function (r) { CAB_DEF = r.def || []; document.getElementById('cbText').value = (r.list || []).map(function (c) { return c.s; }).join('\n'); }).catch(admErr(el));
+  adm('getCables').then(function (r) { CAB_DEF = r.def || []; document.getElementById('cbRatio').value = Math.round((r.ratio || 0.4) * 100); document.getElementById('cbText').value = (r.list || []).map(function (c) { return c.s; }).join('\n'); }).catch(admErr(el));
 }
 var CAB_DEF = [];
 function admCablesDef() { document.getElementById('cbText').value = CAB_DEF.map(function (c) { return c.s; }).join('\n'); toast('처음 값을 넣었어요. 현장에 없는 줄은 지우고 [저장]을 누르세요', 3500); }
 function admCablesSave() {
   var b = document.getElementById('cbSave'); b.disabled = true;
-  adm('setCables', { text: document.getElementById('cbText').value }).then(function (r) {
-    if (CFG) CFG.cables = r.list; ls(LS.cfg, null);
+  adm('setCables', { text: document.getElementById('cbText').value, ratio: document.getElementById('cbRatio').value.trim() }).then(function (r) {
+    if (CFG) { CFG.cables = r.list; if (r.ratio) CFG.cableRatio = r.ratio; } ls(LS.cfg, null);
     document.getElementById('cbText').value = r.list.map(function (c) { return c.s; }).join('\n');
     toast('✅ 케이블 사이즈 ' + r.list.length + '개를 저장했어요', 3000); start();
   }).catch(function (e) { toast('⚠️ ' + e, 4500); }).then(function () { b.disabled = false; });

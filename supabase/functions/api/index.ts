@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -202,6 +202,8 @@ function cableAmp(sq: number) {
   const L = T[T.length - 1]; return Math.round(L[1] * Math.pow(sq / L[0], 0.62));
 }
 const CABLE_DEF = CABLE_AMP.filter((x) => x[0] >= 2 && x[0] <= 325).map((x) => ({ s: x[0] + 'SQ', a: x[1] }));
+// v97 (12-06 경선 님): 보유 두 사이즈 사이에서 아래 사이즈를 쓰는 범위 (0.4 = 간격의 5분의 2까지 아래, 넘으면 위)
+async function wlCableRatio() { const v = Number(await getSetting('wl.cableRatio', 0.4)); return v > 0 && v < 1 ? v : 0.4; }
 async function wlCables() { const v = await getSetting('wl.cables', null); return Array.isArray(v) ? v.map((x: any) => ({ s: x.s, a: cableAmp(parseFloat(x.s)) })) : CABLE_DEF; }
 function cableName(t: string) { t = String(t || '').trim().toUpperCase().replace(/\s+/g, '').replace(/(MM2|MM²|㎟|SQ)$/i, ''); return /^\d+(\.\d+)?$/.test(t) ? t + 'SQ' : ''; }
 const GUIDE_URL: any = { mp: 'https://s2badaro-tech.github.io/gwonseon-home/worklog/guide_mp.jpg' };
@@ -229,7 +231,7 @@ async function wlKinds() {
 async function getConfig(token: any) {
   let m: Me;
   try { m = await me(token, 'wl'); } catch (_e) { return { login: true }; }
-  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), cables: await wlCables(), optOff: await getSetting('wl.optOff', null), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
+  return { kinds: await wlKinds(), me: { name: m.name, admin: m.admin, owner: m.owner, mustChange: m.mustChange }, opts: { editOwnOnly: (await getSetting('wl.editOwnOnly', false)) === true }, ranges: RANGES, coilSpecs: await wlCoilSpecs(), cables: await wlCables(), cableRatio: await wlCableRatio(), optOff: await getSetting('wl.optOff', null), checks: m.admin ? await wlCheckCount().catch(() => 0) : 0 };
 }
 // v70: 작업기록 선경 확인용 = 코일 앱에 등록된 규격 목록 그대로 (코일 관리 화면에서 고치면 여기도 같이 바뀜, 따로 관리 안 함)
 async function wlCoilSpecs() {
@@ -580,7 +582,7 @@ const WL_ADMIN: any = {
     return { hidden, lists };
   },
   // v92·v93: 현장 케이블 사이즈 (사이즈만, 허용전류는 서버 표준표 cableAmp). 바꾼 것은 수정기록에
-  getCables: async () => ({ list: await wlCables(), def: CABLE_DEF }),
+  getCables: async () => ({ list: await wlCables(), def: CABLE_DEF, ratio: await wlCableRatio() }),
   setCables: async (m: Me, a: any) => { // v93: 사이즈만 (줄바꿈·쉼표·띄어쓰기로 나눔). 허용전류는 cableAmp 표준표
     const list: any[] = [], seen: any = {}, bad: string[] = [];
     String(a.text || '').split(/[\n,，、\s]+/).forEach((t) => {
@@ -590,11 +592,14 @@ const WL_ADMIN: any = {
     });
     if (bad.length) err('이 글자를 사이즈로 못 읽었습니다: ' + bad.slice(0, 3).join(' / ') + ' (예: 14SQ)');
     if (!list.length) err('케이블 사이즈를 하나 이상 적어 주세요. 예: 14SQ');
+    let ratio = await wlCableRatio(); const oldRatio = ratio; // v97
+    if (a.ratio !== undefined && a.ratio !== '') { const r = Number(a.ratio); if (!(r >= 10 && r <= 90)) err('넘어가는 지점은 10~90 사이 숫자(%)로 적어 주세요. 예: 40'); ratio = Math.round(r) / 100; }
     list.sort((x, y) => parseFloat(x.s) - parseFloat(y.s));
     const old = await wlCables(); await putSetting('wl.cables', list.map((x) => ({ s: x.s })));
     const txt = (L: any[]) => L.map((x) => x.s).join(', ');
     await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '현장 케이블 사이즈', before: txt(old).slice(0, 5000), after: txt(list).slice(0, 5000) }));
-    return { list };
+    if (ratio !== oldRatio) { await putSetting('wl.cableRatio', ratio); await q(db.from('work_edits').insert({ at: nowStr(), who: m.name, kind_title: '(설정)', record_id: '', ledger_no: '', field: '케이블 넘어가는 지점', before: Math.round(oldRatio * 100) + '%', after: Math.round(ratio * 100) + '%' })); }
+    return { list, ratio };
   },
   changeLog: async () => {
     const r: any[] = await q(db.from('work_edits').select('*').order('id', { ascending: false }).limit(80));
