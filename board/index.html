@@ -593,11 +593,12 @@ function spaAdd() { var v = ($('spaNew').value || '').trim(); if (!(parseFloat(v
 var ADM_TAB = 'board';
 function coilName() { var n = window.GW && window.GW.names ? window.GW.names() : {}; return n.coil || '코일싱크'; }
 function admTabs() {
-  return '<div class="opts" style="margin:.2rem 0 .6rem">' + [['board', '상황판 관리'], ['coil', coilName() + ' 관리']].map(function (o) { return '<button type="button"' + (o[0] === ADM_TAB ? ' class="on"' : '') + ' onclick="openAdmin(\'' + o[0] + '\')">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+  return '<div class="opts" style="margin:.2rem 0 .6rem">' + [['board', '상황판 관리'], ['coil', coilName() + ' 관리'], ['label', 'QR 라벨 뽑기']].map(function (o) { return '<button type="button"' + (o[0] === ADM_TAB ? ' class="on"' : '') + ' onclick="openAdmin(\'' + o[0] + '\')">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
 }
 function openAdmin(tab) {
   if (!(D.me.admin || D.me.owner)) return;
   if (tab) ADM_TAB = tab;
+  if (ADM_TAB === 'label') { lbOpen(); return; }
   if (ADM_TAB === 'coil') {
     if (openAdmin.busy) return; openAdmin.busy = 1;
     openOv('<h3>관리</h3>' + admTabs() + '<p class="note">불러오는 중…</p><div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
@@ -669,6 +670,79 @@ function saveCoilAdmin() {
     .then(function () { return mailCh ? call('adminCall', [tok(), 'setMail', { mail: mail }]) : null; })
     .then(function () { closeOv(); msg(coilName() + ' 설정을 저장했어요'); load(); }, function (e) { msg('저장 못 했어요: ' + e.message, 5000); });
 }
+// v35 (2026-12-06): ⚙ 관리에 [QR 라벨 뽑기] 칸 — 코일싱크 등록 탭 '① QR 라벨 뽑기'와 같은 기능을 사무실 PC에서.
+//   선반·Slot·장수 → 서버 reserveLabels(새 번호를 '미등록'으로 받아 둠) → ../coil/labels.html 인쇄 화면. 뽑아 두고 아직 등록 안 한 라벨은 다시 인쇄·QR 취소.
+//   서버는 그대로(코일 관리자·운영자만 됨). 팝업 막힘을 피하려고 누르는 순간 빈 창을 먼저 엶.
+var LB = { sh: '', sl: 'A', cnt: 21, blanks: null };
+function lbLoc() { return LB.sl === '바닥적치' ? '바닥적치' : LB.sh ? LB.sh + '번 선반' + (LB.sl ? ' ' + LB.sl : '') : ''; }
+function lbWin() { var w = window.open('', '_blank'); if (w) { try { w.document.write('<p style="font:18px sans-serif;padding:20px">라벨 준비 중…</p>'); } catch (e) {} } return w; }
+function lbShow(w, nos) {
+  if (!ls('coilinv_token') && tok()) { try { localStorage.setItem('coilinv_token', tok()); } catch (e) {} }
+  var u = '../coil/labels.html?nos=' + encodeURIComponent(nos);
+  if (w && !w.closed) w.location.href = u; else if (!window.open(u, '_blank')) msg('팝업이 막혔어요. 주소창 오른쪽에서 팝업 허용을 눌러 주세요.', 6000);
+}
+function lbOpen() {
+  if (openAdmin.busy) return; openAdmin.busy = 1;
+  openOv('<h3>관리</h3>' + admTabs() + '<p class="note">불러오는 중…</p><div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
+  call('adminCall', [tok(), 'blankList', {}]).then(function (r) { LB.blanks = r || []; }, function () { LB.blanks = null; })
+    .then(function () { openAdmin.busy = 0; if (ADM_TAB === 'label' && !$('ov').classList.contains('hide')) lbDraw(); });
+}
+function lbDraw() {
+  var sel = '<select id="lbSh" onchange="LB.sh=this.value;if(LB.sl===\'바닥적치\'&&LB.sh)LB.sl=\'A\';lbDraw()" style="font-size:1.15rem;padding:.35rem"><option value="">선반 번호 고르기</option>';
+  for (var i = 1; i <= 30; i++) sel += '<option value="' + i + '"' + (String(i) === LB.sh ? ' selected' : '') + '>' + i + '번 선반</option>';
+  sel += '</select>';
+  var slot = '<div class="opts" style="margin-top:.4rem"><span style="align-self:center">Slot</span>' + ['A', 'B', 'C', 'D', '바닥적치'].map(function (x) { return '<button type="button"' + (x === LB.sl ? ' class="on"' : '') + ' onclick="lbSl(\'' + x + '\')">' + x + '</button>'; }).join('') + '</div>';
+  var loc = lbLoc();
+  var h = '<h3>관리 <small style="font-size:1rem;color:var(--sub);font-weight:400">' + esc(coilName()) + ' 등록 탭 \'QR 라벨 뽑기\'와 같은 기능 · ' + esc(coilName()) + ' 관리자·운영자만</small></h3>' + admTabs();
+  h += asec('새 라벨 뽑기', '선반 위치를 고르고 장수를 넣으면 새 번호를 받아 인쇄 화면을 엶 · 등록 전엔 재고에 안 들어감',
+    '<div>선반 위치</div>' + sel + slot +
+    '<div style="margin-top:.6rem">몇 장 <input type="number" id="lbCnt" min="1" max="63" value="' + LB.cnt + '" style="width:6rem" oninput="LB.cnt=this.value"> 장 <small style="color:var(--sub)">(A4 한 장 21칸, 1~63장)</small></div>' +
+    '<div style="margin-top:.7rem"><button type="button" id="lbGo" onclick="lbGo()">' + (loc ? '📍 ' + esc(loc) + ' 라벨 뽑기' : '라벨 뽑기') + '</button></div>');
+  var B = LB.blanks;
+  var body;
+  if (B == null) body = '<div style="color:var(--sub)">불러오지 못했습니다. 다시 열어 보세요.</div>';
+  else if (!B.length) body = '<div style="color:var(--sub)">없습니다.</div>';
+  else {
+    var g = {}, ord = []; B.forEach(function (b) { var k = b.loc || '-'; if (!g[k]) { g[k] = []; ord.push(k); } g[k].push(b.no); });
+    body = ord.map(function (k) {
+      return '<div style="margin-top:.5rem"><b>📍 ' + esc(k) + '</b> · ' + g[k].length + '장 <button type="button" style="background:#eef1f5;padding:.1rem .6rem;font-size:.95rem" onclick="lbAll(this)">모두 체크</button><div style="display:flex;flex-wrap:wrap;margin-top:.2rem">' +
+        g[k].map(function (no) { return '<label style="display:inline-flex;align-items:center;gap:.25rem;margin:.15rem .9rem .15rem 0;white-space:nowrap"><input type="checkbox" class="lbChk" value="' + esc(no) + '">' + esc(no) + '</label>'; }).join('') + '</div></div>';
+    }).join('') +
+      '<div style="margin-top:.7rem;display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" onclick="lbRe()">체크한 것 다시 인쇄</button><button type="button" class="g" style="color:var(--red)" onclick="lbX()">QR 취소</button></div>';
+  }
+  h += asec('뽑아 두고 아직 등록 안 한 라벨' + (B && B.length ? ' ' + B.length + '장' : ''), 'QR을 찍어 등록하면 여기서 빠짐 · 버린 라벨은 체크하고 [QR 취소] (번호는 다시 안 씀)', body);
+  h += asec('번호로 다시 뽑기', '라벨이 떨어지거나 더러워졌을 때 · 쉼표로 여러 개 (예: 14, 15)',
+    '<input type="text" id="lbNos" style="width:16rem" placeholder="예: 14, 15"> <button type="button" onclick="lbNosGo()">라벨 화면 열기</button>');
+  var was = [].map.call(document.querySelectorAll('#pane details.asec'), function (d) { return d.open; }), first = !$('lbCnt');
+  openOv(h + '<div class="btns"><button class="g" onclick="closeOv()">닫기</button></div>');
+  [].forEach.call(document.querySelectorAll('#pane details.asec'), function (d, i) { d.open = first ? i === 0 : !!was[i]; });
+}
+function lbSl(x) { LB.sl = LB.sl === x ? '' : x; if (LB.sl === '바닥적치') LB.sh = ''; lbDraw(); }
+function lbAll(b) { var L = b.parentNode.querySelectorAll('.lbChk'), on = [].some.call(L, function (c) { return !c.checked; }); [].forEach.call(L, function (c) { c.checked = on; }); }
+function lbChecked() { return [].map.call(document.querySelectorAll('.lbChk:checked'), function (c) { return c.value; }); }
+function lbGo() {
+  var loc = lbLoc(), cnt = parseInt($('lbCnt').value, 10);
+  if (!loc) return msg('라벨에 찍을 선반 번호를 골라 주세요.', 4000);
+  if (!(cnt >= 1 && cnt <= 63)) return msg('라벨 장수는 1~63장으로 넣어 주세요.', 4000);
+  if (!confirm('📍 ' + loc + ' 라벨 ' + cnt + '장을 뽑을까요?\n새 번호 ' + cnt + '개를 받아 둡니다. (등록 전엔 재고에 안 들어가요)')) return;
+  var b = $('lbGo'); b.disabled = true; var w = lbWin();
+  var req = 'B' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  call('adminCall', [tok(), 'reserveLabels', { loc: loc, count: cnt, reqId: req }]).then(function (r) {
+    msg('🏷️ ' + r.nos[0] + ' ~ ' + r.nos[r.nos.length - 1] + ' (' + r.nos.length + '장) 번호를 받았어요. 인쇄 화면을 엽니다.', 5000);
+    lbShow(w, r.nos.join(','));
+    LB.blanks = (LB.blanks || []).concat(r.nos.map(function (no) { return { no: no, loc: r.loc }; })); lbDraw();
+  }, function (e) { if (w) w.close(); b.disabled = false; msg('라벨 번호를 못 받았어요: ' + e.message, 6000); });
+}
+function lbRe() { var nos = lbChecked(); if (!nos.length) return msg('다시 인쇄할 라벨을 체크해 주세요.'); lbShow(null, nos.join(',')); }
+function lbX() {
+  var nos = lbChecked(); if (!nos.length) return msg('취소할 라벨을 체크해 주세요.');
+  if (!confirm('라벨 ' + nos.length + '장을 QR 취소할까요?\n' + nos.join(', ') + '\n\n이 번호는 다시 쓰지 않아요. 뽑은 라벨은 버려 주세요.')) return;
+  call('adminCall', [tok(), 'cancelBlanks', { nos: nos }]).then(function (r) {
+    var x = {}; (r.nos || []).forEach(function (n) { x[n] = 1; }); LB.blanks = (LB.blanks || []).filter(function (b) { return !x[b.no]; }); lbDraw();
+    msg('🗑️ ' + r.count + '장을 QR 취소했어요.', 4000);
+  }, function (e) { msg('취소 못 했어요: ' + e.message, 6000); });
+}
+function lbNosGo() { var v = ($('lbNos').value || '').trim(); if (!v) return msg('다시 뽑을 타래 번호를 넣어 주세요.'); lbShow(null, v); }
 var RECENT = [];
 // v25: 선경 칩 — 코일 종류별 색. n개만 보이고 나머지는 '외 N종 ›' (누르면 전체 표)
 function skCls(k) { var u = String(k || '').toUpperCase(); return u === 'TEST' ? 'k-tst' : u === 'AIW' ? 'k-aiw' : k === '인버터' ? 'k-inv' : k === '인롤' ? 'k-inr' : 'k-etc'; }
