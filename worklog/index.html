@@ -44,9 +44,16 @@
   .note { font-size:14px; color:var(--sub); }
   .editbar { background:#fff4e5; border:1px solid #f0c48a; color:var(--warn); padding:10px; border-radius:9px; margin-bottom:12px; font-size:15px; }
   .oldbar { background:#FFF4D6; border:2px solid #E0A100; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:15px; } /* v57 예전 기록 넣기 */
-  .oldbar .row2 { display:flex; gap:8px; margin-top:8px; } .oldbar .row2 > div { flex:1; min-width:0; }
-  .oldbar label { font-size:14px; margin:0 0 2px; display:block; } .oldbar input { width:100%; box-sizing:border-box; }
-  .oldbar .x { float:right; border:1px solid #E0A100; background:#fff; border-radius:8px; padding:4px 10px; font-size:14px; }
+  /* v65 (12-06): 제목·끝내기 한 줄, 안내 두 줄로 고르게, 두 칸 제목 한 줄·입력칸 같은 높이로 맞춤 */
+  .oldbar .ohead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .oldbar .ohead b { font-size:17px; }
+  .oldbar .onote { margin:6px 0 0; font-size:14px; line-height:1.5; color:#5a4a1a; }
+  .oldbar .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .oldbar .row2 > div { min-width:0; }
+  .oldbar label { font-size:14px; margin:0 0 4px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .oldbar input { width:100%; box-sizing:border-box; height:48px; padding:0 10px; font-size:17px; -webkit-appearance:none; appearance:none; }
+  .oldbar input::placeholder { font-size:15px; }
+  .oldbar .x { flex:none; border:1px solid #E0A100; background:#fff; border-radius:8px; padding:6px 12px; font-size:14px; }
   .tag.old { background:#FFF4D6; color:#8a5a00; border:1px solid #E0A100; }
   .editbar button { float:right; border:0; background:none; color:var(--warn); text-decoration:underline; font-size:15px; }
   .pending { background:#fff4e5; border:1px solid #f0c48a; padding:10px; border-radius:9px; margin-bottom:12px; font-size:15px; }
@@ -245,10 +252,11 @@
       <button id="kMotor" class="on" onclick="setKind('motor')">모터</button>
       <button id="kCoil" onclick="setKind('coil')">전자브레이크</button>
     </div>
-    <div id="oldBar" class="oldbar hide"><button type="button" class="x" onclick="oldEnd()">끝내기</button><b>📒 예전 기록 넣는 중</b> <span id="oldCnt" class="note"></span>
-      <div class="note">노트에 적힌 그대로 넣으세요. 기본값은 채우지 않습니다. 찾아보기에만 보이고 현황·상황판에는 안 섞입니다.</div>
-      <div class="row2"><div><label for="oldDate">작업날짜 (모르면 비워 두세요)</label><input type="date" id="oldDate"></div>
-        <div><label for="oldWho">원래 작업자</label><input id="oldWho" placeholder="모르면 비워 두세요" maxlength="20"></div></div></div>
+    <div id="oldBar" class="oldbar hide"><div class="ohead"><b>📒 예전 기록 넣는 중 <span id="oldCnt" class="note"></span></b><button type="button" class="x" onclick="oldEnd()">끝내기</button></div>
+      <div class="onote">노트에 적힌 그대로 넣으세요. 기본값은 채우지 않습니다.<br>찾아보기에만 보이고 현황·상황판에는 안 섞입니다.</div>
+      <div class="row2"><div><label for="oldDate">작업날짜</label><input type="date" id="oldDate"></div>
+        <div><label for="oldWho">원래 작업자</label><input id="oldWho" placeholder="모르면 비워 두세요" maxlength="20"></div></div>
+      <div class="onote">날짜·작업자를 모르면 비워 두세요.</div></div>
     <div id="editBar" class="editbar hide"><button onclick="resetForm()">취소</button><span id="editMsg">기존 기록을 수정하는 중입니다.</span></div>
     <form id="form" class="grid" onsubmit="return false"></form>
     <div class="photo">
@@ -385,6 +393,7 @@ if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', fun
 <script>
 // v61 (2026-12-05): 리드수 → 'Lead선(가닥)'(버튼 3·6, 9는 직접), 옆에 '케이블 사이즈' 칸 + 추천(관리자 '현장 케이블 사이즈' 목록에서만), SW worklog-v42
 // v62 (2026-12-05 경선 님): 케이블 사이즈 버튼 목록 뺌, 칸 이름 '케이블사이즈(현장보유기준)', 밑에 계산 과정 숫자로 추천, 관리자 목록은 사이즈만, 관리 탭 '기록하기 칸 보이기·숨기기' 고르는 화면, SW worklog-v43
+// v65 (2026-12-06 경선 님): 예전 기록 넣기 노란 칸 정리 — 제목·끝내기 한 줄, 안내 두 줄, 작업날짜·원래 작업자 제목 한 줄·입력칸 높이 같게, SW worklog-v46
 // v64 (2026-12-05 경선 님): 결선 버튼(스타·델타 → Lead선 3, 스타델타 → 6)을 누를 때마다 Lead선 자동 선택 (전에 값이 있어도, 고치기 화면에서도), SW worklog-v45
 // v63 (2026-12-05 경선 님): 관리 탭 '기록하기 버튼 보이기 · 숨기기' — 칸마다 버튼 값을 하나씩 숨김(서버 wl.optOff). 처음엔 아래 HIDE_OPTS가 기본, SW worklog-v44
 // ───── 기본 상태 ─────
