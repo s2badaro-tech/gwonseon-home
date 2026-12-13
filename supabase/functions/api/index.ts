@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v98 (2026-12-07): 상황판 관리자를 운영자방 '방별 관리자'에서 따로 정함(room.admins.board) — 상황판 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)만, 코일싱크 관리자는 지금처럼 상황판도 됨 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v99 (2026-12-13): 권선일지 최근 기록 기간 고르기 — recentRecords(token, days, 시작일, 끝일), 고른 날·기간이 오래돼도 빠짐없이 / v98 (2026-12-07): 상황판 관리자를 운영자방 '방별 관리자'에서 따로 정함(room.admins.board) — 상황판 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)만, 코일싱크 관리자는 지금처럼 상황판도 됨 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -420,19 +420,31 @@ function recLabel(k: string, r: any, withExtra: boolean) {
   if (k === 'motor') return [g('target'), g('kw') && g('kw') + 'kW', g('poles') && g('poles') + 'P', withExtra ? g('customer') : ''].filter(String).join(withExtra ? ' · ' : ' ');
   return [sizeFix(g('size')), withExtra && g('coilPoles') ? g('coilPoles') + '극' : '', g('turns') && g('turns') + '턴', withExtra ? g('maker') : ''].filter(String).join(withExtra ? ' · ' : ' ');
 }
-async function recentRecords(token: any, days: any) {
+// v99 (2026-12-13 경선 님): 시작일·끝일(yyyy-mm-dd)을 주면 그 기간만 (하루면 둘 다 같은 날). 안 주면 예전처럼 최근 days일.
+async function recentRecords(token: any, days: any, start?: any, end?: any) {
   await me(token, 'wl');
-  days = Math.min(Math.max(parseInt(days, 10) || 30, 1), 400);
-  const from = dayStr(Date.now() - (days - 1) * DAY);
-  const rows: any[] = await q(db.from('work_records').select('*').or('recorded_at.gte.' + from + ',edited_at.gte.' + from).limit(5000));
+  const isDay = (x: any) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  let from: string, to: string, cap = 500;
+  if (isDay(start)) {
+    from = start; to = isDay(end) ? end : today();
+    if (from > to) { const t = from; from = to; to = t; }
+    cap = 3000;
+  } else {
+    days = Math.min(Math.max(parseInt(days, 10) || 30, 1), 400);
+    from = dayStr(Date.now() - (days - 1) * DAY); to = today();
+  }
+  const upto = dayStr(Date.parse(to + 'T12:00:00Z') + DAY); // 끝일 다음 날 (이 날짜 글자 앞까지)
+  const rows: any[] = await q(db.from('work_records').select('*')
+    .or('and(recorded_at.gte.' + from + ',recorded_at.lt.' + upto + '),and(edited_at.gte.' + from + ',edited_at.lt.' + upto + ')').limit(10000));
   const list: any[] = [];
+  const inRange = (w: any) => { const d = String(w || '').slice(0, 10); return !!w && d >= from && d <= to; };
   rows.forEach((r) => {
     const base = { id: r.record_id, kind: r.kind, title: KINDS[r.kind].title, no: vget(r, 'ledgerNo'), label: recLabel(r.kind, r, true), photo: !!r.photo };
-    if (r.recorded_at && r.recorded_at.slice(0, 10) >= from && !isOld(r)) list.push(Object.assign({ when: r.recorded_at, type: '새 기록', who: r.author }, base));
-    if (r.edited_at && r.edited_at.slice(0, 10) >= from) list.push(Object.assign({ when: r.edited_at, type: '수정', who: r.editor }, base));
+    if (inRange(r.recorded_at) && !isOld(r)) list.push(Object.assign({ when: r.recorded_at, type: '새 기록', who: r.author }, base));
+    if (inRange(r.edited_at)) list.push(Object.assign({ when: r.edited_at, type: '수정', who: r.editor }, base));
   });
   list.sort((a, b) => (a.when < b.when ? 1 : a.when > b.when ? -1 : 0));
-  return list.slice(0, 500);
+  return list.slice(0, cap);
 }
 function recOut(def: any, r: any) {
   const v: any = {}; def.fields.forEach((f: any) => { v[f[0]] = vget(r, f[0]); });

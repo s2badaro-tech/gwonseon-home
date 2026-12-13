@@ -85,6 +85,7 @@
   .rrow .go { float:right; color:var(--pri); font-size:14px; margin-top:2px; }
   .rtools { display:flex; gap:8px; margin-bottom:10px; align-items:stretch; }
   .rtools button, .rtools input { flex:1; padding:12px 6px; font-size:16px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  .rtools .rsep { flex:0 0 auto; align-self:center; font-size:18px; color:var(--sub); }
   .rtools button.on { background:var(--pri2); border-color:var(--pri); color:var(--pri); font-weight:700; }
   .focusbar { background:var(--pri2); border:1px solid var(--pri); border-radius:10px; padding:10px; margin-bottom:10px; font-size:15px; }
   .focusbar button { float:right; padding:6px 12px; font-size:15px; border-radius:8px; border:1px solid var(--pri); background:#fff; color:var(--pri); margin:-3px 0 0 8px; }
@@ -304,8 +305,15 @@
       <button id="rd_7" onclick="setRecentDays(7)">7일</button>
       <button id="rd_30" class="on" onclick="setRecentDays(30)">30일</button>
       <button id="rd_90" onclick="setRecentDays(90)">90일</button>
+      <button id="rd_rng" onclick="toggleRange()">기간</button>
       <button onclick="loadRecent(true)">🔄</button>
     </div>
+    <div class="rtools hide" id="rRange">
+      <input id="rFrom" type="date" aria-label="시작일" onchange="pickRange()">
+      <span class="rsep">~</span>
+      <input id="rTo" type="date" aria-label="끝일" onchange="pickRange()">
+    </div>
+    <div class="note hide" id="rRangeTip" style="margin:-4px 0 10px">시작일과 끝일을 고르면 그 기간 기록이 나옵니다. 끝일을 비우면 오늘까지.</div>
     <div class="count" id="rCount"></div>
     <div id="rAt" class="pending hide"></div>
     <div id="rList"></div>
@@ -393,6 +401,7 @@ if (window.GW && GW.backGuard) document.addEventListener('DOMContentLoaded', fun
 <script>
 // v61 (2026-12-05): 리드수 → 'Lead선(가닥)'(버튼 3·6, 9는 직접), 옆에 '케이블 사이즈' 칸 + 추천(관리자 '현장 케이블 사이즈' 목록에서만), SW worklog-v42
 // v62 (2026-12-05 경선 님): 케이블 사이즈 버튼 목록 뺌, 칸 이름 '케이블사이즈(현장보유기준)', 밑에 계산 과정 숫자로 추천, 관리자 목록은 사이즈만, 관리 탭 '기록하기 칸 보이기·숨기기' 고르는 화면, SW worklog-v43
+// v67 (2026-12-13 경선 님): 최근 기록에 '기간' 단추 — 시작일~끝일로 고르기 (끝일 비우면 오늘까지). 고른 날·기간은 서버가 그 기간만 줌(서버 v99), SW worklog-v48
 // v66 (2026-12-06 경선 님): 케이블 추천을 현장 기준으로 — 1병렬 한 턴 단면적(선경²×0.785×가닥수) × 결선 배수(스타·스타델타 병렬수, 델타 병렬수×2), 보유 두 사이즈 사이 5분의 2(관리 탭에서 %로 바꿈)까지 아래 사이즈. 전류 계산은 뺌, SW worklog-v47
 // v65 (2026-12-06 경선 님): 예전 기록 넣기 노란 칸 정리 — 제목·끝내기 한 줄, 안내 두 줄, 작업날짜·원래 작업자 제목 한 줄·입력칸 높이 같게, SW worklog-v46
 // v64 (2026-12-05 경선 님): 결선 버튼(스타·델타 → Lead선 3, 스타델타 → 6)을 누를 때마다 Lead선 자동 선택 (전에 값이 있어도, 고치기 화면에서도), SW worklog-v45
@@ -1401,7 +1410,7 @@ function showPhoto(id, i) {
 
 // ───── 🕘 최근 기록 (모든 작업자) ─────
 var FOCUS = null, FOCUS_RETRY = false;
-var RC = { kind: 'all', mine: false, days: 30, date: '', rows: null, loadedDays: 0 };
+var RC = { kind: 'all', mine: false, days: 30, date: '', from: '', to: '', range: false, rows: null, loadedDays: 0, pick: null, pickKey: '' };
 function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function dayName(s) {
   var p = s.split('-'), d = new Date(+p[0], p[1] - 1, +p[2]), t = new Date(); t.setHours(0, 0, 0, 0);
@@ -1409,13 +1418,23 @@ function dayName(s) {
   var md = (+p[1]) + '월 ' + (+p[2]) + '일 (' + w + ')';
   return diff === 0 ? '오늘<small>' + md + '</small>' : diff === 1 ? '어제<small>' + md + '</small>' : md;
 }
-function needDays() {
-  if (!RC.date) return RC.days;
-  var p = RC.date.split('-'), d = new Date(+p[0], p[1] - 1, +p[2]), t = new Date(); t.setHours(0, 0, 0, 0);
-  return Math.max(1, Math.round((t - d) / 86400000) + 1);
+// v67: 고른 날(하루)·기간은 서버에 그 날짜만 따로 받음 (오래된 날도 빠짐없이). 최근 7·30·90일은 예전처럼
+function pickSpan() {
+  if (RC.range && RC.from) { var t = RC.to || ymd(new Date()); return RC.from <= t ? [RC.from, t] : [t, RC.from]; }
+  if (RC.date) return [RC.date, RC.date];
+  return null;
 }
 function loadRecent(force) {
-  var n = needDays();
+  var sp = pickSpan();
+  if (sp) {
+    var key = sp.join('~');
+    if (RC.pick && RC.pickKey === key && !force) { renderRecent(); return; }
+    document.getElementById('rList').innerHTML = '<div class="empty">불러오는 중…</div>';
+    call('recentRecords', tok(), 0, sp[0], sp[1]).then(function (rows) { RC.pick = rows; RC.pickKey = key; setAt('rAt', 0); renderRecent(); })
+      .catch(function (e) { document.getElementById('rList').innerHTML = '<div class="empty">불러오기 실패: ' + esc(e) + '</div>'; });
+    return;
+  }
+  var n = RC.days;
   if (RC.rows && !force && RC.loadedDays >= n) { renderRecent(); return; }
   document.getElementById('rList').innerHTML = '<div class="empty">불러오는 중…</div>';
   call('recentRecords', tok(), n).then(function (rows) { RC.rows = rows; RC.loadedDays = n; setAt('rAt', 0); KV.set('recent', { at: Date.now(), days: n, rows: rows }); renderRecent(); })
@@ -1432,28 +1451,48 @@ function setRecentKind(k) {
   renderRecent();
 }
 function toggleMine() { RC.mine = !RC.mine; document.getElementById('rMine').classList.toggle('on', RC.mine); renderRecent(); }
+function recentBtns() {
+  var sp = !!pickSpan();
+  [7, 30, 90].forEach(function (x) { document.getElementById('rd_' + x).classList.toggle('on', !sp && x === RC.days); });
+  document.getElementById('rd_rng').classList.toggle('on', RC.range);
+  document.getElementById('rRange').classList.toggle('hide', !RC.range);
+  document.getElementById('rRangeTip').classList.toggle('hide', !RC.range || !!RC.from);
+}
 function setRecentDays(n) {
-  RC.days = n; RC.date = ''; document.getElementById('rDate').value = '';
-  [7, 30, 90].forEach(function (x) { document.getElementById('rd_' + x).classList.toggle('on', x === n); });
-  loadRecent(false);
+  RC.days = n; RC.date = ''; RC.range = false; document.getElementById('rDate').value = '';
+  recentBtns(); loadRecent(false);
 }
 function pickRecentDate(v) {
-  RC.date = v || '';
-  [7, 30, 90].forEach(function (x) { document.getElementById('rd_' + x).classList.toggle('on', !RC.date && x === RC.days); });
-  loadRecent(false);
+  RC.date = v || ''; RC.range = false;
+  recentBtns(); loadRecent(false);
+}
+function toggleRange() {
+  RC.range = !RC.range;
+  if (RC.range) { RC.date = ''; document.getElementById('rDate').value = ''; }
+  recentBtns();
+  if (!RC.range || RC.from) loadRecent(false); else renderRecent();
+}
+function pickRange() {
+  RC.from = document.getElementById('rFrom').value || '';
+  RC.to = document.getElementById('rTo').value || '';
+  recentBtns(); loadRecent(false);
 }
 function renderRecent() {
-  if (!RC.rows) return;
+  var sp = pickSpan(), src = sp ? RC.pick : RC.rows;
+  if (RC.range && !RC.from) { document.getElementById('rCount').textContent = ''; document.getElementById('rList').innerHTML = '<div class="empty">시작일을 고르세요</div>'; return; }
+  if (!src) return;
   var me = ME ? ME.name : '', lim = '';
-  if (!RC.date) { var d0 = new Date(); d0.setDate(d0.getDate() - RC.days + 1); lim = ymd(d0); }
-  var hit = RC.rows.filter(function (r) {
+  if (!sp) { var d0 = new Date(); d0.setDate(d0.getDate() - RC.days + 1); lim = ymd(d0); }
+  var hit = src.filter(function (r) {
     var day = String(r.when).slice(0, 10);
-    if (RC.date ? day !== RC.date : day < lim) return false;
+    if (sp ? (day < sp[0] || day > sp[1]) : day < lim) return false;
     if (RC.kind !== 'all' && r.kind !== RC.kind) return false;
     if (RC.mine && r.who !== me) return false;
     return true;
   });
-  document.getElementById('rCount').textContent = (RC.date ? RC.date.replace(/-/g, '.') + ' 하루' : '최근 ' + RC.days + '일') + ' · ' + hit.length + '건 (줄을 누르면 기록 카드가 열립니다)';
+  var dot = function (x) { return x.replace(/-/g, '.'); };
+  var head = !sp ? '최근 ' + RC.days + '일' : sp[0] === sp[1] ? dot(sp[0]) + ' 하루' : dot(sp[0]) + ' ~ ' + dot(sp[1]);
+  document.getElementById('rCount').textContent = head + ' · ' + hit.length + '건' + (sp && src.length >= 3000 ? ' (너무 많아 최근 3000건만, 기간을 줄여 주세요)' : '') + ' (줄을 누르면 기록 카드가 열립니다)';
   if (!hit.length) { document.getElementById('rList').innerHTML = '<div class="empty">이 기간에 기록이 없습니다</div>'; return; }
   var h = '', cur = '';
   hit.forEach(function (r) {
