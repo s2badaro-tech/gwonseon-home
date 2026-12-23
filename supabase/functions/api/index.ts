@@ -1,4 +1,4 @@
-// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v99 (2026-12-13): 권선일지 최근 기록 기간 고르기 — recentRecords(token, days, 시작일, 끝일), 고른 날·기간이 오래돼도 빠짐없이 / v98 (2026-12-07): 상황판 관리자를 운영자방 '방별 관리자'에서 따로 정함(room.admins.board) — 상황판 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)만, 코일싱크 관리자는 지금처럼 상황판도 됨 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
+// 권선 작업실 서버 (Supabase Edge Function 'api') v1 — 2026-11-27 / v100 (2026-12-23): 매일 밤 백업에 소통라운지(글·댓글·수정기록)와 앱 설정 추가 / v99 (2026-12-13): 권선일지 최근 기록 기간 고르기 — recentRecords(token, days, 시작일, 끝일), 고른 날·기간이 오래돼도 빠짐없이 / v98 (2026-12-07): 상황판 관리자를 운영자방 '방별 관리자'에서 따로 정함(room.admins.board) — 상황판 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)만, 코일싱크 관리자는 지금처럼 상황판도 됨 / v97 (2026-12-06): 케이블 추천 '넘어가는 지점' 비율 wl.cableRatio(기본 0.4 = 5분의 2), getConfig.cableRatio · getCables/setCables ratio / v96 (2026-12-05): 포스코 등록표에 날짜별 재고(그날 끝 남은 양, usageWeek.stockDays) / v95 (2026-12-05): 상황판 ⚙ 관리 '작업 진행에 권선일지 기록' 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순), 작업 진행에서 TEST- 작업 뺌 / v92 (2026-12-05): 권선일지 'Lead선(가닥)'(3·6) + '케이블 사이즈' 칸, 관리자 '현장 케이블 사이즈' 목록 / v93 (12-05): 칸 이름 '케이블사이즈(현장보유기준)', 관리자는 사이즈만 적고 허용전류는 서버 표준표, 기록하기 칸 보이기·숨기기 화면(getFields·setHidden) / v94 (12-05): 기록하기 버튼 값 하나씩 보이기·숨기기(wl.optOff, setOptOff) / v84 (2026-12-01): 게시판 app 'bb' + 방 'bbs' / v85 (2026-12-01): 방별 관리자 (운영자방 '방별 관리자' 칸, 새 방은 ADMIN_ROOMS에 한 줄) / v86 (2026-12-03): 일반 환선 규격별 부족 알림 기준·규격 쉼(비활성) / v87 (2026-12-03): 사진 보기 = 로그인 확인 뒤 서버가 구글 도우미에게 사진을 받아 내려줌 (드라이브는 비공개 그대로) / v88 (2026-12-05): 방 목록을 저장소 맨 위 rooms.json 한 파일에서 읽음 (rooms.ts) / v89 (2026-12-05): 권선일지 예전 기록 넣기 (관리자, extra.예전 기록 · 찾아보기에만) / v90 (2026-12-05): 예전 기록 작업한 날 빈칸 허용 / v91 (2026-12-05): 예전 기록 문구 작업날짜
 // 구글 Apps Script 세 개(작업기록 v30 · 코일 관리 v34 · ⚙ 설정방 v3)가 하던 일을 그대로 옮김.
 // 화면은 지금처럼 { app, fn, args } 를 보내고 { ok, v } 또는 { ok:false, e } 를 받음.
 //   app: 'wl' = 작업기록, 'co' = 코일 관리, 'st' = 설정방, 'sys' = 구글 도우미(비밀 열쇠 필요)
@@ -1872,6 +1872,8 @@ async function dump() {
   const coils = await allRows('coils', 'seq'), moves = await allRows('coil_moves', 'seq');
   const specs = await allRows('coil_specs', 'key'), types = await allRows('coil_types', 'sort'), cedits = await allRows('coil_edits', 'id');
   const P = await people(), slog = await allRows('settings_log', 'id'), plans = await allRows('job_plans', 'job'), stks = await allRows('stk_checks', 'id'), ereqs = await allRows('edit_reqs', 'id');
+  const posts = await allRows('bbs_posts', 'id'), comments = await allRows('bbs_comments', 'id'), bedits = await allRows('bbs_edits', 'id'), sets = await allRows('app_settings', 'key');
+  const J = (v: any) => (v === null || v === undefined ? '' : JSON.stringify(v));
   const N = (v: any) => (v === null || v === undefined ? '' : v);
   return [
     { file: W.motor.name, head: W.motor.head, rows: W.motor.rows },
@@ -1887,6 +1889,11 @@ async function dump() {
     { file: '코일재고_규격기준', head: ['규격(mm)', '선종', '안전재고(kg)', '발주상태', '발주일', '발주메모', '코일종류'], rows: specs.map((s) => [s.spec, s.kind, N(s.safety), s.order_state, s.order_at, s.order_memo, s.ctype]) },
     { file: '코일재고_코일종류', head: ['코일종류', '빈 보빈(kg)', '부족 알림(kg)', '메모'], rows: types.map((t) => [t.name, N(t.tare), t.alert === null ? '알림 없음' : t.alert, t.memo]) },
     { file: '코일재고_수정기록', head: ['일시', '수정자', '번호', '칸', '전', '후'], rows: cedits.map((x) => [x.at, x.who, x.no, x.field, x.before, x.after]) },
+    // v100 (2026-12-23 경선 님): 소통라운지와 앱 설정도 백업. 비밀값(app_secrets)은 넣지 않음. backup.last(백업 결과 자체)는 뺌
+    { file: '소통라운지_글', head: ['글번호', '일시', '글쓴이', '제목', '내용', '사진', '공지', '고친일시', '고친사람'], rows: posts.map((x) => [x.id, x.at, x.author, x.title, x.body, x.photo, x.pinned ? 'Y' : '', x.edited_at, x.editor]) },
+    { file: '소통라운지_댓글', head: ['댓글번호', '글번호', '일시', '글쓴이', '내용', '고친일시', '고친사람'], rows: comments.map((x) => [x.id, x.post_id, x.at, x.author, x.body, x.edited_at, x.editor]) },
+    { file: '소통라운지_수정기록', head: ['일시', '누가', '무엇', '글번호', '대상번호', '전', '후'], rows: bedits.map((x) => [x.at, x.who, x.what, x.post_id, x.target_id, J(x.old), J(x.new)]) },
+    { file: '앱설정', head: ['설정이름', '값(JSON)', '바뀐때'], rows: sets.filter((x) => x.key !== 'backup.last').map((x) => [x.key, J(x.value), x.updated_at]) },
   ];
 }
 async function backupInfo() {
