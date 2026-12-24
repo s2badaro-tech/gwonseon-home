@@ -75,6 +75,13 @@
     background:#1d2430;color:#fff;padding:3.5vw 6vw;border-radius:3vw;font-size:5vw;
     opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.on{opacity:1}
+  /* v31: 업데이트 안내 띠 (저절로 안 될 때만 제목 아래에) */
+  .upd{display:none;align-items:center;gap:3vw;background:#fff4d6;border:.5vw solid #e8b93c;border-radius:3vw;padding:2.5vw 3vw 2.5vw 4vw;margin:0 0 4vw;font-size:4.6vw;font-weight:700}
+  .upd.on{display:flex}
+  .upd span{flex:1}
+  .me.new::after{content:'';display:inline-block;width:2.6vw;height:2.6vw;border-radius:50%;background:#c62828;margin-left:1.5vw}
+  .updtx{font-size:4.2vw;margin-top:4vw}
+  .ver{margin-top:4vw;font-size:3.8vw;color:var(--sub);text-align:center}
   /* 앱으로 설치 (홈 화면 아이콘) */
   .inst{display:none;width:100%;margin-top:5vw;height:12vw;border:0;border-radius:3vw;background:#1d2430;color:#fff;
     font:inherit;font-size:5vw;font-weight:700;cursor:pointer;box-shadow:0 .8vw 2vw rgba(0,0,0,.15)}
@@ -111,6 +118,8 @@
   <!-- v28 (2026-12-01): 게시판 방(📋, ./bbs/) 추가 — 처음 화면 기본 칸에 넣고, 이미 고른 사람은 빈칸이 있으면 한 번만 자동으로 넣어 줌 -->
   <!-- v27 (2026-12-01): 이름표(👤)는 제목 아래 줄 오른쪽에 작게 — 긴 홈 이름과 안 겹치게 -->
   <div class="drow"><span></span><div class="date" id="d"></div><button class="me" id="meBtn">👤</button></div>
+  <!-- v31 (2026-12-24): 저절로 업데이트가 안 됐거나 새 설치 파일이 있을 때만 보임. 이름표(👤)나 이 띠를 누르면 [업데이트] 버튼 -->
+  <div class="upd" id="upd"><span>업데이트가 있어요. 👤 내 이름을 누르고 [업데이트]를 눌러 주세요</span></div>
   <!-- v19 (2026-11-30): 방은 사람마다 골라서 (👤 → 🏠 홈 화면 방 고르기). 6개 이하 = 2×3, 7~8개 = 2×4 -->
   <div class="grid" id="grid"></div>
   <button class="inst" id="inst">📲 휴대폰에 앱으로 설치</button>
@@ -141,10 +150,13 @@
 </div>
 <div class="sheet" id="meSheet"><div class="box">
   <h2 id="meTitle">👤</h2>
+  <div class="updtx" id="updTx"></div>
+  <button id="updGo">업데이트</button>
   <button id="meHome">🏠 홈 화면 방 고르기</button>
   <button id="mePin">🔑 PIN 바꾸기</button>
   <button id="meOut" style="background:#c62828">로그아웃 (작업기록·코일 모두)</button>
   <button id="meClose" style="background:#e3e6eb;color:#1d2430">닫기</button>
+  <div class="ver" id="ver"></div>
 </div></div>
 <!-- v19: 홈 화면 방 고르기 (사람마다 저장, 최대 8개) -->
 <div class="sheet" id="pkSheet"><div class="box">
@@ -224,6 +236,49 @@
     t.textContent = '크롬 메뉴(⋮) → 홈 화면에 추가'; t.classList.add('on'); clearTimeout(tm); tm = setTimeout(function () { t.classList.remove('on'); t.textContent = '아직 만드는 중입니다'; }, 3500);
   });
   document.getElementById('sheetOk').addEventListener('click', function () { sh.classList.remove('on'); });
+  // ── v31 (2026-12-24): 업데이트 ── version.json의 v가 휴대폰에 적어 둔 것과 다르면 저절로 새로 받음(다음에 열 때 새 화면).
+  // v31: 저절로 못 받았거나 새 설치 파일(apk)이 있을 때만 띠로 안내. [업데이트] 버튼은 이름표(👤) 창에 늘 있음.
+  // 받는 것 = 휴대폰에 저장된 화면 파일(대문·코일·작업기록)만 모두 새로 받음. 하나라도 못 받으면 아무것도 안 바꿈.
+  // 기록·올리기 대기·로그인은 건드리지 않음. apk = 안드로이드 설치 파일 번호(어플로 열었을 때만 비교).
+  var newV=null, apkNew=false, updBusy=false;
+  try{ var am=location.search.match(/[?&]apk=(\d+)/); if(am) sessionStorage.setItem('gw_apk',am[1]); }catch(e){}
+  function lsv(k,v){ try{ if(v===undefined) return localStorage.getItem(k)||''; localStorage.setItem(k,v); }catch(e){ return ''; } }
+  function showVer(){ $('ver').textContent=lsv('gw_ver')?'지금 버전 '+lsv('gw_ver'):''; }
+  function drawUpd(){
+    $('updTx').textContent=apkNew?'새 설치 파일이 있어요. [업데이트]를 누르면 받아집니다. 받은 파일을 열어 [설치]를 누르세요. 지금 어플은 지우지 마세요.'
+      :newV?'새 화면이 있어요. [업데이트]를 누르면 모든 방을 새로 받습니다.'
+      :'지금이 가장 새 버전이에요. 화면이 이상하면 [업데이트]를 눌러 모든 방을 새로 받으세요.';
+    $('upd').classList.toggle('on',!!(newV||apkNew)); $('meBtn').classList.toggle('new',!!(newV||apkNew)); showVer();
+  }
+  function checkUpd(){
+    return fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+      if(!lsv('gw_ver')) lsv('gw_ver',d.v);
+      var a=0; try{ a=+(sessionStorage.getItem('gw_apk')||0); }catch(e){}
+      apkNew=a>0&&(+d.apk||0)>a;
+      if(d.v===lsv('gw_ver')){ newV=null; return drawUpd(); }
+      return refreshAll().then(function(){ lsv('gw_ver',d.v); newV=null; },function(){ newV=d.v; }).then(drawUpd);
+    });
+  }
+  function autoUpd(){ if(updBusy) return Promise.resolve(); updBusy=true; return checkUpd().catch(function(){}).then(function(){ updBusy=false; }); }
+  function refreshAll(){
+    if(!window.caches) return Promise.resolve();
+    return caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return /^(gate|coil|worklog)-/.test(k); }).map(function(k){
+      return caches.open(k).then(function(c){ return c.keys().then(function(rs){
+        var u={}; rs.forEach(function(q){ u[q.url.split(/[?#]/)[0]]=1; });
+        return Promise.all(Object.keys(u).map(function(x){ return fetch(x,{cache:'reload'}).then(function(r){ if(!r.ok) throw new Error(x); return {c:c,u:x,r:r}; }); }));
+      }); });
+    })); }).then(function(g){ return Promise.all([].concat.apply([],g).map(function(o){ return o.c.delete(o.u,{ignoreSearch:true}).then(function(){ return o.c.put(o.u,o.r); }); })); });
+  }
+  $('upd').addEventListener('click',function(){ $('meBtn').click(); });
+  $('updGo').addEventListener('click',function(){
+    if(apkNew){ location.href='./app/gwonseon.apk'; return; }
+    var b=$('updGo'), v=''; b.disabled=true; b.textContent='받는 중…';
+    fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){ v=d.v; return refreshAll(); })
+      .then(function(){ lsv('gw_ver',v); location.reload(); },
+      function(){ b.disabled=false; b.textContent='업데이트'; toast('다 받지 못했어요. 신호가 좋은 곳에서 다시 눌러 주세요'); });
+  });
+  drawUpd(); autoUpd();
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!$('updGo').disabled) autoUpd(); });
   // ── v6: 한 번 로그인 ──
   var lg=$('lg'), pinTmp='';
   // ⚙ 설정방은 운영자만 (아직 설정방 출입증이 없으면 일단 보여 줌 — 들어가면 설정방이 다시 확인)
@@ -257,7 +312,7 @@
     },function(e){ er.textContent=e.message; $('pnOldWrap').style.display=''; }).then(function(){ b.disabled=false; });
   });
   $('pnCancel').addEventListener('click',function(){ lg.classList.remove('on'); });
-  $('meBtn').addEventListener('click',function(){ $('meTitle').textContent='👤 '+GW.name(); $('meSheet').classList.add('on'); });
+  $('meBtn').addEventListener('click',function(){ $('meTitle').textContent='👤 '+GW.name(); drawUpd(); autoUpd(); $('meSheet').classList.add('on'); });
   $('meClose').addEventListener('click',function(){ $('meSheet').classList.remove('on'); });
   $('mePin').addEventListener('click',function(){ $('meSheet').classList.remove('on'); showPin(false); });
   $('meOut').addEventListener('click',function(){ if(!confirm('로그아웃할까요? 작업기록·코일 관리 모두 다시 이름과 PIN이 필요합니다.')) return;
