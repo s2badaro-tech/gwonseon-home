@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사무실 상황판</title>
-<!-- 6단계 사무실 상황판 v36 (2026-12-07, 운영자방 '방별 관리자'에 상황판 줄 — 거기서 고른 사람도 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)를 씀) · v33 (2026-12-05, 📋 포스코 등록표에 '날짜별 재고'(그날 끝났을 때 남은 양) 표와 엑셀 시트 추가) · v32 (2026-12-05, 발주서·포스코 버튼은 '발주 필요 규격' 칸 안으로, 새로고침은 '1분마다 새로고침' 옆 작은 ↻ · 시험(🧪) 표시 모두 뺌 · ⚙ 관리 '작업 진행 목록': 권선일지 기록 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순)) · v31 (2026-12-03, ⚙ 관리에 '일반 환선 규격별 부족 알림': 규격마다 기준 무게·규격 추가·쉼/다시 사용, 코일 앱과 같은 값) · v30 (2026-11-30, ⚙ 관리를 칸마다 접기·글자 위주로) · v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
+<!-- v37 (2026-12-26): 멀리서 한눈에 보이게 첫 화면을 다시 그림. 숫자 계산·서버는 그대로 · 6단계 사무실 상황판 v36 (2026-12-07, 운영자방 '방별 관리자'에 상황판 줄 — 거기서 고른 사람도 ⚙ 관리(상황판 설정·부족 알림·QR 라벨 뽑기)를 씀) · v33 (2026-12-05, 📋 포스코 등록표에 '날짜별 재고'(그날 끝났을 때 남은 양) 표와 엑셀 시트 추가) · v32 (2026-12-05, 발주서·포스코 버튼은 '발주 필요 규격' 칸 안으로, 새로고침은 '1분마다 새로고침' 옆 작은 ↻ · 시험(🧪) 표시 모두 뺌 · ⚙ 관리 '작업 진행 목록': 권선일지 기록 보이기/숨기기(숨기면 최근 3일 코일 등록만 최신순)) · v31 (2026-12-03, ⚙ 관리에 '일반 환선 규격별 부족 알림': 규격마다 기준 무게·규격 추가·쉼/다시 사용, 코일 앱과 같은 값) · v30 (2026-11-30, ⚙ 관리를 칸마다 접기·글자 위주로) · v29 (2026-11-30, 고침: 작업 진행 줄이 많으면 아래 칸이 자리를 다 먹어 규격별 재고·월별 막대가 납작해지던 것 — 큰 칸 3개는 자기 내용 크기로 칸을 늘리지 않게(contain:size), 막대 숫자 위 여유) · v28 (2026-11-29, 오른쪽은 월별 사용량을 크게·재고조사·소진 예측은 필요한 만큼만 아래, 월별 막대 입체, 달마다 체크박스 → 체크한 달의 코일(종류·선경별 kg) 가로 막대, 기본·자동 새로고침 때 이번 달) · v27 (2026-11-29, 칸 제목 '사용량 합계'·'선경별 사용량 (kg)') · v26 (2026-11-29, 작업 진행 제목 줄 오른쪽에 선종 색 설명(AIW·인버터·인롤·기타·시험), 칸 제목 '쓴 양 합계'·'선경별 쓴 양 (kg)') · v25 (2026-11-29, 작업 진행 선경 칸: 코일 종류+선경으로 나눠 종류 색 칩(AIW 파랑·인버터 초록·인롤 보라·기타 회색·시험 노랑), 많이 쓴 2개 + '외 N종 ›' 누르면 전체) · v24 (2026-11-29, 도넛은 '총 재고' 칸 안에 작게 = 코일 종류별 재고 비중(AIW·인버터·인롤·기타·시험), 월별 사용량 칸은 원래대로) · v23 (2026-11-29, 월별 사용량 옆에 코일 종류별 도넛 차트: AIW·인버터·인롤·기타·시험 kg·%, 기본은 이번 달, 월 막대를 누르면 그 달 · 'N월 사용량' 칸 오른쪽에 최근 30일 날짜별 추세선(스파크라인), 시험은 노란 점선 · 작업 진행 표: 기록 완료 파란 배지·코일 등록 완료 초록 배지, 안 한 것은 주황 테두리 배지, 줄무늬·구분선) · v22 (2026-11-29, 작업 진행: 추가 사용(한 번 더 감음)은 같은 줄에 ➕ 추가 사용 N건(사유), 누르면 코일별) · v21 (2026-11-29, 재고조사 칸: 이번 달 쓴 코일 N개 중 M개 잼 · 차이 · 남음, 자동 확인·있는지만 확인 없앰) · v20 (2026-11-29, 📋 포스코 등록표 = 한 주(월~일) 날짜별(최근 날짜 먼저) × 규격별 코일 사용량 + 안 쓴 규격, 📥 엑셀 받기) · v19 (2026-11-29, 부족 코일 줄: 4개부터 옆으로 천천히 흐르며 전부 보임, 3개까지는 그대로) · v18 (2026-11-29, ⚙ 관리에 📊 규격별 재고 표시: 그래프에 보일 규격·시험 재고 고르기) · v17 (2026-11-29, 재고조사: 코일 사용 때 저울로 잰 타래는 자동 확인됨 수 표시) · v16 (2026-11-29, ⚙ 관리에 글씨 크기 작게·보통·크게, 이 PC에만 기억) · v15 (2026-11-29, 작업 진행 선경은 많이 쓴 2개 + 외 N종) · v14 (2026-11-29, 작업 진행에서 회사 이름 뺌: 작업번호·날짜·kW·진행) · v13 (2026-11-29, 작업자 칸 빼고 진행 표시 옆에 한 사람 이름: 데이터기록 완료(이름) · 코일등록 완료(이름)) · v12 (2026-11-29, 작업 진행 제목 옆 설명 대신 빠진 작업 요약) · v11 (2026-11-29, 막대 20개 넘으면 쪽 나눠 10초마다 넘김, 부족 줄 6개까지 + 외 N개) · v10 (2026-11-29, 인롤도 그래프 막대(보라), 아래 줄은 부족한 것만 ⚠, 없으면 안 보임) · v9 (2026-11-29, 종류별 색: AIW 파랑·인버터 초록·인롤 보라·기타 회색, 부족은 빨간 테두리 ⚠, 색 설명) · v8 (2026-11-29, 인롤은 재고 0이어도 종류마다 보임, 시험 인롤 🧪) · v7 (2026-11-29, 시험(TEST) 데이터는 🧪 줄무늬로 구분, 발주서·발주 필요 수에서 뺌) · v6 (2026-11-28, ⚙ 관리에 부족 알림 메일(관리자·운영자, 대문과 같은 값) · 작업 진행: 코일기록·코일등록 완료를 한 줄에 같이): PC·큰 모니터용. 스크롤 없이 한 화면, 1분마다 새로고침, 화면 크기에 맞춰 글씨가 커짐. 보기만 하는 화면 -->
 <link rel="icon" href="../icon-192.png">
 <meta name="theme-color" content="#1f6fb2">
 <style>
@@ -232,6 +232,100 @@
 .asec[open]>summary:after{content:'접기'}
 .asec .in{padding:0 1rem .9rem}
 .asec .anote{margin:0 0 .5rem;color:var(--sub);font-size:.9rem}
+  /* ===== v37 견본 (2026-12-26): 멀리서 한눈에. 부족한 코일 → 전체 규격 → 합계 순서로 크게 ===== */
+  :root { --bg:#e6e9ed; --ink:#12171f; --sub:#48525f; --line:#c9d0d8; --red:#b81414; --warn:#ffc933; --warnink:#3a2900; --bar:#1f6fb2; }
+  body { overflow-x:clip; }
+  #board { display:flex; flex-direction:column; gap:.7rem; padding:.7rem .8rem .8rem; height:100vh; height:100dvh; overflow:hidden; }
+  #board > div:first-child { flex:none; }
+  header h1 { font-size:1.9rem; white-space:nowrap; } header .time { white-space:nowrap; font-size:1.75rem; font-weight:700; color:var(--ink); }
+  header button { background:#fff; color:var(--ink); border:1px solid var(--line); font-size:1.15rem; padding:.45rem .95rem; }
+  header button.g { background:#fff; } header button.rf { margin-left:-.4rem; font-size:1.4rem; padding:.1rem .55rem; }
+  .notice { font-size:2rem; margin-top:.5rem; }
+  .top { flex:1; min-height:0; display:grid; grid-template-columns:24.5rem minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:.7rem; }
+  .lt { display:flex; flex-direction:column; gap:.7rem; min-height:0; }
+  .box { line-height:1.2; background:#fff; border-radius:.7rem; min-width:0; min-height:0; }
+  .go { cursor:pointer; }
+  button:focus-visible, .go:focus-visible { outline:.25rem solid #0b57d0; outline-offset:.1rem; }
+  /* 부족 */
+  #low { flex:1 1 auto; background:var(--red); color:#fff; padding:.9rem 1.2rem 1rem; display:flex; flex-direction:column; overflow:hidden; }
+  #low.ok { background:#fff; color:var(--ink); }
+  #low .hd { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; flex:none; }
+  #low .hd span { font-size:2.4rem; font-weight:800; line-height:1.15; white-space:nowrap; } #low .hd b.w { font-size:7rem; }
+  #low .hd b { font-size:8.2rem; font-weight:800; line-height:.86; letter-spacing:-.04em; white-space:nowrap; } #low .hd b small { font-size:2.5rem; letter-spacing:0; margin-left:.3rem; }
+  #low .ls { margin-top:.6rem; }
+  .li { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; column-gap:.7rem; border-top:.13rem solid rgba(255,255,255,.4); padding:.22rem 0; line-height:1.15; }
+  .li .n { font-size:2.15rem; font-weight:800; white-space:nowrap; } .li .n small { font-size:1.35rem; font-weight:700; margin-right:.45rem; }
+  .li .q { font-size:2.15rem; font-weight:800; text-align:right; white-space:nowrap; } .li .q small { font-size:1.35rem; font-weight:700; }
+  .li .q { grid-column:3; } .li .ord { grid-column:2; background:#fff; color:var(--red); font-size:1.15rem; font-weight:800; border-radius:.3rem; padding:.1rem .45rem; white-space:nowrap; }
+  .mo { font-size:1.4rem; font-weight:800; padding-top:.35rem; }
+  button.mo { background:none; color:inherit; text-align:left; text-decoration:underline; }
+  /* 곧 소진 */
+  #soonB { flex:none; background:var(--warn); color:var(--warnink); padding:.6rem 1.2rem .7rem; }
+  #soonB h2 { margin:0 0 .2rem; display:flex; justify-content:space-between; font-size:1.6rem; font-weight:800; }
+  #soonB .s2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.4rem; }
+  #soonB .s2 div { display:flex; justify-content:space-between; gap:.4rem; border-top:.1rem solid rgba(58,41,0,.35); padding:.15rem 0; font-size:1.6rem; font-weight:800; white-space:nowrap; line-height:1.25; } #soonB .s2 small { font-size:1.1rem; font-weight:700; margin-right:.35rem; }
+  #soonB.ok { background:#fff; color:var(--ink); } #soonB.ok .s2 div { border-color:var(--line); }
+  /* 전체 규격 */
+  #map { display:flex; flex-direction:column; padding:.7rem .8rem .6rem; }
+  .mh2 { display:flex; align-items:baseline; gap:1.4rem; flex:none; position:relative; }
+  .mh2 h2 { margin:0; font-size:1.75rem; } .mh2 .lg > span { margin-left:1.1rem; } .mh2 .lg { font-size:1.15rem; color:var(--sub); position:absolute; right:.3rem; top:.4rem; white-space:nowrap; }
+  .lg i { display:inline-block; width:1.1rem; height:1.1rem; border-radius:.2rem; vertical-align:-.15rem; margin-right:.35rem; } .lg .a { background:var(--red); } .lg .b { background:var(--warn); }
+  .lg i.c { background:var(--ink); width:.25rem; border-radius:0; }
+  .bigmsg { font-size:1.7rem; font-weight:800; flex:none; margin:.35rem 0 .1rem; }
+  #bands { flex:1; min-height:0; display:flex; flex-direction:column; margin:0 -.2rem; }
+  .band { display:grid; grid-template-rows:minmax(0,1fr); min-height:0; }
+  .grp { min-width:0; min-height:0; display:flex; flex-direction:column; }
+  .grp > h3 { margin:.3rem .3rem .05rem; font-size:1.4rem; line-height:1.3; flex:none; white-space:nowrap; } .grp > h3 small { font-size:1.2rem; color:var(--sub); font-weight:700; margin-left:.4rem; }
+  .gt { flex:1; min-height:0; display:grid; grid-auto-rows:minmax(0,1fr); }
+  .c1 { padding:.2rem; min-width:0; min-height:0; }
+  .t { height:100%; border-radius:.35em; background:#fff; box-shadow:inset 0 0 0 .1rem var(--line); padding:.3em .5em .4em; overflow:hidden; line-height:1; display:flex; flex-direction:column; justify-content:space-between; }
+  .t .r { font-size:1.4em; font-weight:800; white-space:nowrap; display:flex; justify-content:space-between; align-items:baseline; }
+  .t .r em { font-style:normal; font-size:.84em; }
+  .t .v { font-size:2.6em; font-weight:800; letter-spacing:-.02em; white-space:nowrap; } .t .v small { font-size:.42em; font-weight:700; letter-spacing:0; margin-left:.15em; }
+  .t .g { position:relative; height:.45em; border-radius:.15em; background:#dfe4ea; } .t .g i { position:absolute; left:0; top:0; bottom:0; background:var(--bar); border-radius:.15rem; } .t .g b { position:absolute; top:-.2em; bottom:-.2em; width:.22rem; background:var(--ink); }
+  .t.lo { background:var(--red); color:#fff; box-shadow:none; } .t.lo .g { background:rgba(255,255,255,.35); } .t.lo .g i, .t.lo .g b { background:#fff; }
+  .t.so { background:var(--warn); color:var(--warnink); box-shadow:none; } .t.so .g { background:rgba(58,41,0,.2); } .t.so .g i, .t.so .g b { background:var(--warnink); }
+  .t.ze { background:#eef1f4; color:#55606d; }
+  /* 아래 칸 */
+  .bot { flex:none; display:grid; grid-template-rows:minmax(0,1fr); gap:.7rem; height:13rem; }
+  .bot .box { padding:.7rem 1.1rem .8rem; display:flex; flex-direction:column; overflow:hidden; }
+  .bot h2 { margin:0; font-size:1.5rem; display:flex; justify-content:space-between; gap:.6rem; white-space:nowrap; } .bot h2 small { font-size:1.15rem; color:var(--sub); font-weight:700; }
+  .big1 { font-size:3.8rem; font-weight:800; line-height:1.05; letter-spacing:-.02em; white-space:nowrap; } .big1 small { font-size:1.7rem; margin-left:.25rem; letter-spacing:0; }
+  .kd { margin-top:auto; display:grid; gap:.15rem; } .kd div { display:grid; grid-template-columns:4.4rem 1fr 5.6rem; align-items:center; font-size:1.25rem; font-weight:700; } .kd i { display:block; height:.75rem; background:var(--bar); border-radius:0 .2rem .2rem 0; min-width:.15rem; } .kd b { text-align:right; }
+  .ms { flex:1; min-height:0; display:flex; gap:1.2rem; } .ms .l { flex:none; } .ms .l p { margin:.3rem 0 0; font-size:1.25rem; font-weight:700; color:var(--sub); line-height:1.35; }
+  .mb { flex:1; min-width:0; display:flex; align-items:flex-end; gap:.6rem; } .mb div { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; text-align:center; font-size:1.2rem; font-weight:700; color:var(--sub); line-height:1.3; white-space:nowrap; } .mb i { display:block; background:#a9bfd6; border-radius:.25rem .25rem 0 0; min-height:.12rem; } .mb .now { color:var(--ink); font-weight:800; } .mb .now i { background:var(--bar); }
+  .jb { display:grid; gap:.1rem; margin-top:.25rem; } .jb div { display:grid; grid-template-columns:minmax(0,1fr) 4.7rem 5.3rem 8.2rem; column-gap:.4rem; align-items:center; font-size:1.4rem; font-weight:700; border-top:1px solid var(--line); padding:.16rem 0; line-height:1.3; white-space:nowrap; } .jb span { overflow:hidden; text-overflow:ellipsis; } .jb .w { text-align:right; font-weight:800; } .jb .s { text-align:right; } .jb .s.no { color:#9a3d00; font-weight:800; }
+  .bot h2 .no { color:#9a3d00; }
+  .sk { margin-top:auto; } .sk .p { height:1rem; background:#e3e7ec; border-radius:.2rem; margin:.4rem 0 .5rem; } .sk .p i { display:block; height:100%; background:var(--bar); border-radius:.2rem; } .sk p { margin:0; font-size:1.35rem; font-weight:700; white-space:nowrap; } .sk p b { font-weight:800; } .sk p b.bad { color:var(--red); }
+  .none { color:var(--sub); font-size:1.4rem; font-weight:700; margin:auto 0; }
+  /* 자세히 창: 앞 판의 칸을 그대로 넣음 */
+  .det > .card { width:min(94vw,78rem); height:min(90vh,52rem); box-shadow:none; contain:none !important; }
+  .det > .card.hide { display:flex !important; }
+  .det .x { position:absolute; } .det h2 .cl { margin-left:auto; background:#dfe4ea; color:var(--ink); font-size:1.15rem; padding:.35rem 1rem; font-weight:700; }
+  .det #cMonthly { overflow-y:auto; } .det #cMonthly .mbars { flex:none; height:16rem; } .det .mu { flex:none; }
+  .det #cSide { height:auto; max-height:90vh; overflow:auto; } .det #cRecent > div { overflow:auto !important; }
+  #phone { display:none; }
+  /* 폰: 한 화면 */
+  @media (max-width:700px) and (orientation:portrait) {
+    html { font-size:10px; }
+    #board { height:100dvh; overflow:hidden; padding:.8rem; gap:.8rem; }
+    header { flex-wrap:nowrap; gap:.5rem; } header h1 { font-size:1.9rem; flex-basis:auto; } header h1 span { display:none; } header .time { font-size:1.4rem; flex-basis:auto; } header .sp { display:block; } header button { white-space:nowrap; min-height:4rem; font-size:1.5rem; } header .od, header button.rf { display:none; }
+    .notice { font-size:1.6rem; }
+    .top { display:flex; flex-direction:column; flex:1 1 auto; }
+    .lt { flex:1 1 auto; } #map { display:none; } .bot { display:none; }
+    #low { padding:1rem 1.2rem; } #low .hd span { font-size:2.2rem; } #low .hd b, #low .hd b.w { font-size:5.6rem; } #low .hd b small { font-size:2.2rem; }
+    .li { padding:.8rem 0; } .li .n, .li .q { font-size:2.3rem; } .li small { font-size:1.4rem !important; } .li .ord { font-size:1.3rem; }
+    #soonB h2 { font-size:1.6rem; } #soonB .s2 div { font-size:1.7rem; } #soonB .s2 small { font-size:1.3rem; }
+    .mo { font-size:1.6rem; min-height:4.4rem; }
+    #phone { display:grid; gap:.6rem; flex:none; }
+    #phone .two { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; } #phone .two div { background:#fff; border-radius:.7rem; padding:.6rem 1.1rem; font-size:1.4rem; font-weight:700; color:var(--sub); } #phone .two b { display:block; font-size:2.6rem; color:var(--ink); line-height:1.15; white-space:nowrap; } #phone .two b small { font-size:1.5rem; }
+    #phone button { display:flex; justify-content:space-between; align-items:center; gap:1rem; min-height:4.6rem; padding:.4rem 1.2rem; font-size:1.6rem; font-weight:700; background:#fff; border-radius:.7rem; text-align:left; color:var(--ink); } #phone button span { color:var(--sub); font-size:1.4rem; text-align:right; }
+    body.mp #map { display:flex; position:fixed; inset:0; z-index:8; border-radius:0; overflow:auto; padding:1.2rem; } body.mp .mh2 { flex-wrap:wrap; gap:.4rem 1rem; } body.mp .mh2 .lg > span { margin:0 1rem 0 0; } body.mp .mh2 .lg { position:static; flex-basis:100%; flex-wrap:wrap; white-space:normal; font-size:1.3rem; }
+    body.mp #bands { display:block; } body.mp .band { display:block; } body.mp .gt { grid-template-columns:repeat(4,1fr) !important; grid-auto-rows:6.8rem; } body.mp #bands { font-size:1.1rem !important; }
+    #mapX { display:block !important; margin-left:auto; min-height:4.4rem; padding:0 1.6rem; font-size:1.5rem; background:#dfe4ea; }
+    .det > .card { width:96vw; height:92vh; overflow:auto; } .det #cMonthly .mbars { min-height:16rem; } .det #cStock .bars { min-height:26rem; } .det .cl { min-height:4.4rem; }
+    .pane { font-size:1.6rem; padding:1.4rem; } .pane .btns button { min-height:4.4rem; }
+  }
 </style>
 </head>
 <body>
@@ -245,46 +339,65 @@
 
 <div id="board" class="hide">
   <div><header>
-    <h1>🖥️ <span data-gw-name="title">권선 작업실</span> <span data-gw-name="board">상황판</span></h1>
+    <h1><span data-gw-name="title">권선 작업실</span> 코일 상황판</h1>
     <span class="time" id="time"></span><button class="rf" onclick="load()" title="지금 새로고침" aria-label="새로고침">↻</button>
     <span class="sp"></span>
+    <button class="od" onclick="openOrder()">발주서 만들기</button><button class="od" onclick="openPosco()">포스코 등록표</button>
     <button class="g hide" id="admBtn" onclick="openAdmin('board')">⚙ 관리</button>
   </header>
   <div id="notice" class="notice hide"></div></div>
-  <div class="kpis">
-    <div class="kpi" id="k1box"><div class="l">총 재고</div><div class="v" id="k1">-</div><div class="kdn" id="donut"></div></div>
-    <div class="kpi" id="k2box"><div class="l" id="k2l">이번 달 사용량</div><div class="v" id="k2">-</div><div class="spark hide" id="spark"></div></div>
-    <div class="kpi" id="k3box"><div class="l">발주 필요 규격</div><div class="v" id="k3">-</div><div class="kbtn"><button onclick="openOrder()">🧾 발주서 만들기</button><button onclick="openPosco()">📋 포스코 등록표</button></div></div>
+  <div class="top">
+    <div class="lt">
+      <section class="box" id="low"></section>
+      <div class="box go" role="button" tabindex="0" id="soonB" onclick="det('dSide')"></div>
+    </div>
+    <section class="box" id="map">
+      <div class="mh2"><h2 id="mapT">전체 규격</h2><button type="button" id="mapX" class="hide" onclick="document.body.classList.remove('mp')">닫기</button><span class="lg"><span><i class="a"></i>부족</span><span><i class="b"></i><span id="lgS"></span></span><span><i class="c"></i>세로줄은 알림 기준</span></span></div>
+      <div class="bigmsg hide" id="noReg">아직 등록된 코일이 없어요. 코일을 등록하면 여기에 남은 kg이 나와요.</div>
+      <div id="bands"></div>
+    </section>
   </div>
-  <div class="row r1" id="r1">
-    <div class="card" id="cStock">
-      <h2>규격별 재고 <span id="bpg" style="font-size:1rem;color:var(--blue);font-weight:700"></span> <small>주황 점선 = 알림 기준 · 빨간 테두리 ⚠ = 기준 아래</small></h2>
+  <div class="bot" id="bot">
+    <div class="box go" role="button" tabindex="0" id="bTot" onclick="det('dStock')"></div>
+    <div class="box go" role="button" tabindex="0" id="bMon" onclick="det('dMon')"></div>
+    <div class="box go" role="button" tabindex="0" id="bJob" onclick="det('dJob')"></div>
+    <div class="box go" role="button" tabindex="0" id="bStk" onclick="openStk()"></div>
+  </div>
+  <div id="phone"></div>
+</div>
+<div id="dStock" class="ov det hide" onclick="if(event.target===this)detX()">
+<div class="card" id="cStock">
+      <h2>규격별 재고 <span id="bpg" style="font-size:1rem;color:var(--blue);font-weight:700"></span> <small>주황 점선 = 알림 기준 · 빨간 테두리 ⚠ = 기준 아래</small><button type="button" class="cl" onclick="detX()">닫기</button></h2>
       <div class="bars" id="bars"></div>
       <div class="xl" id="xl"></div>
       <div class="inroll" id="inroll"></div>
       <div class="klg"><span><i style="background:var(--aiw)"></i>AIW</span><span><i style="background:var(--inv)"></i>인버터</span><span><i style="background:var(--inr)"></i>🌀 인롤</span><span><i style="background:var(--etc)"></i>기타</span></div>
     </div>
-    <div class="card" id="cMonthly">
-      <h2>월별 사용량</h2>
+</div>
+<div id="dMon" class="ov det hide" onclick="if(event.target===this)detX()">
+<div class="card" id="cMonthly">
+      <h2>월별 사용량<button type="button" class="cl" onclick="detX()">닫기</button></h2>
       <div class="mbig" id="mbig">-</div>
       <div class="mbars" id="mbars"></div>
       <div class="mx" id="mx"></div>
       <div class="legend" id="mleg"></div>
       <div class="mu" id="mu"></div>
     </div>
-  </div>
-  <div class="row r2" id="r2">
-    <div class="card" id="cRecent">
-      <h2>작업 진행 <small id="rsum"></small><span class="rleg"><span class="sc2 k-aiw">AIW</span><span class="sc2 k-inv">인버터</span><span class="sc2 k-inr">인롤</span><span class="sc2 k-etc">기타</span></span></h2>
+</div>
+<div id="dJob" class="ov det hide" onclick="if(event.target===this)detX()">
+<div class="card" id="cRecent">
+      <h2>작업 진행 <small id="rsum"></small><span class="rleg"><span class="sc2 k-aiw">AIW</span><span class="sc2 k-inv">인버터</span><span class="sc2 k-inr">인롤</span><span class="sc2 k-etc">기타</span></span><button type="button" class="cl" onclick="detX()">닫기</button></h2>
       <div style="flex:1;min-height:0;overflow:hidden"><table><thead><tr><th>작업번호</th><th>날짜</th><th>kW</th><th>진행</th><th style="text-align:right">사용량 합계</th><th>선경별 사용량 (kg)</th></tr></thead><tbody id="recent"></tbody></table></div>
     </div>
-    <div class="card" id="cSide">
-      <h2 id="sideH">재고조사 · 소진 예측</h2>
+</div>
+<div id="dSide" class="ov det hide" onclick="if(event.target===this)detX()">
+<div class="card" id="cSide">
+      <h2><span id="sideH">재고조사 · 소진 예측</span><button type="button" class="cl" onclick="detX()">닫기</button></h2>
       <button class="stk" id="stk" onclick="openStk()">-</button>
       <div class="soon" id="soon"></div>
     </div>
-  </div>
 </div>
+<div class="hide" aria-hidden="true"><span id="k1box"><span id="k1"></span><span id="donut"></span></span><span id="k2box"><span id="k2l"></span><span id="k2"></span><span id="spark"></span></span><span id="k3box"><span id="k3"></span></span><span id="r1"></span><span id="r2"></span></div>
 <div id="ov" class="ov hide" onclick="if(event.target===this)closeOv()"><div class="pane" id="pane"></div></div>
 <div id="msg" class="hide"></div>
 
@@ -349,12 +462,9 @@ function layout() {
   if (L.length === 2 && Rt.length === 2) { A = ['st mo', 're mo', 're si']; H = ['1.4fr', '1fr', 'auto']; /* v29: 규격별 재고 막대가 넉넉하게 */ }
   else if (L.length && Rt.length) { var n = Math.max(L.length, Rt.length); for (var i = 0; i < n; i++) { var l = L[Math.min(i, L.length - 1)], r = Rt[Math.min(i, Rt.length - 1)]; A.push(l + ' ' + r); H.push(r === 'si' && Rt.length === 2 && L.length === 1 ? 'auto' : '1fr'); } }
   else (L.length ? L : Rt).forEach(function (k) { A.push(k + ' ' + k); H.push(k === 'si' ? 'auto' : '1fr'); });
-  $('board').style.gridTemplateAreas = '"hd hd" "kp kp" ' + A.map(function (x) { return '"' + x + '"'; }).join(' ');
-  $('board').style.gridTemplateRows = 'auto auto ' + H.join(' ');
-  [['cStock', 'st'], ['cRecent', 're'], ['cMonthly', 'mo'], ['cSide', 'si']].forEach(function (x) { $(x[0]).style.gridArea = x[1]; });
   $('r1').classList.remove('hide'); $('r2').classList.remove('hide');
   var c = C(), nt = c.notice && (!c.noticeUntil || todayStr() <= c.noticeUntil);
-  $('notice').classList.toggle('hide', !nt); $('notice').textContent = nt ? '📢 ' + c.notice : '';
+  $('notice').classList.toggle('hide', !nt); $('notice').textContent = nt ? c.notice : '';
   $('admBtn').classList.toggle('hide', !(D.me && (D.me.admin || D.me.owner)));
 }
 function basis() { return C().basis === 6 ? 6 : 3; }
@@ -523,7 +633,80 @@ function render() {
   $('soon').innerHTML = '<div style="color:var(--sub);font-size:1.05rem;border:0">⏳ 지금 쓰는 속도면 (지난 ' + basis() + '달 평균, ' + red + '주 안이면 빨강)</div>' + (soon.length ? soon.map(function (s) {
     var w = Math.floor(s.wk); return '<div><span>' + esc(s.kind) + ' ' + esc(s.spec) + ' <span style="color:var(--sub)">(' + nf(s.stock, 0) + 'kg)</span></span><span class="w' + (s.wk < red ? ' red' : '') + '">' + (w < 1 ? '1주 안에 소진' : '약 ' + w + '주 뒤 소진') + '</span></div>';
   }).join('') : '<div class="empty" style="border:0">사용 기록이 쌓이면 보입니다</div>');
+  drawFace();
 }
+// ===== v37 견본 (2026-12-26): 첫 화면을 새로 그림. 숫자·기준·순서 계산은 앞 판 것을 그대로 쓰고, 앞 판의 칸 4개는 '자세히' 창으로 옮김 =====
+function det(id) { $(id).classList.remove('hide'); if (id === 'dMon') setTimeout(fitMu, 0); if (id === 'dJob') [].forEach.call($('recent').rows, function (r) { r.style.display = ''; }); }
+function detX() { [].forEach.call(document.querySelectorAll('.det'), function (e) { e.classList.add('hide'); }); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { detX(); document.body.classList.remove('mp'); } if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('go')) { e.preventDefault(); e.target.click(); } });
+function nmOf(s) { return isInroll(s) ? '인롤' : isTest(s) ? '시험' : s.kind; }
+function spOf(s) { return /^\d+$/.test(s.spec) ? s.spec + '.0' : s.spec; }   // 1 → 1.0 (kg과 헷갈리지 않게)
+function isPhone() { return window.matchMedia('(max-width:700px) and (orientation:portrait)').matches; }
+// 소진까지 몇 주: 앞 판 '소진 예측'과 같은 계산 (지난 3달/6달 평균, ⚙ 관리의 'N주 안에 소진')
+function weeks() {
+  var b6 = basis() === 6, o = {}; (((D.monthly || {}).rows) || []).forEach(function (r) { var c = b6 ? r.cover6 : r.cover, a = b6 ? r.avg6 : r.avg; if (c != null && a > 0 && !isTest(r)) o[r.kind + '|' + r.spec] = c * 4.35; }); return o;
+}
+function wkTxt(w) { var n = Math.floor(w); return n < 1 ? '1주 안' : n + '주'; }
+function drawFace() {
+  var sh = C().show || {}, on = function (k) { return sh[k] !== false; }, W = weeks(), red = C().redWeeks || 4, ph = isPhone();
+  var wk = function (s) { return W[s.kind + '|' + s.spec]; };
+  $('time').textContent = Number(D.at.slice(5, 7)) + '월 ' + Number(D.at.slice(8, 10)) + '일 ' + D.at.slice(11) + ' 기준';
+  var st = D.stock || [], tot = st.reduce(function (a, s) { return a + (Number(s.total) || 0); }, 0);
+  // 2. 곧 소진 (부족에 이미 나온 것은 빼고 빠른 순서로)
+  var S5 = st.filter(function (s) { return !isTest(s) && !s.low && wk(s) != null; }).sort(function (a, b) { return wk(a) - wk(b); }), near = S5.filter(function (s) { return wk(s) < red; });
+  var S3 = (near.length ? near : S5).slice(0, 4);
+  $('soonB').classList.toggle('hide', !on('soon')); $('soonB').classList.toggle('ok', !near.length);
+  $('soonB').innerHTML = '<h2>' + (near.length ? '<span>' + red + '주 안에 소진</span><span>' + near.length + '개' + (near.length > 4 ? ' ›' : '') + '</span>' : S5.length ? red + '주 안에 소진될 코일 없음' : '소진 예측') + '</h2>' + (S3.length ? '<div class="s2">' + S3.map(function (s) { return '<div><span><small>' + esc(nmOf(s)) + '</small>' + esc(spOf(s)) + '</span><span>' + wkTxt(wk(s)) + '</span></div>'; }).join('') + '</div>' : '<div class="mo" style="font-weight:700;padding:0">사용 기록이 쌓이면 보여요</div>');
+  // 1. 부족 (가장 크게). 기준보다 많이 모자란 것부터, 칸 높이에 들어가는 만큼 보이고 나머지는 '더보기'
+  var L = lows().slice().sort(function (a, b) { return a.total / a.safety - b.total / b.safety || specNum(a.spec) - specNum(b.spec); }), lb = $('low'), n = L.length;
+  var lowHtml = function () {
+    return '<div class="hd"><span>' + (L.length ? '지금<br>부족한 코일' : '부족한<br>코일 없음') + '</span><b' + (L.length > 9 ? ' class="w"' : '') + '>' + L.length + '<small>개</small></b></div>' +
+    '<div class="ls">' + L.slice(0, n).map(function (s) {
+      return '<div class="li"><span class="n"><small>' + esc(nmOf(s)) + '</small>' + esc(spOf(s)) + '</span>' + (s.order ? '<span class="ord">발주함</span>' : '') + '<span class="q">' + nf(s.total, 0) + ' <small>/ ' + nf(s.safety, 0) + ' kg</small></span></div>';
+    }).join('') + '</div>' + (L.length > n ? '<button type="button" class="mo" onclick="openOrder()">외 ' + (L.length - n) + '개 더보기</button>' : '');
+  };
+  lb.className = 'box' + (L.length ? '' : ' ok'); if (ph) n = Math.min(n, 5); lb.innerHTML = lowHtml();
+  while (n > 1 && lb.scrollHeight > lb.clientHeight + 1) { n--; lb.innerHTML = lowHtml(); }
+  // 3. 전체 규격: 쪽 넘김 없이 한 번에
+  $('map').classList.toggle('hide', !on('stock')); document.querySelector('.top').style.gridTemplateColumns = on('stock') ? '' : '1fr';
+  $('lgS').textContent = red + '주 안에 소진';
+  var ko = function (s) { return (KIND_ORDER[s.kind] == null ? 5 : KIND_ORDER[s.kind]) + (isInroll(s) ? 0.5 : 0); }, R = st.filter(shownOnGraph).sort(function (a, b) { return ko(a) - ko(b) || specNum(a.spec) - specNum(b.spec); });
+  var G = [], by = {}; R.forEach(function (s) { var k = nmOf(s); if (!by[k]) G.push(by[k] = { k: k, L: [], kg: 0, x: isInroll(s) ? 1.5 : 1 }); by[k].L.push(s); by[k].kg += Number(s.total) || 0; });
+  $('mapT').textContent = '전체 규격 ' + R.length + '개'; $('noReg').classList.toggle('hide', !!st.some(function (s) { return s.count > 0 || s.total > 0; }));
+  var mx = Math.max.apply(null, R.filter(function (s) { return !isInroll(s) && !isTest(s); }).map(function (s) { return Math.max(s.total, s.safety || 0); }).concat([1])), mxi = Math.max.apply(null, R.filter(isInroll).map(function (s) { return Math.max(s.total, s.safety || 0); }).concat([1]));
+  var box = $('bands'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, bw = (box.clientWidth || 1380) / rem, bh = (box.clientHeight || 610) / rem;
+  // 칸 수 정하기: 규격이 늘면 칸을 더 나누고, 남는 줄에 작은 종류를 나란히 놓음
+  var plan = function (c) { var B = [], cur = null; G.forEach(function (g) { var w = Math.min(g.L.length * g.x, c), r = Math.ceil(g.L.length * g.x / c); if (cur && r === 1 && cur.r === 1 && cur.w + w <= c) { cur.g.push(g); cur.w += w; } else B.push(cur = { g: [g], w: w, r: r }); }); var rows = B.reduce(function (a, b) { return a + b.r; }, 0); return { c: c, B: B, w: bw / c, h: (bh - B.length * 2.2) / Math.max(1, rows) }; };
+  var best = null; for (var c = 3; c <= 16; c++) { var p = plan(c); p.k = Math.min((p.w - .4) / 7.2, (p.h - .4) / 5.5, 1.8); if (!best || p.k > best.k + 0.005) best = p; }
+  box.style.fontSize = Math.max(.4, best.k).toFixed(3) + 'rem';
+  box.innerHTML = R.length ? best.B.map(function (b) {
+    return '<div class="band" style="flex:' + b.r + ' 1 2.2rem;grid-template-columns:' + b.g.map(function (g) { return Math.min(g.L.length * g.x, best.c) + 'fr'; }).join(' ') + (b.w < best.c && b.r === 1 ? ' ' + (best.c - b.w) + 'fr' : '') + '">' + b.g.map(function (g) {
+      return '<div class="grp"><h3>' + esc(g.k) + '<small>' + nf(g.kg, 0) + ' kg</small></h3><div class="gt" style="grid-template-columns:repeat(' + (b.r === 1 ? g.L.length : Math.floor(best.c / g.x)) + ',minmax(0,1fr))">' + g.L.map(function (s) {
+        var w = wk(s), so = !s.low && w != null && w < red && !isTest(s), m = isInroll(s) ? mxi : mx, z = !s.low && !so && !(s.total > 0);
+        var tag = s.low && !isTest(s) ? (s.order ? '발주함' : '부족') : so ? wkTxt(w) : isTest(s) ? '시험' : '';
+        return '<div class="c1"><div class="t' + (s.low && !isTest(s) ? ' lo' : so ? ' so' : z ? ' ze' : '') + '" title="' + esc(nmOf(s) + ' ' + s.spec + ' · ' + nf(s.total) + 'kg · ' + (s.safety != null ? '기준 ' + nf(s.safety) + 'kg' : '기준 없음')) + '"><div class="r"><span>' + esc(spOf(s)) + '</span><em>' + tag + '</em></div><div class="v">' + nf(s.total, 0) + '<small>kg' + (s.unit ? ' ' + (s.units || 0) + '대' : '') + '</small></div><div class="g"><i style="width:' + Math.min(100, s.total / m * 100).toFixed(1) + '%"></i>' + (s.safety > 0 ? '<b style="left:' + Math.min(98, s.safety / m * 100).toFixed(1) + '%"></b>' : '') + '</div></div></div>';
+      }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }).join('') : '<div class="none">보이게 고른 규격이 없어요</div>';
+  // 4. 아래 칸
+  var KT = {}, Kn = []; st.forEach(function (s) { var k = dKind(s); if (k === 'TEST') k = '시험'; if (KT[k] == null) { KT[k] = 0; Kn.push(k); } KT[k] += Number(s.total) || 0; }); Kn.sort(function (a, b) { return KT[b] - KT[a]; });
+  $('bTot').innerHTML = '<h2>총 재고</h2><div class="big1">' + nf(tot, 0) + '<small>kg</small></div><div class="kd">' + Kn.slice(0, 3).map(function (k) { return '<div><span>' + esc(k) + '</span><span><i style="width:' + (tot ? KT[k] / tot * 100 : 0).toFixed(1) + '%"></i></span><b>' + nf(KT[k], 0) + '</b></div>'; }).join('') + '</div>';
+  var mo = D.monthly || { months: [], total: {} }, cur = mo.months[0], us = function (m) { return ((mo.total || {})[m] || {}).used || 0; }, nb = Math.min(basis(), mo.months.length - 1), av = 0; for (var i = 1; i <= nb; i++) av += us(mo.months[i]); av /= Math.max(1, nb);
+  var dl = D.daily || [], td = dl.length ? dl[dl.length - 1].used : 0, mm = Math.max.apply(null, mo.months.map(us).concat([1]));
+  $('bMon').classList.toggle('hide', !on('monthly'));
+  $('bMon').innerHTML = '<h2>' + (cur ? Number(cur.slice(5)) + '월' : '이번 달') + ' 사용량</h2><div class="ms"><div class="l"><div class="big1">' + nf(us(cur), 0) + '<small>kg</small></div><p>오늘 ' + nf(td, 0) + ' kg<br>' + basis() + '달 평균 ' + nf(av, 0) + ' kg</p></div><div class="mb">' + mo.months.slice().reverse().map(function (m) { return '<div' + (m === cur ? ' class="now"' : '') + '>' + (us(m) ? nf(us(m), 0) : '') + '<i style="height:' + (us(m) / mm * 5.6).toFixed(2) + 'rem"></i>' + Number(m.slice(5)) + '월</div>'; }).join('') + '</div></div>';
+  var J = D.recent || [], RS = C().recShow !== false, nc = J.filter(function (j) { return !j.coil; }).length, nr = J.filter(function (j) { return !j.rec; }).length;
+  $('bJob').classList.toggle('hide', !on('recent'));
+  $('bJob').innerHTML = '<h2><span>작업 진행</span>' + (!J.length ? '' : !RS ? '<small>최근 3일 ' + J.length + '건</small>' : nc || nr ? '<small class="no">' + [nc ? '코일 등록 전 ' + nc + '건' : '', nr ? '기록 전 ' + nr + '건' : ''].filter(String).join(' · ') + '</small>' : '<small>최근 ' + J.length + '건 모두 기록됨</small>') + '</h2>' + (J.length ? '<div class="jb">' + J.slice(0, 4).map(function (j) { var miss = !j.coil ? '코일 등록 전' : RS && !j.rec ? '기록 전' : ''; return '<div><span>' + esc(j.no) + '</span><span class="w">' + (j.kw ? esc(j.kw) + ' kW' : '') + '</span><span class="w">' + (j.coil ? nf(j.used) + ' kg' : '') + '</span><span class="s' + (miss ? ' no' : '') + '">' + (miss || (RS ? '기록 완료' : '코일 등록')) + '</span></div>'; }).join('') + '</div>' : '<div class="none">' + (RS ? '아직 작업 기록이 없어요' : '최근 3일 코일 등록이 없어요') + '</div>');
+  var k = D.stk || {}, md = k.month ? Number(k.month.slice(5)) + '월 ' : '';
+  $('bStk').classList.toggle('hide', !on('stk'));
+  $('bStk').innerHTML = '<h2>' + md + '재고조사</h2>' + (k.total ? '<div class="big1">' + k.done + '<small>/ ' + k.total + '개 잼</small></div><div class="sk"><div class="p"><i style="width:' + Math.min(100, k.done / k.total * 100) + '%"></i></div><p>' + (k.done >= k.total ? '못 찾음 ' : '남음 ') + '<b class="' + (k.missing.length ? 'bad' : '') + '">' + k.missing.length + '개</b> · 무게 차이 <b class="' + (k.diff.length ? 'bad' : '') + '">' + k.diff.length + '개</b></p></div>' : '<div class="none">이번 달 쓴 코일 없음</div>');
+  $('bot').style.gridTemplateColumns = ['18rem', on('monthly') ? 'minmax(0,1.1fr)' : '', on('recent') ? 'minmax(0,1.1fr)' : '', on('stk') ? '18rem' : ''].filter(String).join(' ');
+  // 폰: 나머지는 접어서 제목과 개수만
+  $('phone').innerHTML = '<div class="two"><div>총 재고<b>' + nf(tot, 0) + '<small> kg</small></b></div><div>' + (cur ? Number(cur.slice(5)) : '') + '월 사용량<b>' + nf(us(cur), 0) + '<small> kg</small></b></div></div>' +
+    (on('stock') ? '<button type="button" onclick="document.body.classList.add(\'mp\');drawFace()">전체 규격<span>' + R.length + '개 ›</span></button>' : '') + (on('monthly') ? '<button type="button" onclick="det(\'dMon\')">월별 사용량<span>지난 ' + basis() + '달 평균 ' + nf(av, 0) + ' kg ›</span></button>' : '') + (on('recent') ? '<button type="button" onclick="det(\'dJob\')">작업 진행<span>' + (nc ? '코일 등록 전 ' + nc + '건' : J.length + '건') + ' ›</span></button>' : '') + (on('stk') ? '<button type="button" onclick="openStk()">재고조사<span>' + (k.total ? k.done + '/' + k.total + '개 잼' : '없음') + ' ›</span></button>' : '');
+}
+var RZ; window.addEventListener('resize', function () { clearTimeout(RZ); RZ = setTimeout(function () { if (D) drawFace(); }, 120); });
 // ── 겹쳐 뜨는 창 ──
 function openOv(h) { $('pane').innerHTML = h; $('ov').classList.remove('hide'); }
 function closeOv() { $('ov').classList.add('hide'); $('pane').innerHTML = ''; }
@@ -835,7 +1018,7 @@ function pwXlsx() {
   }, function (e) { msg(e.message, 5000); });
 }
 load();
-TIMER = setInterval(function () { if ($('ov').classList.contains('hide')) load(); }, 60000);
+TIMER = setInterval(function () { if ($('ov').classList.contains('hide') && !document.querySelector('.det:not(.hide)')) load(); }, 60000);
 </script>
 </body>
 </html>
